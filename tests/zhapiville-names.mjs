@@ -221,7 +221,7 @@ if (NM && fs.existsSync(path.join(GAME, 'gate.js'))) {
   section('注册');
   let w = await open('/zhapiville/'), g = gate(w);
   await until(() => card(w), '登录页');
-  const fill = (name, pw) => { const [u, p] = card(w).querySelectorAll('input'); u.value = name; p.value = pw; card(w).querySelectorAll('button')[0].click(); };
+  const fill = (name, pw) => { const [u, p] = card(w).querySelectorAll('input'); u.value = name; p.value = pw; const b = card(w).querySelectorAll('button'); b[1].click(); b[2].click(); };
   fill('Bad_Word', 'secret-123');
   ok(await until(() => err(w) === '这个名字不能用，换一个吧', '报错') && !g.in && signUps() === 0, '带屏蔽词的名字：注册不了，根本没发到账号那边');
   ok(!/bad.?word/i.test(err(w)), '不说是哪个词');

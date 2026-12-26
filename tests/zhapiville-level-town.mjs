@@ -97,7 +97,7 @@ export default async function town({ GAME, modules, ok, section, mk, C, R, NOW }
   game.ui.close(); await go(400); game.ui.open('craft', { by: 'wood' }); await go(400);
   const q = C.CRAFTS.shoe_wood.in[0], want = R.needOf(game.state, C.CRAFTS.shoe_wood, q); ok(want < q.n && $('.tn-panel, [role=dialog]').textContent.includes('/' + want), `锻造台上写的是打过折的数（${q.n} → ${want}）`);
   game.ui.close(); await go(3000);
-  for (const lv of [10, 30]) { const s = game.state; s.xp = C.LEVELS[lv - 1]; game.emit('state', s); game.emit('events', [{ type: 'levelup', level: lv }]); await go(2500, 33); }
-  ok(row.textContent.trim() === '30' && parseFloat(fill.style.width) === 100, '30 级：条是满的');
+  for (const lv of [10, 100]) { const s = game.state; s.xp = C.LEVELS[lv - 1]; game.emit('state', s); game.emit('events', [{ type: 'levelup', level: lv }]); await go(2500, 33); }
+  ok(row.textContent.trim() === '100' && parseFloat(fill.style.width) === 100, '100 级：条是满的');
   ok(problems.length === 0, '控制台没有报错' + (problems.length ? '：' + problems.slice(0, 4).join(' | ') : ''));
 }

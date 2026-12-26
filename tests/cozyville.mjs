@@ -223,9 +223,9 @@ if (process.argv[3]) {
   await until(() => w.document.querySelector('.cz-gate form.cz-card'), '登录页出现');
   const form = w.document.querySelector('.cz-gate form.cz-card');
   ok(!!form && !entered, '没登录：出现登录页，游戏不开始');
-  ok(!w.document.querySelector('.cz-gate a[href]:not(.cz-home)') && w.document.querySelectorAll('.cz-gate button').length === 2, '登录页上只有注册、登录和回游戏厅，没有“先逛逛”');
+  ok(!w.document.querySelector('.cz-gate a[href]:not(.cz-home)') && w.document.querySelectorAll('.cz-gate button').length === 3, '登录页上只有注册、登录和回游戏厅，没有“先逛逛”');
   ok((w.document.querySelector('.cz-gate .cz-credit') || {}).textContent === '作者 Luffy · 与 Claude 协作', '登录页底下有作者署名');
-  const [user, pw] = form.querySelectorAll('input'); const [up, inn] = form.querySelectorAll('button');
+  const [user, pw] = form.querySelectorAll('input'); const [tabIn, tabUp, sub] = form.querySelectorAll('button'); const up = { click() { tabUp.click(); sub.click(); } }, inn = { click() { tabIn.click(); sub.click(); } };
   inn.click(); await sleep(20);
   ok(/用户名/.test(form.querySelector('.cz-err').textContent) && !entered, '什么都不填点登录：提示先填用户名');
   user.value = '小镇测试'; pw.value = 'abc'; up.click(); await sleep(60);
@@ -243,14 +243,14 @@ if (process.argv[3]) {
   w = await open('/zhapiville/');
   entered = false; w.CZ.gate().then(() => { entered = true; });
   await until(() => w.document.querySelector('.cz-gate form.cz-card'), '登录页出现');
-  { const f = w.document.querySelector('.cz-gate form.cz-card'); const [u2, p2] = f.querySelectorAll('input'); u2.value = '小镇测试'; p2.value = 'wrong-pass'; f.querySelectorAll('button')[1].click();
+  { const f = w.document.querySelector('.cz-gate form.cz-card'); const [u2, p2] = f.querySelectorAll('input'); u2.value = '小镇测试'; p2.value = 'wrong-pass'; f.querySelectorAll('button')[2].click();
     await until(() => f.querySelector('.cz-err').textContent, '报错'); ok(/不对/.test(f.querySelector('.cz-err').textContent) && !entered, '密码不对：进不去');
-    p2.value = 'secret-123'; f.querySelectorAll('button')[1].click(); ok(await until(() => entered, '登录后进城'), '密码对了：进城'); }
+    p2.value = 'secret-123'; f.querySelectorAll('button')[2].click(); ok(await until(() => entered, '登录后进城'), '密码对了：进城'); }
   w.close();
   console.log('两台设备都玩过：进城前挑一份');
   {
-    const lv = fs.readFileSync(path.join(SITE, 'zhapiville', 'src', 'data', 'content.js'), 'utf8').match(/LEVELS\s*=\s*\[([\d,\s]+)\]/), mine = fs.readFileSync(path.join(SITE, 'zhapiville', 'gate.js'), 'utf8').match(/var LV = \[([\d,\s]+)\]/), nums = (m) => m[1].split(',').map(Number).join();
-    ok(lv && mine && nums(lv) === nums(mine), '牌子上的等级和游戏里的算法一样');
+    const lv = fs.readFileSync(path.join(SITE, 'zhapiville', 'src', 'data', 'content.js'), 'utf8').match(/const base = \[([\d,\s]+)\]/), mine = fs.readFileSync(path.join(SITE, 'zhapiville', 'gate.js'), 'utf8').match(/var LV = \[([\d,\s]+)\]/), nums = (m) => m[1].split(',').map(Number).join();
+    ok(lv && mine && nums(lv) === nums(mine) && /for \(let g = 6400; base\.length < 100; g \+= 400\)/.test(fs.readFileSync(path.join(SITE, 'zhapiville', 'src', 'data', 'content.js'), 'utf8')) && /lg = 6400; LV\.length < 100; lg \+= 400/.test(fs.readFileSync(path.join(SITE, 'zhapiville', 'gate.js'), 'utf8')), '牌子上的等级和游戏里的算法一样');
     const S1 = 'town.save.v1', sv = (n) => JSON.stringify({ name: '小镇测试', coins: n, xp: n, inv: { wood: n } });
     const play = async (choose) => {
       const uid = JSON.parse(session).user.id, row = fake.tables.cz_saves[uid] = { user_id: uid }; row.save = { [S1]: sv(300) }; row.saved_at = Date.now() - 60000; row.device = 'other.1';
@@ -273,7 +273,7 @@ if (process.argv[3]) {
     w = await open('/zhapiville/');
     entered = false; w.CZ.gate().then(() => { entered = true; });
     await until(() => w.document.querySelector('.cz-gate form.cz-card'), '登录页出现');
-    const f = w.document.querySelector('.cz-gate form.cz-card'); const [u3, p3b] = f.querySelectorAll('input'); u3.value = '真名真姓'; p3b.value = 'secret-123'; f.querySelectorAll('button')[0].click();
+    const f = w.document.querySelector('.cz-gate form.cz-card'); const [u3, p3b] = f.querySelectorAll('input'); u3.value = '真名真姓'; p3b.value = 'secret-123'; f.querySelectorAll('button')[1].click(); f.querySelectorAll('button')[2].click();
     await until(() => entered, '注册后进城');
     let named = false; w.CZ.afterBoot(game, false).then(() => { named = true; });
     /* 名字在开头剧情里写在门牌上（游戏里的 ui/story.js，测试在 zhapiville-story.mjs）：登录页只把登录名递过去垫着，不弹卡片，也不自己改名 */

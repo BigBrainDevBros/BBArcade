@@ -87,7 +87,7 @@ await until(() => M().tiles() > 20); await wait(300); drawn = 0; await wait(300)
   box.dispatchEvent(new win.WheelEvent('wheel', { deltaX: 48, deltaY: 24, bubbles: true, cancelable: true })); await wait(40); const c = M().view(); ok(Math.abs(c.x - b.x - 48 / b.z) < 0.01 && Math.abs(c.y - b.y - 24 / b.z) < 0.01 && c.z === b.z, '触控板两指滑：挪，不是缩放');
   for (let i = 0; i < 3; i++) box.dispatchEvent(new win.WheelEvent('wheel', { deltaY: -12, ctrlKey: true, bubbles: true, cancelable: true })); await wait(60); ok(M().view().z > c.z, '捏合：放大');
   while (M().view().z > ZOOMS[0]) await tap('Minus'); ok(M().view().z === ZOOMS[0], '减号一直缩到最小就停'); const lo = M().view(); box.dispatchEvent(new win.WheelEvent('wheel', { deltaX: -99999, deltaY: -99999, bubbles: true, cancelable: true })); await wait(40);
-  const e = extent(2, 0), w = M().view(); ok(w.y - w.h / 2 / w.z >= e.y0 - 0.01 && w.x >= e.x0, '拖到头就停在世界边上');
+  const e = extent(2, 0), w = M().view(); ok((w.h / w.z >= e.y1 - e.y0 || w.y - w.h / 2 / w.z >= e.y0 - 0.01) && w.x >= e.x0, '拖到头就停在世界边上');
   await tap('Equal'); await tap('Equal'); M().go(80, 10); const d0 = M().view(); down('KeyD'); await wait(200); up('KeyD'); await wait(30); const d1 = M().view(); await wait(100); ok(d1.x > d0.x && Math.abs(M().view().x - d1.x) < 0.01, '按着 D 往右看，松手就停');
   ok(player.x === s.x && player.y === s.y && outdoor.cur.key === 'town:T1', '怎么拖，人都没动'); ok(!touched.size, '没让游戏去搭别的地方' + (touched.size ? '：碰了 ' + [...touched] : ''));
   const text = $('.tn-mp-pins').textContent; ok(['柳溪', '枫林', '广场', '野外', '深林', '雪山', '远山', '阿满', '我的家'].every((n) => text.includes(n)), '镇名、野外、邻居、附近的人、自己家都标上了'); ok($$('.tn-mp-who').every((q) => q.textContent !== '小麦'), '自己家不重复写自己的名字');

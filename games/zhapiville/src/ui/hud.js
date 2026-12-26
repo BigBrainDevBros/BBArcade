@@ -164,6 +164,16 @@ export function initHud(ui, game) {
   hud.appendChild(top.el);
   function toggle(name) { const c = currentPanel(); if (c && c.name === name) closePanel(); else openByName(name); }
   onPanelChange((name) => craftsB.classList.toggle('on', name === 'crafts'));
+  /* [ / ]：镜头拉近、拉远（近景 / 标准 / 宽阔） */
+  const ZOOM_LABEL = { cozy: '近景', standard: '标准', wide: '宽阔' };
+  function cycleCameraZoom(dir = 1) {
+    if (!game.world || typeof game.world.cycleZoom !== 'function') return;
+    sfx('click');
+    const next = game.world.cycleZoom(dir);
+    toast('视野已切换为：' + (ZOOM_LABEL[next] || next), 'info', 1600);
+  }
+  bindKey('BracketLeft', () => { if (isOpen()) return false; cycleCameraZoom(-1); return true; });
+  bindKey('BracketRight', () => { if (isOpen()) return false; cycleCameraZoom(1); return true; });
 
   // ------------------------------------------------------------ 快捷栏 + 提示条
   const hintKey = h('span', { class: 'tn-key' }, 'E');
