@@ -22,7 +22,7 @@ import { createDeco } from './deco.js';
 import { createCharFactory, Actor } from './chars.js';
 import { createCombat } from './combat.js';
 import { createHold } from './hold.js';
-import { createChop } from './chop.js';
+import { createChop, yields } from './chop.js';
 import { createHeld, tierNo, tierOf, SWING_SHOW } from './held.js';
 import { createXmasWorld } from './xmas.js';
 import { createPets } from './pets.js';
@@ -828,6 +828,8 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
   const chop = createChop({ game, art, input, player, effects, combat, foreign, inReach, pointTarget, probeTarget, face, wild: () => cur !== house && !!WILD_LEVEL[cur.kind], moving: () => !!path || !!(input.axis().x || input.axis().y),
     toWorld: (x, y) => gfx.toWorld(x, y), go: goUse, halt: () => { path = null; pending = null; }, reap: (t, done) => use({ type: 'reap', of: t, done, wx: t.wx, wy: t.wy }) });
   function goUse(t) { if (!setPath(t.wx, t.wy + (t.type === 'spot' ? 10 : 6), t)) game.ui.toast('走不过去', 'info'); }
+  /* 对着怪就转过去打它（手上在砍树的先放下），没对着就朝面前挥一下 */
+  function fightBack() { if (target && target.type === 'mob') { chop.fend(); combat.attack(target.mob); } else combat.strike(); }
   const wantPace = () => (cur === house ? 1 : paceAt(cur.p, atlas.streetCount()));
   function updatePlayer(dt) {
     pace = easePace(pace, wantPace(), dt);
@@ -861,7 +863,12 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
 
     if (frozen) {
       /* 挥剑那一下动不了，这时候再按就记下来，收刀马上接下一刀 */
-      if (combat.active() && !chop.on && player.lock > 0 && (input.pressed('KeyE') || input.pressed('Space') || input.pressed('Enter'))) combat.queue();
+      if (combat.active() && player.lock > 0) {
+        const hit = input.pressed('KeyE') || input.pressed('Space') || input.pressed('Enter');
+        if (!chop.on) { if (hit) combat.queue(); }
+        /* 正抡着斧子，怪贴上来了：放下树，马上还手 */
+        else if ((hit || input.held('KeyE') || input.held('Space')) && !game.paused && !switching && !bike.busy() && player.anim !== 'hold' && combat.threat()) { chop.fend(); combat.strike(); }
+      }
       return;
     }
     if (exitAt(player.x, player.y)) { leaveHouse(); return; }
@@ -871,17 +878,19 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     const ptr = input.pointer;
     if (ptr.inside && !ptr.touch) { const w = gfx.toWorld(ptr.x, ptr.y); const t = pointTarget(w.x, w.y); if (t && inReach(t)) target = t; }
     if (!target) { const t = probeTarget(); if (t) target = t; }
+    /* 怪贴在身边：不管面前、鼠标底下是树还是石头，都先对着它（门、亭子、自行车不抢） */
+    if (combat.active() && !bike.on() && yields(target) && !(target && target.type === 'mob' && inReach(target))) target = mobTarget(combat.threat()) || target;
     const cellKey = (t) => (t.type === 'cell' || t.type === 'helpcell' ? t.type + t.x + ',' + t.y : null);
     if (input.pressed('KeyE') || input.pressed('Space') || input.pressed('Enter')) {
       if (bike.on() && !(bike.through(target) && (hint() || {}).can)) { bike.off(); lastUsed = target && cellKey(target); }   /* 骑着：下车 */
       /* 野外：对着怪、面前什么都没有、或者面前的东西还没长出来，就挥一下（谁都能拿木棍挥） */
-      else if (combat.active() && !bike.on() && (!target || target.type === 'mob' || (target.type === 'node' && target.node.ready === false))) combat.swing();
+      else if (combat.active() && !bike.on() && (!target || target.type === 'mob' || (target.type === 'node' && target.node.ready === false))) fightBack();
       else if (target) { use(target); lastUsed = cellKey(target); }
     }
     else if (bike.on()) { if (input.pressed('KeyR')) bike.ring(); }
     else if (homeMine() && input.pressed('KeyR')) { if (rooms.drop()) { game.sfx.play('plant'); buildFurniture(); } else if (target && target.type === 'furn') shiftFurn(target); }
     /* 按住交互键对着怪：一刀接一刀 */
-    else if ((input.held('KeyE') || input.held('Space')) && target && target.type === 'mob') combat.swing();
+    else if ((input.held('KeyE') || input.held('Space')) && target && target.type === 'mob') fightBack();
     /* 按住交互键一路走过去：换到新的一格、而且那格有活可干，就自动干（一排锄地、浇水不用连按） */
     else if ((input.held('KeyE') || input.held('Space')) && target && cellKey(target) && player.lock <= 0) {
       const key = cellKey(target);
@@ -889,7 +898,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     }
     for (const tap of input.takeTaps()) {
       const w = gfx.toWorld(tap.x, tap.y), t = pointTarget(w.x, w.y);
-      if (!tap.touch && !bike.on() && chop.click(w, t)) continue;   /* 骑着车点树：走下面，先下车再砍 */
+      if (!bike.on() && (tap.touch ? chop.poke(w, t) : chop.click(w, t))) continue;   /* 骑着车点树：走下面，先下车再砍 */
       if (t && inReach(t)) { path = null; pending = null; use(t); }
       else if (t) goUse(t);
       else setPath(w.x, w.y + 2, null);

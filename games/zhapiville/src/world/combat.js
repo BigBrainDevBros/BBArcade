@@ -2,6 +2,7 @@
    规则只认“打倒了哪只怪”（rules 里的 hunt 动作，给掉落、记冷却都在那边算），一刀一刀的打斗全在这里演：
    - 怪：每只有固定的家（地图 map.mobs），在家附近转；主角走近了就追，追远了回家。史莱姆和雪绒球一跳一跳地走，蘑菇怪迈小碎步。
    - 挥剑：E / 空格 / 点怪。在野外剑一直拿在手上（画法在 held.js）。朝着面前挥一道弧，弧里的怪都挨一下。拿的是背包里最好的那把剑，没有剑就是木棍。
+     先转身再挥（strike）：身边够得着的怪，不管在前后左右（foe），都转过去打最近的那只；正在砍树、挖矿也先打怪（chop.js 让开）。
    - 手感：打中时停顿几帧（顿帧）、怪闪白、往后弹、飘伤害数字、镜头轻轻一抖；被碰到时主角也往后弹，闪一秒（这一秒不会再掉心）。
    - 心：5 颗（10 点，级数高了多几颗），过一会儿不挨打就慢慢回；回到城里立刻回满。掉光了就晕过去，醒来在镇门口，“吃饱了”没了，东西一样不掉。吃东西马上回几颗。
    - 一张大地图：画面附近的每个野外各有一群怪（pack），走近了就放出来、走远了收掉。人还在镇里就看得见它们在转，走进走出它们都在原地。
@@ -17,9 +18,12 @@ const LEASH = 120;                          /* 离家这么远就不追了，回
 const WANDER = 38;                          /* 平时在家附近多大一圈里转 */
 const REACH = 25;                           /* 剑能够着多远（从胸口算到怪的中心，再加怪的半径） */
 const MOB_R = 7;                            /* 怪的半径 */
+const STUNG = 2.5, REVENGE = 12;            /* 刚挨打的这几秒里，还手能多够着这么远（人和怪都被弹开了，正好差这么一点） */
+const PARRY = 2, LOOM = 56;                 /* 刚挨过我一剑、弹出去还在这么近的怪：这几秒里它还要扑回来，人就一直对着它，别转头去砍树 */
+const FRONT = 6;                            /* 一样近的先打面前那只：面前的当它近这么多，免得左右来回转 */
 const TOUCH = 10;                           /* 怪和主角离这么近算碰到 */
 const HOPPY = { slime: 1, slimep: 1, puff: 1, mini: 1, gold: 1 };
-const NOOP = { list: () => [], enter() {}, sync() {}, cross() {}, shift() {}, update() {}, queue() {}, draw() {}, frozen: () => false, active: () => false, mobAhead: () => null, mobAt: () => null, swing: () => false, attack: () => false, canSwing: () => false, weapon: () => null, swinging: () => null, swings: () => 0, hint: () => null, hp: () => null, shake: () => ({ x: 0, y: 0 }), hidePlayer: () => false, healFull() {} };
+const NOOP = { list: () => [], enter() {}, sync() {}, cross() {}, shift() {}, update() {}, queue() {}, draw() {}, frozen: () => false, active: () => false, mobAhead: () => null, mobAt: () => null, foe: () => null, threat: () => null, strike: () => false, hurts: () => 0, swing: () => false, attack: () => false, canSwing: () => false, weapon: () => null, swinging: () => null, swings: () => 0, hint: () => null, hp: () => null, shake: () => ({ x: 0, y: 0 }), hidePlayer: () => false, healFull() {} };
 
 export function createCombat(ctx) {
   try { return makeCombat(ctx); } catch (e) { console.warn('[combat] 打怪没开：' + (e && e.message)); return NOOP; }
@@ -40,7 +44,7 @@ function makeCombat({ game, art, player, scene, move, effects, faint, away, leve
   const packs = new Map();                    /* 地方的 key → { key, region, level, ox, oy, mobs }；ox、oy：这群怪的坐标是照那个地方在哪儿算的 */
   let mine = null, level = 0, time = 0;       /* 我现在所在的野外的那一群；不在野外是 null、0 */
   let hp = HUNT.hp, maxHp = HUNT.hp, invuln = 0, hurtAt = -99, regen = 0, down = false;
-  let swingT = -1, swingDir = 'down', swingTier = 'stick', swingHit = false, swingCd = 0, buffered = -9, swings = 0;
+  let swingT = -1, swingDir = 'down', swingTier = 'stick', swingHit = false, swingCd = 0, buffered = -9, swings = 0, aim = null, hurts = 0;
   let stop = 0, shakeT = 0, shakeA = 0;
   let pushX = 0, pushY = 0;
   const nums = [], poofs = [];
@@ -177,7 +181,7 @@ function makeCombat({ game, art, player, scene, move, effects, faint, away, leve
   function fight(dt) {
     if (swingT >= 0) { swingT += dt; if (!swingHit && swingT >= 0.05) { swingHit = true; resolveSwing(); } if (swingT > SWING_SHOW) swingT = -1; }
     if (swingCd > 0) swingCd -= dt;
-    if (buffered >= 0 && time - buffered < 0.25 && swingCd <= 0 && player.lock <= 0) swing();
+    if (buffered >= 0 && time - buffered < 0.25 && swingCd <= 0 && player.lock <= 0) strike();
     if (invuln > 0) invuln -= dt;
     /* 主角被撞开 */
     if (Math.abs(pushX) + Math.abs(pushY) > 2) { move(pushX * dt, pushY * dt); const k = Math.exp(-12 * dt); pushX *= k; pushY *= k; } else pushX = pushY = 0;
@@ -254,7 +258,7 @@ function makeCombat({ game, art, player, scene, move, effects, faint, away, leve
   /* ---------------- 挨打 ---------------- */
   function hurt(m) {
     const atk = m.def.atk || 1;
-    hp = Math.max(0, hp - atk); hurtAt = time; invuln = (HUNT.invulnMs || 1000) / 1000; regen = 0;
+    hp = Math.max(0, hp - atk); hurtAt = time; hurts++; invuln = (HUNT.invulnMs || 1000) / 1000; regen = 0;
     const dx = player.x - m.x, dy = (player.y - 6) - (m.y - 4), d = Math.hypot(dx, dy) || 1;
     pushX = (dx / d) * 170; pushY = (dy / d) * 170;
     m.kx = -(dx / d) * 90; m.ky = -(dy / d) * 90; m.cool = 1.1; m.stun = 0.25; m.rest = 0.6;
@@ -281,9 +285,9 @@ function makeCombat({ game, art, player, scene, move, effects, faint, away, leve
   }
   function canSwing() { return !!level && !down && !game.paused && swingCd <= 0 && player.anim !== 'hold'; }
   /* 手快：上一刀还没收回来就又按了，记下来，一能挥就挥（0.25 秒内有效） */
-  function swing() {
+  function swing(at) {
     if (!canSwing()) { if (level && !down) buffered = time; return false; }
-    buffered = -9;
+    buffered = -9; aim = at || null;
     swingT = 0; swingHit = false; swings++; swingDir = player.dir; swingTier = tierNow();
     if (!art.has('slash_' + swingTier + '_right_1')) swingTier = 'stick';
     swingCd = (HUNT.swingMs || 300) / 1000;
@@ -303,9 +307,9 @@ function makeCombat({ game, art, player, scene, move, effects, faint, away, leve
     let any = false, killed = false;
     if (!mine) return;
     for (const m of mine.mobs) {
-      if (m.state !== 'idle' || facing(m) < 0) continue;
+      if (m.state !== 'idle' || (facing(m) < 0 && !(m === aim && gap(m) <= REACH + MOB_R + REVENGE))) continue;      /* 认准了打的那只：转身时算好够得着的，就打得到 */
       any = true;
-      m.hp -= dmg; m.flash = 0.07; m.stun = 0.3; m.mode = 'chase';
+      m.struck = time; m.hp -= dmg; m.flash = 0.07; m.stun = 0.3; m.mode = 'chase';
       const dx = m.x - player.x, dy = (m.y - 5) - (player.y - 9), d = Math.hypot(dx, dy) || 1;
       const kb = m.kind === 'puff' ? 120 : 165;
       m.kx = (dx / d) * kb; m.ky = (dy / d) * kb;
@@ -353,9 +357,43 @@ function makeCombat({ game, art, player, scene, move, effects, faint, away, leve
     for (const m of mine.mobs) { if (m.state !== 'idle') continue; const d = Math.hypot(m.x - wx, m.y - 5 - wy); if (d < 9 + (slack || 0) && d < bd) { bd = d; best = m; } }
     return best;
   }
-  /* 点了一只怪、走到跟前了：转过去挥一下 */
+  /* 从胸口到怪的中心有多远 */
+  const gap = (m) => Math.hypot(m.x - player.x, (m.y - 5) - (player.y - 9));
+  /* m 在不在 dir 那一边（和 facing 同一道弧） */
+  const toward = (m, dir) => { const v = DIRV[dir], d = gap(m); return d < 9 || ((m.x - player.x) * v[0] + ((m.y - 5) - (player.y - 9)) * v[1]) / d >= 0.2; };
+  const arm = () => REACH + MOB_R + (time - hurtAt < STUNG ? REVENGE : 0);
+  /** 贴到身边、一剑够得着的怪，前后左右都算；没有是 null。dir：想往那边挥，那边有就先挑那边的 */
+  function foe(dir) {
+    if (!mine || down || !level) return null;
+    const far = arm();
+    let best = null, bd = 1e9;
+    for (const m of mine.mobs) {
+      if (m.state !== 'idle' || m.fall > 0) continue;
+      let d = gap(m); if (d > far) continue;
+      if (toward(m, dir || player.dir)) d -= dir ? 1e3 : FRONT;
+      if (d < bd) { bd = d; best = m; }
+    }
+    return best;
+  }
+  /** 现在该对着哪只：够得着的先来；没有就是刚被我打飞、马上要扑回来的那只 */
+  function threat(dir) {
+    let best = foe(dir), bd = LOOM; if (best || !mine || down || !level) return best;
+    for (const m of mine.mobs) if (m.state === 'idle' && time - m.struck < PARRY) { const d = gap(m); if (d < bd) { bd = d; best = m; } }
+    return best;
+  }
+  /* 转过去挥一下。隔得远一点（刚被撞开）就顺势往前跨半步 */
   function attack(m) {
-    if (m) { const dx = m.x - player.x, dy = (m.y - 5) - (player.y - 9); player.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; }
+    if (!m || !canSwing()) return swing();
+    const dx = m.x - player.x, dy = (m.y - 5) - (player.y - 9), far = gap(m) - REACH;
+    player.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+    if (gap(m) > arm()) return swing();                                    /* 还没扑回来：先转过去，这一下能不能碰上看它 */
+    if (far > 0) { const k = (far * 14) / (far + REACH); pushX += dx * k; pushY += dy * k; }
+    return swing(m);
+  }
+  /** 动手：身边有怪就转过去打它，没有就朝 dir（没给就是面前）挥一下。鼠标、E、空格、手指都走这儿 */
+  function strike(dir) {
+    const m = threat(dir); if (m) return attack(m);
+    if (dir && player.lock <= 0) player.dir = dir;
     return swing();
   }
   function hint(m) {
@@ -416,8 +454,8 @@ function makeCombat({ game, art, player, scene, move, effects, faint, away, leve
     /* 我这个野外里还站着的怪（指路用） */
     list: () => (broken || !mine ? [] : mine.mobs.filter((m) => m.state !== 'dying' && m.state !== 'gone')),
     active: () => !broken && !!level,
-    mobAhead: safe(mobAhead, null), mobAt: safe(mobAt, null),
-    swing: safe(swing, false), queue: () => { if (!broken && level && !down) buffered = time; }, attack: safe(attack, false), canSwing: safe(canSwing, false), weapon: safe(weapon, null), swinging: safe(swinging, null), swings: () => swings, hint: safe(hint, null),
+    mobAhead: safe(mobAhead, null), mobAt: safe(mobAt, null), foe: safe(foe, null), threat: safe(threat, null), strike: safe(strike, false), hurts: () => hurts,
+    swing: safe(() => swing(), false), queue: () => { if (!broken && level && !down) buffered = time; }, attack: safe(attack, false), canSwing: safe(canSwing, false), weapon: safe(weapon, null), swinging: safe(swinging, null), swings: () => swings, hint: safe(hint, null),
     hp: () => (broken ? null : { hp, max: maxHp, wild: !!level }),
     shake: () => (shakeT > 0 && !broken ? { x: Math.round((Math.random() * 2 - 1) * shakeA), y: Math.round((Math.random() * 2 - 1) * shakeA) } : { x: 0, y: 0 }),
     hidePlayer: () => !broken && invuln > 0 && !down && Math.floor(invuln * 16) % 2 === 1,
