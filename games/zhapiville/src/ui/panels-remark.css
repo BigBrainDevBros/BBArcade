@@ -26,8 +26,8 @@
 .tn-who-n small { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tn-who .tn-rk-pen.tn-ibtn { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
 .tn-who .tn-rk-pen.tn-ibtn .tn-ico { --s: calc(var(--px) - 1); }
-.tn-who::after { content: ''; position: absolute; left: var(--tip, 50%); bottom: calc(-4 * var(--u)); width: calc(6 * var(--u)); height: calc(3 * var(--u)); margin-left: calc(-3 * var(--u)); background: #2B2228;
+.tn-who::after { content: ''; position: absolute; left: var(--tip, 50%); bottom: calc(-7 * var(--u)); width: calc(6 * var(--u)); height: calc(3 * var(--u)); margin-left: calc(-3 * var(--u)); background: #2B2228;
   clip-path: polygon(0 0, 100% 0, 100% 33.4%, 83.4% 33.4%, 83.4% 66.7%, 66.7% 66.7%, 66.7% 100%, 33.4% 100%, 33.4% 66.7%, 16.7% 66.7%, 16.7% 33.4%, 0 33.4%); }
-.tn-who.below::after { bottom: auto; top: calc(-4 * var(--u)); transform: scaleY(-1); }
+.tn-who.below::after { bottom: auto; top: calc(-7 * var(--u)); transform: scaleY(-1); }
 .tn-who.pop > * { animation: tn-who-pop 160ms steps(4) both; }
 @keyframes tn-who-pop { from { transform: translateY(calc(3 * var(--u))); opacity: 0; } }

@@ -724,13 +724,13 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
   function wave(t) {
     const p = peers.get(t.uid);
     if (!p || p !== t.peer) return game.ui.toast('人已经走开了', 'info');
-    if (game.ui.who) game.ui.who.show(t.uid, { name: peerName(p), look: p.actor && p.actor.look });      /* 头顶弹一张小名片：在上面写备注（ui/remark.js） */
+    const card = game.ui.who && game.ui.who.show(t.uid, { name: peerName(p), look: p.actor && p.actor.look });      /* 头顶弹一张小名片：在上面写备注（ui/remark.js） */
     if (time - waveT < WAVE_GAP) return;
     waveT = time;
     player.say(WAVE_EMOTE, 1.6);
     presenceT = 1;                       /* 下一帧就报，别让对方等 */
     game.sfx.play('open');
-    game.ui.toast('你向 ' + call({ uid: t.uid, name: peerName(p) }) + ' 打了招呼', 'info');
+    if (!card) game.ui.toast('你向 ' + call({ uid: t.uid, name: peerName(p) }) + ' 打了招呼', 'info');      /* 名片开着就不说了：这条提示会盖住名片，头顶的爱心已经说明白 */
   }
   function spark(kind, wx, wy) {
     const name = kind === 'water' ? 'drop' : kind === 'till' || kind === 'plant' ? 'dust' : 'sparkle';

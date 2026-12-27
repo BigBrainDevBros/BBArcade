@@ -123,8 +123,8 @@ A.remarks.set(U(2), '');
 remark.default(ui, game);
 const card = document.querySelector('.tn-who'), key = (el, k, o) => el.dispatchEvent(new Ev('keydown', { key: k, ...o })), type = (el, v) => { el.value = v; el.dispatchEvent(new Ev('input')); };
 const btn = (box_, title) => box_.querySelectorAll('button').find((b) => b.getAttribute('title') === title || b.getAttribute('aria-label') === title);
-ui.who.show(U(1), { name: '阿甲', look: {} }); ok(card.hidden, '自己身上不弹');
-ui.who.show(U(2), { name: '<b>乙</b>', look: {} });
+const self = ui.who.show(U(1), { name: '阿甲', look: {} }); ok(card.hidden && self === false, '自己身上不弹');
+const shown = ui.who.show(U(2), { name: '<b>乙</b>', look: {} });
 ok(!card.hidden && card.textContent === '<b>乙</b>' && btn(card, '写备注'), '跟人打招呼：弹出名片，名字只当文字，有一支笔');
 btn(card, '写备注').click();
 let inp = card.querySelector('[data-key="tag"]');
@@ -138,6 +138,14 @@ ok(ui.who.over(U(2), 100, 69) && !ui.who.over(U(3), 1, 1), '名片开着：TA �
 const seat = card.style.transform; actor.x = 160; ui.who.over(U(2), 160, 69); frames.splice(0).forEach((f) => f()); ok(card.style.transform !== seat, '人走开：名片跟着走');
 game.world.peers.clear(); frames.splice(0).forEach((f) => f()); ok(card.hidden && !ui.who.over(U(2), 1, 1), '人不在了：名片收起来，名字回来');
 
+{ /* 打招呼：名片弹出来了，就不再出那条会盖住名片的提示；弹不出来才出（把 world 里的 wave 原样拿出来跑） */
+  const src = fs.readFileSync(path.join(GAME, 'src/world/index.js'), 'utf8'), at = src.indexOf('  function wave(t) {'), body = src.slice(at, src.indexOf('\n  }\n', at) + 5);
+  const run = (who) => { const out = [], hi = [], p = { actor: actor }; new Function('peers', 'game', 'peerName', 'call', 'player', 't', "let time = 9, waveT = 0, presenceT = 0; const WAVE_GAP = 1.8, WAVE_EMOTE = 'e';" + body + 'wave(t);')(new Map([[U(2), p]]), { ui: { who, toast: (x) => out.push(x) }, sfx: { play() {} } }, () => '乙', (o) => o.name, { say: (e) => hi.push(e) }, { uid: U(2), peer: p }); return [out, hi]; };
+  const [a, b, c] = [run({ show: () => true }), run({ show: () => false }), run(null)];
+  ok(shown === true && !a[0].length && a[1].length === 1 && b[0].length === 1 && c[0].length === 1, '名片开着：不出「打了招呼」的提示，招呼照打；名片没弹出来才出');
+  const sheet = fs.readFileSync(path.join(GAME, 'src/ui/panels-remark.css'), 'utf8'), num = (re, t) => +(t.match(re) || [])[1], edge = num(/^\.tn-card \{ border-width: calc\((\d+) \*/m, fs.readFileSync(path.join(GAME, 'src/ui/ui.css'), 'utf8')), tall = num(/\.tn-who::after \{[^}]*?[; ]height: calc\((\d+) \*/, sheet);
+  ok(edge > 0 && tall > 0 && num(/\.tn-who::after \{[^}]*?bottom: calc\(-(\d+) \*/, sheet) === edge + tall && num(/\.tn-who\.below::after \{[^}]*?top: calc\(-(\d+) \*/, sheet) === edge + tall, '名片下面的小尖角露在边框外面，不缩在框里');
+}
 for (const f of Object.values(social)) if (typeof f === 'function' && f === social.default) f(ui, game);
 A.remarks.set(U(2), '同桌');
 S.tables.cz_players.find((p) => p.uid === U(2)).name = '改了名的乙';      /* 上面 B2 又把自己存档里的名字报了一遍 */

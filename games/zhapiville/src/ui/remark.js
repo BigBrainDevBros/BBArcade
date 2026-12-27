@@ -87,12 +87,13 @@ export default function register(ui, game) {
     raf = requestAnimationFrame(tick);
   }
   ui.who = {
+    /** 弹出来了就回 true（world 那边就不用再出「打了招呼」的提示） */
     show(uid, m) {
-      if (!R() || isOpen() || !uid || uid === (game.state || {}).uid) return;
+      if (!R() || isOpen() || !uid || uid === (game.state || {}).uid) return false;
       cancelAnimationFrame(raf); head = null;
       who = { uid: String(uid), name: String(m.name || '邻居'), look: m.look }; editing = false; until = performance.now() + STAY;
       box.hidden = false; box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
-      draw(); raf = requestAnimationFrame(tick);
+      draw(); raf = requestAnimationFrame(tick); return true;
     },
     /** 名片正开在 uid 头上吗？开着就记下头顶的位置（世界坐标），名字那块牌子不用画了 */
     over(uid, x, y) { if (!who || who.uid !== String(uid)) return false; head = { x, y }; return true; },
