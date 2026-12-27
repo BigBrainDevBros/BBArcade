@@ -19,6 +19,7 @@ const locate = (page, href) => path.join(SITE, new URL(href, 'http://x/' + page)
 for (const page of ['index.html', '404.html', 'changming/index.html', 'faceoff/index.html']) {
   console.log(page);
   const html = fs.readFileSync(path.join(SITE, page), 'utf8');
+  if (page === 'faceoff/index.html' && html.includes('hub-link.js')) { ok(/<link rel="icon" href="data:image\/svg/.test(html), 'FaceOff 用它自己的图标'); continue; }
   const links = [...html.matchAll(/<link rel="(icon|apple-touch-icon|manifest)" href="([^"]+)"(?: sizes="([^"]+)")?/g)];
   ok(links.filter(l => l[1] === 'icon').length === 2 && links.filter(l => l[1] === 'apple-touch-icon').length === 1, '图标的三行都在，没有重复');
   ok(links.filter(l => l[1] === 'manifest').length === (page === 'index.html' ? 1 : 0), page === 'index.html' ? '首页有清单文件' : '这一页不放清单文件（它会把人带回首页）');

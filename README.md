@@ -21,7 +21,10 @@
 | `site-kit/changming/net-bb.js` | 登录状态变了重新取存档；以前没登录时留下的进度，登录或注册后并进账号（局数、胜场相加，最高分取高的），云端收下了才删；每个账号在这台设备上各收各的，换号不会串；退出时先存再清。 |
 | `site-kit/changming/gate.js`、`gate.css` | 《长明》的登录页，**必须登录才能玩**（2026-12-25 起，没有游客入口）。没登录、账号文件没加载出来、云端存档没取到，游戏都不开始；玩的时候退出登录（在哪一页退都算）会回到这里。 |
 | `site-kit/changming/account-ui.js` | 《长明》戏牌里的账号和退出，用游戏自己的样式。登录和注册在 gate.js。 |
-| `site-kit/faceoff/index.html` | `/faceoff/` 现在的样子：一页转到 FaceOff 现在的地址。 |
+| `site-kit/faceoff/hub-link.js` | `/faceoff/` 比 FaceOff 原样多出来的唯一一个文件：第一次来时把老网址上的进度搬过来，和首页共用一个登录。 |
+| `site-kit/faceoff/index.html` | 搬家以前的 `/faceoff/`：一页转到老网址。已经不用了，`build.mjs` 不带 `--faceoff` 时还会放它。 |
+| `site-kit/hub/hub-faceoff.js`、`hub-faceoff.css`、`fo/` | 首页上《对枪 FACEOFF》那台机器和它的画。 |
+| `tools/add-faceoff.mjs` | 把 FaceOff 装进拼好的网站，用法见下面「《对枪 FACEOFF》」。 |
 | `site-kit/404.html` | 找不到页面时显示的页。 |
 | `site-kit/icon/` | 网站图标：一根摇杆，球头是一颗粉色的大脑。首页、《长明》、`/faceoff/` 和 404 页共用；《扎啤小镇》用它自己的。 |
 | `tools/build.mjs` | 把两个页面的文件和上面这些拼成整站。 |
@@ -55,7 +58,7 @@ node tests/run.mjs <拼好的文件夹> <装有 jsdom 的 node_modules>
 - 用户名 1 到 24 个字：字母、数字、下划线、汉字，中间可以隔一个空格、点、间隔号或短横；不分大小写。只差这些间隔的名字（Big Brain Bro 和 BigBrainBro）算同一个，后来的人用不了。换成内部地址时，老写法超过 62 个字符的长名字改用指纹（见 `site-kit/bb-auth.js` 的 `local`），FaceOff 两处要一样。
 - 密码至少 6 位。**没有找回密码**（FaceOff 也没有）。
 - 玩家只看得到用户名。用户名在后台换成一个内部地址：`p-` + 小写用户名（其他字符写成 `_` + 4 位编码）+ `@bigbraindevbros.github.io`，这个域名被拒时换 `@users.noreply.github.com`。
-- 登录状态存在浏览器里，键名 `bb.auth`。FaceOff 用的是另一个键（`faceoff.auth.v1`），所以 FaceOff 里要再登录一次，账号是同一个。
+- 登录状态存在浏览器里，键名 `bb.auth`。FaceOff 用的是另一个键（`faceoff.auth.v1`），由 `hub-link.js` 让两边始终是同一个人。
 
 ## 《扎啤小镇》（Zhapiville，/zhapiville/，原名《小城》Cozyville，2026-12-22 改名）
 
@@ -119,10 +122,18 @@ node tests/run.mjs <拼好的文件夹> <装有 jsdom 的 node_modules>
 - 榜上的分数是玩家自己的浏览器报上来的，数据库只挡超范围的值，挡不住改分。要防作弊得把算分搬到服务器上，这次没做。
 - Supabase 是免费版：项目一周没人用会暂停，要手动恢复。
 
-## 以后把 FaceOff 真的搬到 /faceoff/
+## 《对枪 FACEOFF》（/faceoff/）
 
-FaceOff 是纯静态网站，文件可以原样放进来：`node tools/build.mjs … --faceoff <FaceOff 仓库文件夹>`。但搬之前要想清楚：
+游戏的源码在 FaceOff 仓库，这里只放装好的一份，游戏文件一个字不改。老网址 `bigbraindevbros.github.io/FaceOff/` 照常能玩，两边是同一个账号、同一批对手。
 
-- 没登录的玩家，段位、战绩、设置只存在旧地址（`bigbraindevbros.github.io`）的浏览器里，换了地址就看不到了。登录过的玩家，同步到账号里的进度会跟着账号走，设备上的设置不会。
-- 所以更稳的顺序是：先让存档进云端、给老玩家时间登录一次，再搬地址；旧地址留一页提示。
-- 这次没有改 FaceOff 的仓库和线上版本，`/faceoff/` 只是转过去。
+```
+node tools/add-faceoff.mjs --game <FaceOff 仓库文件夹> --site <拼好的网站>
+node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_modules> rules
+node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_modules> play
+```
+
+- **FaceOff 每次发新版，这里要再装一次**（重跑上面第一行，再发 gh-pages），不然两个网址的版本不一样，联机可能对不上。
+- 要先装过《扎啤小镇》（`tools/add-cozyville.mjs`），首页的机器排在它后面。
+- 老玩家的进度：浏览器按网址分开存东西。玩家第一次来时，`hub-link.js` 会带他去老网址的 `carry.html` 走一趟再回来，不到一秒，段位、战绩、僵尸纪录、设置都带过来。老网址那一份不删不改，登录凭证不带。老网址打不开就先正常玩，下次再搬。
+- 所以 FaceOff 仓库根目录的 `carry.html` 不能删，老网址的 GitHub Pages 也不能关。
+- FaceOff 改了存档的键名（`src/meta/account.js`、`cloudsave.js`、`cloudacct.js`），`hub-link.js` 要跟着改，再跑上面两套测试。
