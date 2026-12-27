@@ -1,7 +1,7 @@
 /* 指路（界面这一半）：左上角一张小卡，永远写着眼下最值得做的那一件。
    做什么由 src/guide/goals.js 从存档里算；怎么走（脚下的光带、目的地的牌子）由 world/guide.js 画。这里管三件事：
    - 小卡：图标 + 几个字 + 一排「还差几个」的小图；点卡片 = 自己走过去；右边两个小按钮：换一件、收起来。
-     收起来以后只剩一枚小路牌，按它或者按 G 又回来。体验日那七件小事做到哪儿了，在镇长的信里看（小信封就在旁边）。
+     收起来以后只剩一枚小路牌，按它或者按 G 又回来。体验日那七件小事做到哪儿了，在老镇长的信里看（小信封就在旁边）。
      今天的三件小事、你不在的时候（today.js）点哪张画，也借这张卡带过去：ui.way.go(目标)。
    - 到了地方：快捷栏上该拿的那一格亮起来；打开面板，要点的那一行亮起来。
    - 剑：快捷栏右边一枚小剑。镇里、路上是收着的（带一个牌坊），走进野外就亮，按左键挥；镇里点它 = 带去打小怪的地方。
@@ -14,7 +14,7 @@ const KEY = 'town.guide.v2';
 const PLACE = {
   station: ['ui:coin', '收购站'], market: ['ui:market', '交易行'], seedshop: ['ui:sprout', '种子铺'], stove: ['ui:cook', '灶台'], workbench: ['ui:craft_smith', '锻造台'],
   loom: ['ui:craft_tailor', '裁缝台'], door: ['ui:home', '自己家'], tram: ['ui:tram', '电车站'], project: ['ui:project', '小镇工程'], xmas_tree: ['ui:gift', '圣诞树下'],
-  nest: ['pix:nest', '门口的窝'], bell: ['pix:bell', '喷泉边的钟'],
+  nest: ['pix:nest', '家里的窝'], bell: ['pix:bell', '喷泉边的钟'],
 };
 const WILD = { wild: ['pix:gate', '野外'], wild2: ['item:kit2', '深林'], wild3: ['item:kit3', '雪山'] };
 const STRIDE = 1200, AHEAD = 260;   // 替他走的时候：隔多久（毫秒）往前接一截、一截多长（像素）
@@ -24,7 +24,7 @@ function read() { try { const v = JSON.parse(localStorage.getItem(KEY)); return 
 function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 隐私模式：这一局记得就行 */ } }
 
 export default function register(ui, game) {
-  useCss('tn-way-css', new URL('./panels-way.css?v=bd34a578ca6a', import.meta.url).href);
+  useCss('tn-way-css', new URL('./panels-way.css?v=a004a2952751', import.meta.url).href);
   const R = game.rules, C = game.content;
   const save = read(); save.skip = save.skip || {}; save.sword = save.sword || {};
   const guide = () => (game.world && game.world.guide) || null;
@@ -202,7 +202,7 @@ export default function register(ui, game) {
   let sKey = '', sayT = 0;
   const out = () => /^wild/.test(scene || '');
   function sword(at) {
-    const dock = document.querySelector('.tn-dock'); if (!dock) return;
+    const dock = document.querySelector('.tn-gear') || document.querySelector('.tn-dock'); if (!dock) return;
     if (sB.parentNode !== dock) dock.appendChild(sB);
     const id = R.weaponOf(game.state), wild = /^wild/.test(at), k = (id || '') + '|' + wild;
     if (k === sKey) return;
@@ -251,7 +251,7 @@ export default function register(ui, game) {
   function boxes() {
     const g = guide(); if (!g) return;
     g.keys((t) => { const i = ui.hud.slots().indexOf(t); return i >= 0 && i < 9 ? i + 1 : 0; });
-    g.avoid(['.tn-status', '.tn-w-card', '.tn-y-card', '.tn-y-back', '.tn-v-leftrow', '.tn-topright', '.tn-mm', '.tn-hotbar', '.tn-w-sword', '.tn-w-say', '.tn-l-strip', '.tn-ch-box', '.tn-ch-btn'].map((q) => document.querySelector(q)).filter((e) => e && !e.hidden)
+    g.avoid(['.tn-status', '.tn-w-card', '.tn-y-card', '.tn-y-back', '.tn-v-leftrow', '.tn-topright', '.tn-mm', '.tn-hotbar', '.tn-gear', '.tn-w-say', '.tn-l-strip', '.tn-ch-box', '.tn-ch-btn'].map((q) => document.querySelector(q)).filter((e) => e && !e.hidden)
       .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => [r.left, r.top, r.right, r.bottom]));
   }
 

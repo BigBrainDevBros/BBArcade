@@ -5,6 +5,7 @@
    规则深处遇到不行的情况直接 deny(code) 抛出，这里接住变成 { ok:false, error:{ code, msg } }，
    所以半路失败也不会留下改了一半的状态。 */
 import { CONTENT, ITEMS, STARTER, LOOK, NODES, NODES2, NODES3, LIMITS, WARDROBE_FREE, CRAFT_KINDS, MASTERY, CRAFT_UP, PERKS, TRIAL } from '../data/content.js';
+import { MAX_SLOT } from '../data/homes.js';
 import * as time from './time.js';
 import { hashStr } from './rng.js';
 import {
@@ -23,7 +24,7 @@ import { xmasOf, xmasPhase, xmasGiveMut, xmasMarkMut, goodXmas } from './xmas.js
 import { fishKind, fishMarks, fishGrade } from './fishsize.js';
 import { hunt, faint, parseMob, allMobs, mobView, weaponOf, hitDamage, huntQuota } from './hunt.js';
 import { shoesOf, runOf } from './shoes.js';
-import { newPet, goodPet, petView, eggPat, eggHatch, eggBuy, petOut, petGift } from './pet.js';
+import { newPet, goodPet, petView, eggPat, eggHatch, eggBuy, petOut, petGift, petFeed, petFood } from './pet.js';
 import { goodToday, todayView, trackTodayMut, playedDay } from './today.js';
 import { goodParty, partyView, partyEnd } from './party.js';
 import { stationQuote } from './station.js';
@@ -31,10 +32,12 @@ import { luxBuy } from './lux.js';
 import { ticketOn, abroad, ticketMut, gatherIn, huntIn } from './ticket.js';
 import { luxSells, luxPrice, luxTier, FARE } from '../data/shop.js';
 import { goodBike, bikeView, bikePark, bikeRide } from './bike.js';
+import { setYard } from './yard.js';
+import { cleanYard, defaultYard } from '../data/yards.js';
 import { goodStory, storyView, storyRead } from './story.js';
 import { goodLodge, trackLodgeMut, isNewcomer, newLodge, lodging, keyView } from './deed.js';
 
-import { goodVillage, bread, swap, wish, villageLevel, levelFor, villageView, eventView, eventNow, eventMobs, forecast, mobTier, tierDef, heartsOf, isNight } from './village.js';
+import { goodVillage, bread, swap, wish, villageLevel, levelFor, villageView, eventView, eventNow, eventMobs, forecast, eventOf, setFest, mobTier, tierDef, heartsOf, isNight } from './village.js';
 
 export { CONTENT };
 export { time, MSG };
@@ -51,11 +54,11 @@ export { shoesOf, runOf };
 // 鱼的大小、圣诞礼物
 export { fishKind, fishMarks, fishGrade, xmasOf, xmasPhase };
 // 蛋和小动物、今天的小事、敲钟玩一局
-export { playedDay, petView, todayView, partyView, storyView };
+export { playedDay, petView, petFood, todayView, partyView, storyView };
 // 收购站今天的价（越卖越便宜）、无人小店、去别的镇野外的门票
 export { stationQuote, luxSells, luxPrice, luxTier, FARE, ticketOn, abroad };
 // 村庄等级、小活动
-export { villageLevel, levelFor, villageView, eventView, eventNow, eventMobs, forecast, mobTier, tierDef, heartsOf, isNight };
+export { villageLevel, levelFor, villageView, eventView, eventNow, eventMobs, forecast, eventOf, setFest, mobTier, tierDef, heartsOf, isNight };
 export { bikeView };
 // 做完新手教学才分到房子
 export { isNewcomer, newLodge, lodging, keyView };
@@ -77,12 +80,13 @@ const ACTIONS = {
   // 打怪
   hunt: huntIn, faint,
   // 蛋和小动物、敲钟
-  egg_pat: eggPat, egg_hatch: eggHatch, egg_buy: eggBuy, pet_out: petOut, pet_gift: petGift,
+  egg_pat: eggPat, egg_hatch: eggHatch, egg_buy: eggBuy, pet_out: petOut, pet_gift: petGift, pet_feed: petFeed,
   party_end: partyEnd, story_read: storyRead,
   lux_buy: luxBuy,
   // 面包房、集市棚、流星夜许愿
   bread, swap, wish,
   bike_park: bikePark, bike_ride: bikeRide,
+  yard: setYard,                    // 自己家的栅栏和院门
 };
 
 /** trial_end：结束体验日。换日以后界面发一个（apply 开头已经结束了，这里只是让状态落地）；体验日里发 = 不体验了。 */
@@ -117,10 +121,10 @@ export function newState({ uid, name, look, town, slot, now } = {}) {
     name: cleanName(name) || '新来的',
     look: goodLook(look),
     town: typeof town === 'string' && town ? town : 'T1',
-    slot: Number.isInteger(slot) && slot >= 0 && slot <= 9 ? slot : 0,
+    slot: Number.isInteger(slot) && slot >= 0 && slot <= MAX_SLOT ? slot : 0,
     coins: STARTER.coins,
     inv: kitPlus(STARTER.inv, TRIAL.kit),
-    plot: { cells: ripeCells(now) },
+    plot: { cells: ripeCells(now), yard: defaultYard() },
     nodes: {},
     fishing: null,
     stats: { harvested: 0, fished: 0, cooked: 0, sold: 0, gathered: 0 },
@@ -193,6 +197,7 @@ export function normalize(st) {
   for (const k of Object.keys(out.inv)) if (!has(ITEMS, k) || !Number.isSafeInteger(out.inv[k]) || out.inv[k] <= 0) delete out.inv[k];
   if (!out.plot || typeof out.plot !== 'object') out.plot = { cells: {} };
   if (!out.plot.cells || typeof out.plot.cells !== 'object') out.plot.cells = {};
+  out.plot.yard = cleanYard(out.plot.yard);    // 以前的存档没有 → 木栅栏、门开着
   if (!out.nodes || typeof out.nodes !== 'object') out.nodes = {};
   if (out.fishing !== null && (typeof out.fishing !== 'object' || !out.fishing)) out.fishing = null;
   out.stats = out.stats && typeof out.stats === 'object' ? out.stats : {};

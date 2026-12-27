@@ -4,7 +4,7 @@
    - 已经登录（在首页或别的游戏里登过）：不出现登录页，直接取存档进城。
    - 没登录：盖一整屏登录页（用户名 + 密码，登录 / 注册），没有“先逛逛”的口子。
    - 进城以后退出登录、或者在别的页面退出了：先把进度交上去，再回到登录页。
-   - 进度在别的设备上更新了：停下这一页，让玩家刷新接着最新的玩。
+   - 进度在别的设备上更新了：停下这一页，让玩家刷新接着最新的玩；两边都有新进度的，摆出两份让他挑一份。
    - 游戏出了新版本：开着的页面顶上弹一张小卡，刷新前先把进度存好。版本号由 tools/add-cozyville.mjs 按文件内容算出来，
      写在 version.json 和页面头里（<meta name="cz-version">），两边不一样就是有新的。没有这个 meta 的页面（自己电脑上开的）不查。
    - 新来的先给自己起个名字：登录名可能是真名，不该自动让全镇都看见。
@@ -19,14 +19,14 @@
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   /* ---- 邀请链接 ----
-     链接里的东西谁都能改，一律当不可信的：u 必须是一个账号编号的样子；from 只留 16 个字、去掉看不见的控制字符，
+     链接里的东西谁都能改，一律当不可信的：u 必须是一个账号编号的样子；from 只留 24 个字、去掉看不见的控制字符，
      而且只当文字放进页面（textContent），不当 HTML。这里不碰密码，也不往别处发任何东西。 */
   var INV_KEY = 'cz.invite', INV_MS = 7 * 86400000;
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var memInvite = null; /* 这台设备存不了东西（隐私模式）时，至少这一页记得 */
   function cleanFrom(v) {
     var t = String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, '').trim();
-    return Array.from(t).slice(0, 16).join('').trim();
+    return Array.from(t).slice(0, 24).join('').trim();
   }
   function dropInvite() { memInvite = null; try { root.localStorage.removeItem(INV_KEY); } catch (e) { /* 不管 */ } }
   /* 地址栏里带着邀请：合格就记下来，并把这两个参数从地址栏拿掉（别的参数留着） */
@@ -108,6 +108,13 @@
     if (!gate) {
       gate = el('div', 'cz-gate');
       gate.appendChild(el('div', 'cz-bg'));
+      var sky = el('div', 'cz-sky');
+      var hr = new Date(Date.now() + 8 * 3600e3).getUTCHours();
+      sky.classList.add(hr >= 20 || hr < 5 ? 'night' : hr >= 17 ? 'dusk' : hr < 8 ? 'dawn' : 'day');
+      gate.appendChild(sky);
+      var pts = el('div', 'cz-particles'); pts.setAttribute('aria-hidden', 'true');
+      for (var p = 0; p < 12; p++) { var dot = el('i', 'cz-pt'); dot.style.left = ((p * 8.7 + 4) % 96) + '%'; dot.style.animationDelay = (p * 1.1) + 's'; dot.style.animationDuration = (9 + (p % 4) * 3) + 's'; pts.appendChild(dot); }
+      gate.appendChild(pts);
       gate.appendChild(el('div', 'cz-walker'));
       gate.appendChild(el('p', 'cz-credit', '作者 Luffy · 与 Claude 协作'));
       doc.body.appendChild(gate);
@@ -118,7 +125,15 @@
   }
   function unmount() { if (!gate) return; var g = gate; g.classList.add('out'); outT = setTimeout(function () { outT = null; g.hidden = true; }, 260); }
   /* 标志是一整张画（房子 + 扎啤小镇 + ZHAPIVILLE 木牌，见 tools/zhapiville-logo.py）；标题的字留给读屏，矮屏幕放不下画时才显示出来 */
-  function head(card) { card.classList.add('has-logo'); card.appendChild(el('div', 'cz-logo')); card.appendChild(el('h1', 'cz-title', '扎啤小镇')); }
+  function head(card) {
+    card.classList.add('has-logo');
+    card.appendChild(el('div', 'cz-logo'));
+    card.appendChild(el('h1', 'cz-title', '扎啤小镇'));
+    var d = new Date(Date.now() + 8 * 3600e3), S = ['春', '夏', '秋', '冬'];
+    var dayIdx = Math.floor(d.getTime() / 86400000);
+    card.appendChild(el('p', 'cz-tagline', '真人邻里像素小镇 · 种地、钓鱼、探险'));
+    card.appendChild(el('span', 'cz-pill', S[Math.floor(dayIdx / 7) % 4] + ' ' + ((dayIdx % 7) + 1) + '/7 · ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0')));
+  }
   function home() { var a = el('a', 'cz-home'); a.href = '../'; a.appendChild(icon('home')); a.appendChild(el('span', '', '回游戏厅')); return a; }
 
   /* 登录页。登录或注册成功才兑现。 */
@@ -128,18 +143,31 @@
       head(card);
       var inv = pendingInvite();
       if (inv) card.appendChild(inviteBanner(inv));
-      var user = el('input', 'cz-input'); user.type = 'text'; user.name = 'username'; user.autocomplete = 'username'; user.placeholder = '用户名'; user.maxLength = 16; user.setAttribute('aria-label', '用户名');
+      var user = el('input', 'cz-input'); user.type = 'text'; user.name = 'username'; user.autocomplete = 'username'; user.placeholder = '用户名'; user.maxLength = 24; user.setAttribute('aria-label', '用户名');
       user.autocapitalize = 'off'; user.spellcheck = false;
       var pass = el('input', 'cz-input'); pass.type = 'password'; pass.name = 'password'; pass.autocomplete = 'current-password'; pass.placeholder = '密码'; pass.maxLength = 64; pass.setAttribute('aria-label', '密码');
       var f1 = el('label', 'cz-field'); f1.appendChild(icon('user')); f1.appendChild(user);
       var f2 = el('label', 'cz-field'); f2.appendChild(icon('lock')); f2.appendChild(pass);
       var err = el('p', 'cz-err'); err.setAttribute('role', 'alert');
-      /* 被请来的多半是新人：亮着的、回车按到的是“注册”；平常是“登录” */
-      var fresh = !!inv;
-      var up = el('button', fresh ? 'cz-btn' : 'cz-btn plain'); up.type = fresh ? 'submit' : 'button'; up.appendChild(el('span', '', '注册'));
-      var inn = el('button', fresh ? 'cz-btn plain' : 'cz-btn'); inn.type = fresh ? 'button' : 'submit'; inn.appendChild(icon('door')); var innT = el('span', '', '登录'); inn.appendChild(innT);
-      var btns = el('div', 'cz-btns'); btns.appendChild(up); btns.appendChild(inn);
-      card.appendChild(f1); card.appendChild(f2); card.appendChild(err); card.appendChild(btns); card.appendChild(home());
+      /* 两个标签页切换登录 / 注册，只有一个清晰的主按钮；被请来的默认停在“注册” */
+      var mode = inv ? 'up' : 'in';
+      var tabIn = el('button', 'cz-tab' + (mode === 'in' ? ' on' : ''), '登录'); tabIn.type = 'button'; tabIn.setAttribute('role', 'tab'); tabIn.setAttribute('aria-selected', String(mode === 'in'));
+      var tabUp = el('button', 'cz-tab' + (mode === 'up' ? ' on' : ''), '注册'); tabUp.type = 'button'; tabUp.setAttribute('role', 'tab'); tabUp.setAttribute('aria-selected', String(mode === 'up'));
+      var tabs = el('div', 'cz-tabs'); tabs.setAttribute('role', 'tablist'); tabs.appendChild(tabIn); tabs.appendChild(tabUp);
+      var submitB = el('button', 'cz-btn'); submitB.type = 'submit'; submitB.appendChild(icon('door'));
+      var submitT = el('span', '', mode === 'up' ? '注册并进镇' : '进镇登录'); submitB.appendChild(submitT);
+      var btns = el('div', 'cz-btns one'); btns.appendChild(submitB);
+      function setMode(m) {
+        mode = m;
+        tabIn.classList.toggle('on', m === 'in'); tabIn.setAttribute('aria-selected', String(m === 'in'));
+        tabUp.classList.toggle('on', m === 'up'); tabUp.setAttribute('aria-selected', String(m === 'up'));
+        submitT.textContent = m === 'up' ? '注册并进镇' : '进镇登录';
+        pass.autocomplete = m === 'up' ? 'new-password' : 'current-password';
+        err.textContent = '';
+      }
+      tabIn.addEventListener('click', function () { setMode('in'); });
+      tabUp.addEventListener('click', function () { setMode('up'); });
+      card.appendChild(tabs); card.appendChild(f1); card.appendChild(f2); card.appendChild(err); card.appendChild(btns); card.appendChild(home());
       var busy = false;
       var clear = function () { err.textContent = ''; };
       user.addEventListener('input', clear); pass.addEventListener('input', clear);
@@ -149,10 +177,10 @@
         if (!name) { err.textContent = '先填用户名'; user.focus(); return; }
         if (!pw) { err.textContent = '密码还没填'; pass.focus(); return; }
         if (kind === 'up') { var bad = A.nameError ? A.nameError(name) : ''; if (bad) { err.textContent = bad; user.focus(); return; } }
-        busy = true; up.disabled = inn.disabled = true; err.textContent = '';
-        var label = kind === 'in' ? innT : up.firstChild, was = label.textContent; label.textContent = kind === 'in' ? '正在登录' : '正在注册'; label.classList.add('cz-dots');
+        busy = true; submitB.disabled = tabIn.disabled = tabUp.disabled = true; err.textContent = '';
+        var was = submitT.textContent; submitT.textContent = kind === 'in' ? '正在登录' : '正在注册'; submitT.classList.add('cz-dots');
         Promise.resolve(kind === 'in' ? A.signIn(name, pw) : A.signUp(name, pw)).then(function (r) { return r; }, function () { return { ok: false, error: '没连上，等会儿再试' }; }).then(function (r) {
-          busy = false; up.disabled = inn.disabled = false; label.textContent = was; label.classList.remove('cz-dots');
+          busy = false; submitB.disabled = tabIn.disabled = tabUp.disabled = false; submitT.textContent = was; submitT.classList.remove('cz-dots');
           if (r && r.ok) { pass.value = ''; done(); return; }
           /* 账号文件里“可以先不登录照常玩”那句在这里不成立，换一句 */
           var msg = (r && r.error) || (kind === 'in' ? '没登录上' : '没注册成');
@@ -160,8 +188,7 @@
           err.textContent = msg;
         });
       }
-      card.addEventListener('submit', function (e) { e.preventDefault(); go(fresh ? 'up' : 'in'); });
-      (fresh ? inn : up).addEventListener('click', function () { go(fresh ? 'in' : 'up'); });
+      card.addEventListener('submit', function (e) { e.preventDefault(); go(mode); });
       [user, pass].forEach(function (i) { i.addEventListener('keydown', function (e) { e.stopPropagation(); }); });
       mount(card);
       try { if (!root.matchMedia || !root.matchMedia('(pointer: coarse)').matches) user.focus(); } catch (e) { /* 不管 */ }
@@ -181,6 +208,35 @@
       mount(card); try { b.focus(); } catch (e) { /* 不管 */ }
     });
   }
+  /* 两边都有新进度：两张小牌子，挑一张接着玩。cloud-save.js 的 CZ.fork = { here, there, tab }。选好兑现 'here' / 'there' */
+  var LV = [0, 20, 60, 130, 240, 400, 620, 900, 1250, 1700, 2250, 2900, 3700, 4600, 5600, 6800, 8200, 9800, 11600, 13600, 16000, 18800, 22000, 25600, 29600, 34000, 38800, 44000, 49600, 55600]; for (var lg = 6400; LV.length < 100; lg += 400) LV.push(LV[LV.length - 1] + lg);   /* 和 data/content.js 的 LEVELS 一样，到 100 级 */ /* 和游戏的 LEVELS 一样（tests/cozyville.mjs 对过） */
+  var PC = ['..##############..', '..#wwwwwwwwwwww#..', '..#wccccccccccw#..', '..#wcycccccgccw#..', '..#wccccccgggcw#..', '..#wcccccgggggw#..', '..#wggggggggggw#..', '..#wwwwwwwwwwww#..', '..##############..', '.#ssssssssssssss#.', '#ssssssswwssssssss', '.################.'];
+  var PHONE = ['.....########.....', '.....#wwwwww#.....', '.....#cccccc#.....', '.....#cycccc#.....', '.....#ccccgc#.....', '.....#cccggg#.....', '.....#ccgggg#.....', '.....#gggggg#.....', '.....#gggggg#.....', '.....#wwwwww#.....', '.....#wwsswc#.....', '.....########.....'];
+  var DEV_COL = { '#': '#2B2228', w: '#FFF4DF', s: '#E8D7B0', c: '#8FD0E8', y: '#F0A04B', g: '#6FA84F' };
+  function levelOf(xp) { var lv = 1; while (lv < LV.length && xp >= LV[lv]) lv++; return lv; }
+  function when(t) {
+    var d = new Date(t), n = new Date(), hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), days = Math.round((new Date(n).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+    return Date.now() - t < 120000 ? '刚才' : (days <= 0 ? '今天 ' : days === 1 ? '昨天 ' : (d.getMonth() + 1) + '月' + d.getDate() + '日 ') + hm;
+  }
+  function forkCard(f) {
+    var card = el('div', 'cz-card cz-fork'); card.setAttribute('role', 'group'); card.setAttribute('aria-label', '接着哪一份进度');
+    var p = new Promise(function (done) {
+      card.appendChild(el('p', 'cz-note', f.tab ? '两个页面都玩过，接着哪一份？' : '两台设备都玩过，接着哪一份？'));
+      var row = el('div', 'cz-pair');
+      [['here', f.tab ? '这个页面' : '这台设备', PC], ['there', f.tab ? '另一个页面' : '别的设备', f.tab ? PC : PHONE]].forEach(function (it) {
+        var s = f[it[0]], b = el('button', 'cz-pick'); b.type = 'button'; b.dataset.pick = it[0];
+        b.appendChild(pixels(it[2], DEV_COL, 'cz-dev'));
+        b.appendChild(el('b', 'cz-pick-n', it[1]));
+        [['star', levelOf(s.xp) + ' 级'], ['coin', String(s.coins)], ['clock', when(s.at)]].forEach(function (l) { var i = el('span', 'cz-pick-l'); i.appendChild(icon(l[0])); i.appendChild(el('span', '', l[1])); b.appendChild(i); });
+        b.addEventListener('click', function () { row.querySelectorAll('button').forEach(function (x) { x.disabled = true; }); done(it[0]); });
+        row.appendChild(b);
+      });
+      card.appendChild(row);
+      card.appendChild(el('p', 'cz-sub', '只能接着一份，另一份不再用'));
+    });
+    return { card: card, picked: p };
+  }
+
   function waitCard(text) { var card = el('div', 'cz-card'); head(card); var p = el('p', 'cz-note cz-dots', text); card.appendChild(p); mount(card); }
 
   /* 起名字。first：垫在框里的（登录名，改不改随他，空着就用它）；没有就得自己填。
@@ -190,7 +246,7 @@
       var card = el('form', 'cz-card'); card.setAttribute('novalidate', ''); card.setAttribute('aria-label', bad ? '换个名字' : '起个名字');
       head(card);
       card.appendChild(el('p', 'cz-note', bad ? '原来的名字不能用，换一个再进镇' : '镇上的人怎么叫你？'));
-      var i = el('input', 'cz-input'); i.type = 'text'; i.name = 'nickname'; i.autocomplete = 'off'; i.maxLength = 12; i.value = first; i.placeholder = bad ? '新名字' : '名字'; i.spellcheck = false; i.setAttribute('aria-label', bad ? '新名字' : '名字');
+      var i = el('input', 'cz-input'); i.type = 'text'; i.name = 'nickname'; i.autocomplete = 'off'; i.maxLength = 24; i.value = first; i.placeholder = bad ? '新名字' : '名字'; i.spellcheck = false; i.setAttribute('aria-label', bad ? '新名字' : '名字');
       var f = el('label', 'cz-field'); f.appendChild(icon('user')); f.appendChild(i); card.appendChild(f);
       var err = el('p', 'cz-err'); err.setAttribute('role', 'alert'); card.appendChild(err);
       var sub = el('p', 'cz-sub', bad ? '钱、地和东西都还在' : '大家都看得到，以后在衣柜里能改'); card.appendChild(sub);
@@ -205,7 +261,7 @@
       card.addEventListener('submit', function (e) {
         e.preventDefault();
         if (b.disabled) return;
-        var v = Array.from(cleanFrom(i.value)).slice(0, 12).join('').trim() || first;
+        var v = cleanFrom(i.value) || first;
         if (!v) { again('先起个名字'); return; }
         b.disabled = true; bT.classList.add('cz-dots'); tell('');
         Promise.resolve().then(function () { return game.act({ type: 'set_name', name: v, quiet: true }); }).then(function (r) {
@@ -285,7 +341,11 @@
         if (shown) waitCard('正在取存档');
         return CZ.open();
       }).then(function (r) {
-        if (r && r.ok) return;
+        if (r && r.ok) {
+          if (!CZ.fork) return;
+          var c = forkCard(CZ.fork); mount(c.card); try { c.card.querySelector('button').focus(); } catch (e) { /* 不管 */ }
+          return c.picked.then(function (which) { CZ.keep(which); });
+        }
         shown = true;
         if (A.status !== 'in') return loop();
         return noteCard((r && r.error) || '存档没取回来，看看网络再试一次', '再试一次').then(loop);
@@ -322,9 +382,11 @@
      没问到（断网、库里还没装词表）就照常进：别人看到的名字由数据库把关 */
   CZ.afterBoot = function (game) {
     try {
-      var s = game && game.state, login = A && A.name ? Array.from(String(A.name)).slice(0, 12).join('') : '';
+      var s = game && game.state, login = A && A.name ? Array.from(String(A.name)).slice(0, 24).join('') : '';
       if (!s) return Promise.resolve();
       var fresh = !!login && s.name === '新来的' && !(s.xp > 0);
+      /* 在首页或别的游戏里改过用户名：镇上还叫着旧用户名的，跟着换（自己另起过名字的不动） */
+      if (!fresh && login && A.was && s.name === A.was && login !== s.name) return Promise.resolve(game.act({ type: 'set_name', name: login, quiet: true })).then(function () {}, function () {});
       return (fresh ? allowed(login) : asked && asked.name === s.name ? asked.p : allowed(s.name)).then(function (v) {
         /* 新号：不在这儿拦着问，名字在开头剧情里写在门牌上（ui/story.js），登录名先替他填好；写好之前别人看到的是“新来的” */
         if (fresh) { root.TOWN_LOGIN = v === false ? '' : login; return; }
@@ -353,11 +415,15 @@
     if (!started) return;
     if (CZ.state === 'taken' && !over) {
       if (verCard) verCard.hidden = true;
-      over = el('div', 'cz-over'); var card = el('div', 'cz-card');
-      card.appendChild(el('p', 'cz-note', '进度在别的设备上更新了。'));
-      var b = el('button', 'cz-btn'); b.type = 'button'; b.appendChild(el('span', '', '接着最新的玩'));
-      var row = el('div', 'cz-btns one'); row.appendChild(b); card.appendChild(row);
-      b.addEventListener('click', function () { root.location.reload(); });
+      over = el('div', 'cz-over'); var card, b;
+      if (CZ.fork) { var c = forkCard(CZ.fork); card = c.card; b = card.querySelector('button'); c.picked.then(function (which) { CZ.keep(which); root.location.reload(); }); }
+      else {
+        card = el('div', 'cz-card');
+        card.appendChild(el('p', 'cz-note', '进度在别的设备上更新了。'));
+        b = el('button', 'cz-btn'); b.type = 'button'; b.appendChild(el('span', '', '接着最新的玩'));
+        var row = el('div', 'cz-btns one'); row.appendChild(b); card.appendChild(row);
+        b.addEventListener('click', function () { root.location.reload(); });
+      }
       over.appendChild(card); doc.body.appendChild(over); try { b.focus(); } catch (e) { /* 不管 */ }
       ['keydown', 'keyup', 'pointerdown', 'mousedown', 'touchstart', 'wheel'].forEach(function (t) { over.addEventListener(t, function (e) { e.stopPropagation(); }); });
     }

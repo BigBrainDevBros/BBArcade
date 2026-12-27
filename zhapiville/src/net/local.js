@@ -10,6 +10,8 @@ import { createLive } from './town-live.js';
 import { createXmas } from './xmas.js';
 import { createChat } from './chat.js';
 import { createPost } from './post.js';
+import { createMayor } from './mayor.js';
+import { createTownPlan } from './townplan.js';
 import { createFun } from './fun.js';
 import { BAD_NAME } from './names.js';
 import { createOps, OPS_KEY } from './ops.js';
@@ -90,6 +92,8 @@ export function createLocal(opts = {}) {
   const xmas = createXmas({ P, clock, getState: () => state, setState, commit });
   const chat = createChat({ P, getState: () => state });
   const post = createPost({ P, chat, clock });   // 信箱里的字条
+  const mayor = createMayor({ P, clock });       // 村长、投票
+  const townplan = createTownPlan({ P, mayor, getState: () => state });   // 镇规划：村长定的街名、风景、公共地
   const fun = createFun({ P, getState: () => state, clock, keep: tabNote('town.fun.v1') });   // 敲钟玩一局
   const v2 = createLocalV2({ store, clock, P, getState: () => state, setState, commit, ops: () => ops, emit: (evt, d) => bus.emit(evt, d) });
 
@@ -129,7 +133,7 @@ export function createLocal(opts = {}) {
     }
     return { ok: false };
   }
-  const ops = createOps({ store, P, commit, apply: applyOp });
+  const ops = createOps({ store, P, commit, apply: applyOp, clock });
 
   // ---- 动作排队：一个跑完再跑下一个（本地虽然是同步的，也照联网的样子排，行为一致）
   let chain = Promise.resolve();
@@ -282,7 +286,7 @@ export function createLocal(opts = {}) {
   v2.town2.donate = queued(v2.town2.donate); v2.stalls.rent = queued(v2.stalls.rent); v2.fares.buy = queued(v2.fares.buy);
   /* 借住的人在库里还没有那一行，下面这些表都指着它：说一句短话，不去库里碰壁 */
   const housed = (fn) => async (...a) => (rules.lodging(state) ? err('no_key', NET_MSG.no_key) : fn(...a));
-  for (const [o, ks] of [[marketApi, ['list', 'buy', 'cancel']], [v2.town2, ['donate']], [v2.stalls, ['rent']], [v2.home, ['sign']], [v2.help, ['water']], [v2.notes, ['post']], [post, ['put']], [v2.fares, ['buy']], [chat, ['send']]]) for (const k of ks) o[k] = housed(o[k].bind(o));
+  for (const [o, ks] of [[marketApi, ['list', 'buy', 'cancel']], [v2.town2, ['donate']], [v2.stalls, ['rent']], [v2.home, ['sign']], [v2.help, ['water']], [v2.notes, ['post']], [post, ['put']], [mayor, ['vote', 'note', 'fest']], [v2.fares, ['buy']], [chat, ['send']]]) for (const k of ks) o[k] = housed(o[k].bind(o));
   const settleOps = queued(() => ops.settle());
   /** 对账：货款、买卖、别人帮的水 */
   const settleAll = () => settleMine().then(settleOps).then(() => v2.tick(clock()));
@@ -297,6 +301,8 @@ export function createLocal(opts = {}) {
       if (guest && all.some((m) => m.slot === state.slot)) setTimeout(() => { if (rules.lodging(state)) hello(true); }, 0);   // 借住的这间先被别人领走了：换旁边一间
       return [me].concat(others);
     },
+    /** 这个镇能住几户（Infinity = 住满了会再长一条街） */
+    capacity: (townId) => P.capacity(townId || state.town),
     list: () => v2.town2.list(),
     project: () => v2.town2.project(),
     village: (townId) => v2.town2.village(townId || state.town),
@@ -312,6 +318,13 @@ export function createLocal(opts = {}) {
     get name() { return auth && auth.status === 'in' ? auth.name : state.name; },
     signIn: (n, p) => (auth && auth.signIn ? auth.signIn(n, p) : Promise.resolve(err('no_auth', NET_MSG.no_auth))),
     signUp: (n, p) => (auth && auth.signUp ? auth.signUp(n, p) : Promise.resolve(err('no_auth', NET_MSG.no_auth))),
+    /* 改用户名；镇上的名字一起换。没有 rename 的旧账号文件就当没有这回事 */
+    canRename: !!(auth && auth.rename),
+    async rename(n) {
+      const r = await auth.rename(n);
+      if (r.ok && state.name !== r.name) await backend.act({ type: 'set_name', name: r.name, quiet: true });
+      return r;
+    },
     signOut: () => (auth && auth.signOut ? auth.signOut() : Promise.resolve()),
   };
 
@@ -336,6 +349,7 @@ export function createLocal(opts = {}) {
     help: v2.help,
     rank: v2.rank,
     friends: v2.friends,
+    folk: v2.folk,
     notes: v2.notes,
     invite: v2.invite,
     /** 新人借住：view() 还差几步（早就有房子的是 null），claim() 做完了来领门牌（见 ui/keys.js） */
@@ -343,6 +357,8 @@ export function createLocal(opts = {}) {
     xmas,
     chat,
     post,
+    mayor,
+    townplan,
     fun,
     /** 城里别的人是不是真人玩家（联网了）：'live' | 'solo' */
     people: P.kind,
@@ -359,7 +375,7 @@ export function createLocal(opts = {}) {
       const uid = P.uid || 'u_' + Math.floor(clock()).toString(36) + Math.floor(Math.random() * 1e9).toString(36);
       setState({ ...rules.newState({ uid, name: '新来的', town: state.town, slot: state.slot, now: clock() }), ...(state.lodge ? { lodge: { ...state.lodge, did: [] } } : {}) }, []);
     },
-    destroy() { if (timer) clearInterval(timer); timer = null; chat.stop(); post.stop(); fun.stop(); try { P.destroy(); } catch (e) { /* 不管 */ } },
+    destroy() { if (timer) clearInterval(timer); timer = null; chat.stop(); post.stop(); mayor.stop(); townplan.stop(); fun.stop(); try { P.destroy(); } catch (e) { /* 不管 */ } },
   };
 
   /* 进城：联网时去认领自己的门牌（哪座城、第几户）。认下来的和存档里的不一样，就按认下来的改。
@@ -373,6 +389,8 @@ export function createLocal(opts = {}) {
       try { info = await P.hello(state); } catch (x) { return false; }
     }
     joined = true;
+    mayor.enter();
+    townplan.enter();
     if (info && info.guest) return lodge(info, late);
     if (state.lodge) { const was = rules.lodging(state); setState(housedState(), []); if (was) bus.emit('lodge', {}); }   // 库里早就有门牌（老号、别的设备刚领的）
     chat.enter();
@@ -412,6 +430,7 @@ export function createLocal(opts = {}) {
     return { ok: true, ...ev };
   }
   backend.ready = hello(false);
+  if (P.onMoved) P.onMoved(() => { joined = false; hello(true); });       /* 并镇：门牌在库里换了，照“门牌对不上”整页重来，一开门就在新家 */
   /** createBackend 等够了、不等了：之后才认下门牌的话，按“晚到”处理（门牌变了就整页重来） */
   backend.started = () => { started = true; };
   const tickAll = () => {

@@ -3,8 +3,9 @@
    坐标：格子坐标 (tx, ty)，一格 16 像素；物件的 x、y 是它锚点（脚底）在世界里的像素位置。 */
 import { TILE } from '../engine/gfx.js';
 import { roadLen, ROAD_X } from './atlas.js';
-import { townName } from '../data/content.js';
+import { townName, HOME } from '../data/content.js';
 import { SITES, SITE_AT } from '../data/village.js';
+import { fenceYard } from './precinct.js';
 
 /* 地形编号就是从下到上的叠放顺序 */
 export const T = { water: 0, sand: 1, dirt: 2, grass: 3, forest: 4, snow: 5, paving: 6 };
@@ -18,10 +19,10 @@ export const WILD2_ORES = { gold: 4 };
 /* 怪的出生点（和 content.js 的 MOBS 一致）：level → { 种类: 只数 } */
 export const MOB_SPAWNS = { 1: { slime: 8, shroom: 5 }, 2: { shroom: 5, slimep: 6 }, 3: { puff: 6 } };
 
-function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const px = (t) => t * TILE;
+export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export const px = (t) => t * TILE;
 
-function blank(id, w, h, fill) {
+export function blank(id, w, h, fill) {
   const m = { id, w, h, terrain: new Uint8Array(w * h).fill(fill), decals: [], props: [], plots: [], spots: [], exits: [], nodes: [], walkOver: new Uint8Array(w * h), occ: new Uint8Array(w * h) };
   m.at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : m.terrain[y * w + x]);
   m.set = (x, y, t) => { if (x >= 0 && y >= 0 && x < w && y < h) m.terrain[y * w + x] = t; };
@@ -36,9 +37,9 @@ function blank(id, w, h, fill) {
    一排的头和尾外面没有人接，横栏就得收在柱子上，不然会多伸出去一截（fence_h_l / fence_h_r 是同一张图裁掉那半边，props.json 里）。
    挡路的范围也跟着只到柱子为止：foot = [宽, 高, 中心往右挪几个像素]。柱子站的地方不变，星星落在哪儿、小地图都照旧 */
 const RAIL_L = [11, 4, 2.5], RAIL_R = [11, 4, -2.5];
-function rail(m, tx, ty, first, last) { return m.prop(first ? 'fence_h_l' : last ? 'fence_h_r' : 'fence_h', tx, ty, first ? { fence: 1, foot: RAIL_L, alt: 'fence_h' } : last ? { fence: 1, foot: RAIL_R, alt: 'fence_h' } : { fence: 1 }); }
+export function rail(m, tx, ty, first, last) { return m.prop(first ? 'fence_h_l' : last ? 'fence_h_r' : 'fence_h', tx, ty, first ? { fence: 1, foot: RAIL_L, alt: 'fence_h' } : last ? { fence: 1, foot: RAIL_R, alt: 'fence_h' } : { fence: 1 }); }
 /* 圆角的一块地形（比方角好看） */
-function blob(m, cx, cy, rx, ry, t, wob, rnd) {
+export function blob(m, cx, cy, rx, ry, t, wob, rnd) {
   for (let y = Math.floor(cy - ry - 2); y <= cy + ry + 2; y++) for (let x = Math.floor(cx - rx - 2); x <= cx + rx + 2; x++) {
     const a = Math.atan2(y - cy, x - cx);
     const k = 1 + (wob || 0) * (Math.sin(a * 3 + (rnd || 0)) * 0.5 + Math.sin(a * 5 + (rnd || 0) * 2) * 0.5);
@@ -138,16 +139,14 @@ export function buildTown() {
     m.prop(house, ox + 5, oy + 4, { kind: 'house', slot });
     m.prop('stove', ox + 8.5, oy + 4.1, { kind: 'stove', slot });
     m.prop('mailbox', ox + 1.2, oy + 4.2, { kind: 'mailbox', slot });
-    /* 栅栏：左右两条竖的，下面一条横的，中间留门 */
-    for (let y = oy + 4; y <= oy + 10; y++) { m.prop('fence_v', ox + 0.5, y + 1.25, { fence: 1 }); m.prop('fence_v', ox + 9.5, y + 1.25, { fence: 1 }); }
-    for (let x = ox; x <= ox + 9; x++) { if (x === ox + 4 || x === ox + 5) continue; rail(m, x + 0.5, oy + 11.75, x === ox || x === ox + 6, x === ox + 3 || x === ox + 9); }
+    fenceYard(m, rail, slot, ox, oy);      /* 院子：一圈栅栏，前面一道门（precinct.js） */
     m.prop('plot_sign', ox + 3.4, oy + 12.7, { kind: 'sign', slot });
     m.prop('nest', ox + 6.7, oy + 12.7, { kind: 'nest', slot });              /* 门右边的窝：里头有颗蛋 */
     const plot = { slot, ox, oy, farm, nest: { x: px(ox + 6.7), y: px(oy + 12.7) }, door: { x: px(ox + 5), y: px(oy + 4) + 6 }, gate: { x: px(ox + 5), y: px(oy + 12) }, sign: { x: px(ox + 3.4), y: px(oy + 12.7) } };
     m.plots.push(plot);
     m.spots.push({ kind: 'door', slot, x: plot.door.x, y: plot.door.y, r: 12 });
     m.spots.push({ kind: 'stove', slot, x: px(ox + 8.5), y: px(oy + 4.5), r: 13 });
-    m.spots.push({ kind: 'mailbox', slot, x: px(ox + 1.2), y: px(oy + 4.5), r: 11 }); /* 自家信箱：镇长的信 */
+    m.spots.push({ kind: 'mailbox', slot, x: px(ox + 1.2), y: px(oy + 4.5), r: 11 }); /* 自家信箱：老镇长的信 */
     m.spots.push({ kind: 'nest', slot, x: plot.nest.x, y: plot.nest.y + 2, r: 12 });
     m.spots.push({ kind: 'sign', slot, x: plot.sign.x, y: plot.sign.y + 4, r: 10 });
   });
@@ -462,7 +461,7 @@ export function buildPlaza(towns = 2) {
    节点、地、房子、出生点、怪一个不碰。 */
 const TREE_BOX = { tree_oak_a: [15, 46], tree_oak_b: [16, 46], tree_pine: [11, 46], tree_hard: [17, 54], tree_snow: [11, 46], ruin_pillar: [8, 31], mushroom_big: [10, 23] };
 /* 把 [x0,x1)×[y0,y1) 这块（格）清干净：树冠伸进来 slack 像素以内不算 */
-function clearBox(m, x0, y0, x1, y1, slack = 4) {
+export function clearBox(m, x0, y0, x1, y1, slack = 4) {
   const a = px(x0), b = px(y0), c = px(x1), d = px(y1);
   m.props = m.props.filter((p) => {
     if (p.node || p.kind || p.fence || p.fx || !/^(tree_|bush$|rock_|deco_|fern$|log_moss|mushroom_big|ruin_pillar)/.test(p.frame)) return true;
@@ -472,7 +471,7 @@ function clearBox(m, x0, y0, x1, y1, slack = 4) {
   });
 }
 /* 路口两边撒几朵花，像是有人打理过 */
-function verge(m, r, x0, y0, x1, y1, n) {
+export function verge(m, r, x0, y0, x1, y1, n) {
   for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), t = m.at(Math.floor(x), Math.floor(y)); if (t === T.grass || t === T.forest) m.prop(r() < 0.55 ? 'deco_flower_' + 'abc'[(r() * 3) | 0] : 'deco_grass_' + 'ab'[(r() * 2) | 0], x, y, { deco: 1 }); }
 }
 /* 指路牌：木桩上钉一两块板子，箭头是画的，字是地名。way：'ud' 两块（上、下）| 'u' | 'd' | 'l' | 'r'；最后一个字母是板子长短 */
@@ -481,7 +480,7 @@ export function waySign(m, way, tx, ty, label) {
   return m.prop(f, tx, ty, { kind: 'way', label, foot: [6, 4], alt: 'plot_sign' });
 }
 /* 边上除了门口，两棵树中间还空着的格子补一丛灌木（沙地上放石头）：过不去的地方看着就过不去。只补一侧，接着的两张图就都严了 */
-function seal(m, r, side, lo, hi) {
+export function seal(m, r, side, lo, hi) {
   const across = side === 'w' || side === 'e', F = { bush: [16, 6], rock_a: [12, 6], rock_b: [12, 6], rock_snow: [12, 6] };
   for (let k = 0; k < (across ? m.h : m.w); k++) {
     if (k >= lo && k < hi) continue;
@@ -654,22 +653,36 @@ export function buildRoad(n, towns) {
 }
 
 /* ============================== 房子里面 ============================== */
-export const HOME_W = 9, HOME_H = 6;
-export const HOME_ORIGIN = { x: 1, y: 2 };          /* 地板左上角在地图里的格子 */
+export const HOME_W = HOME.w, HOME_H = HOME.h;
+export const HOME_ORIGIN = { x: 2, y: 3 };          /* 地板左上角在地图里的格子 */
+/* 整间屋子是一张画（tools/zv-house-art/build.py 的 house_room）：墙、地板、壁炉都在里头，位置要对得上。
+   下面一格一格铺的墙和地板垫在它底下，那张画没加载出来的时候还能看 */
+export const HEARTH = { x: 240, y: 46 };            /* 炉火在哪儿 */
 export function buildHome() {
-  const W = HOME_W + 2, H = HOME_H + 4;
+  const O = HOME_ORIGIN, W = HOME_W + 4, H = HOME_H + 6;
   const m = blank('home', W, H, T.water);
-  m.indoor = true;
-  for (let y = HOME_ORIGIN.y; y < HOME_ORIGIN.y + HOME_H; y++) for (let x = HOME_ORIGIN.x; x < HOME_ORIGIN.x + HOME_W; x++) { m.set(x, y, T.paving); m.decals.push({ frame: (x * 7 + y * 3) % 5 === 0 ? 'floor_wood_b' : 'floor_wood', tx: x, ty: y }); }
-  for (let x = HOME_ORIGIN.x; x < HOME_ORIGIN.x + HOME_W; x++) { m.decals.push({ frame: 'wall_in', tx: x, ty: 0 }); m.decals.push({ frame: x === 3 || x === 7 ? 'wall_in_window' : 'wall_in', tx: x, ty: 1 }); }
+  m.indoor = true; m.shell = 'house_room';
+  for (let y = O.y; y < O.y + HOME_H; y++) for (let x = O.x; x < O.x + HOME_W; x++) { m.set(x, y, T.paving); m.decals.push({ frame: (x * 7 + y * 3) % 5 === 0 ? 'floor_wood_b' : 'floor_wood', tx: x, ty: y }); }
+  for (let x = O.x; x < O.x + HOME_W; x++) for (let y = 0; y < O.y; y++) m.decals.push({ frame: y === 1 && HOME.win.includes(x - O.x) ? 'wall_in_window' : 'wall_in', tx: x, ty: y });
+  /* 炉台伸到地板上一点，旁边一篮柴 */
+  m.blockRows = [{ y0: px(O.y), y1: px(O.y) + 10, x0: 218, x1: 281 }];
   /* 门在下边正中：多一格门垫，踩上去就出门 */
-  const dx = HOME_ORIGIN.x + 4, dy = HOME_ORIGIN.y + HOME_H;
-  /* 门厅：门垫左右各多一格地板，留言本立在右边那格，不占能摆家具的地方 */
-  for (const ex of [dx - 1, dx + 1]) { m.set(ex, dy, T.paving); m.decals.push({ frame: 'floor_wood', tx: ex, ty: dy }); }
-  m.set(dx, dy, T.paving); m.decals.push({ frame: 'floor_wood', tx: dx, ty: dy }); m.decals.push({ frame: 'mat_door', tx: dx, ty: dy });
+  const dx = O.x + HOME.door.x, dy = O.y + HOME_H;
+  /* 门厅：门垫左右各多一格地板，留言本立在右边那格、伞架在左边那格，不占能摆家具的地方 */
+  for (const ex of [dx - 1, dx, dx + 1]) { m.set(ex, dy, T.paving); m.decals.push({ frame: 'floor_wood', tx: ex, ty: dy }); }
+  m.decals.push({ frame: 'mat_door', tx: dx, ty: dy, over: 1 });
   m.exits.push({ to: 'town', x0: px(dx) + 2, y0: px(dy) + 9, x1: px(dx + 1) - 2, y1: px(dy + 1), dir: 'down', door: true });
   m.spots.push({ kind: 'guestbook', x: px(dx + 1) + 8, y: px(dy) + 8, r: 13 });
   m.prop('plot_sign', dx + 1.5, dy + 0.9, { kind: 'guestbook' });
+  m.prop('stand', dx - 1 + 0.45, dy + 0.85, { kind: 'stand' });
+  /* 宠物角：狗窝在最里头，前头是饭盆，左边是蛋窝。串门的只看得到狗窝和空盆（index.js） */
+  const kx = O.x + HOME.keep.x, ky = O.y + HOME.keep.y;
+  m.prop('kennel', kx + 2.9, ky + 1.7, { kind: 'kennel' });
+  m.bowl = { x: px(kx) + 24, y: px(ky) + 41 };
+  m.spots.push({ kind: 'bowl', x: m.bowl.x, y: m.bowl.y, r: 11 });
+  m.nest = { x: px(kx) + 16, y: px(ky) + 15 };
+  m.prop('nest', kx + 1, ky + 15 / 16, { kind: 'nest' });
+  m.spots.push({ kind: 'nest', x: m.nest.x, y: m.nest.y + 2, r: 13 });
   m.spawn = { x: px(dx) + 8, y: px(dy) + 2 };
   return m;
 }

@@ -11,7 +11,7 @@
      pixels(name)   游戏图集里的一帧：{ w, h, ax, ay, data: RGBA }，没有就是 null
    extent(towns, y) → { x0, y0, x1, y1 }：地图拖到哪儿为止（格） */
 import { T } from './maps.js';
-import { SIZE, exists, place, regionAt, regionsIn, townY } from './atlas.js';
+import { SIZE, exists, place, regionAt, regionsIn, streetCount, townPlan, townY } from './atlas.js';
 import { buildMap } from './outdoor.js';
 import { LOOKS } from '../data/looks.js';
 import { createOutskirts } from './outskirts.js';
@@ -35,9 +35,9 @@ const LINE = new Set([T.water, T.sand, T.dirt, T.paving]);          /* 这几种
 const dyed = new Map(), FURROW = rgb('#C39A68'), INK = [0x4A, 0x30, 0x30], LEAF = rgb('#386F57'), SHADE = 0.8;
 
 /* 太碎的东西不上地图：地图是用来认路的 */
-const SKIP = /^(deco_|litter_|lotus_|rice|petals|steam|duck|egret|cones|bank_|bed_|basket|shoots|boards_|chimes|pennants|sails|mooring|ring|wash|grass_tuft|lilypad|reed|cattail|fence_post|home_sign|sign_)/;
-const BIG = /^(tree_|house_|gate_|market_|station|seed_shop|lux_shop|well|bell|tram_stop|plaza_statue|stall_|rock_big|xmas_tree|fence_|ledge_|hedge|balus|canefence|steps|bridge_|arch|giant|fall|crag_|pagoda|pavilion|kiosk|spires|nesttree|hut|teahouse|grotto|wheel|mill|sailboat|footbridge|barricade|loom|workbench)/;
-const HOUSE = /^(house_|market_hall|station|seed_shop|lux_shop)/;
+const SKIP = /^(deco_|litter_|lotus_|rice|petals|steam|duck|egret|cones|bank_|bed_|basket|shoots|boards_|chimes|pennants|sails|mooring|ring|wash|grass_tuft|lilypad|reed|cattail|fence_post|home_sign|sign_|wall_post|prail_v|planter|tub|crates|bunting|banner|pillar|ygate)/;
+const BIG = /^(tree_|house_|gate_|market_|station|seed_shop|lux_shop|well|bell|tram_stop|plaza_statue|stall_|rock_big|xmas_tree|fence_|ledge_|hedge|balus|canefence|steps|bridge_|arch|giant|fall|crag_|pagoda|pavilion|kiosk|spires|nesttree|hut|teahouse|grotto|wheel|mill|sailboat|footbridge|barricade|loom|workbench|wall_|prail|town_hall)/;
+const HOUSE = /^(house_|town_hall|market_hall|station|seed_shop|lux_shop)/;
 
 /** 把一帧缩小 D 倍：一格里挑最多的那个颜色（不是搅匀），所以缩小了还是干净的像素画。脚底那一点对齐到整像素 */
 export function shrink(src, D, trunk = true, ink = INK, caps = true) {
@@ -68,19 +68,22 @@ function outline(s) {
   return { w: W, h: H, ax: s.ax + 1, ay: s.ay + 1, data: out };
 }
 
+/* 世界摆成什么样，写成一句话：修了几条街、镇规划是哪一份。变了，画好的块就都作废。规划没换就不重新算 */
+let planWas = null, planSig = '';
+export const layoutSig = () => { const p = townPlan(); if (p !== planWas) { planWas = p; planSig = JSON.stringify(p); } return streetCount() + '|' + planSig; };
 const MARGIN = 12, FAR_TOWNS = 24, WINDOW = 420;
 /** 地图能拖到哪儿。镇的号码离谱地大时（库里混进去过这样的一行），只给自己周围那一截，不然要拖上几千屏 */
 export function extent(towns, y = 0) {
-  const x0 = -MARGIN, x1 = place('wild3:T1').x + SIZE.wild3[0] + MARGIN; let lo = 0, hi = SIZE.plaza[1];
+  const x0 = -SIZE.street[0] * streetCount() - MARGIN, x1 = place('wild3:T1').x + SIZE.wild3[0] + MARGIN; let lo = 0, hi = SIZE.plaza[1];
   for (let n = 1; n <= Math.min(towns, FAR_TOWNS) + 2; n++) for (const k of ['road:' + n, 'town:T' + n, 'wild:T' + n, 'wild3:T' + n]) if (exists(k, towns)) { const p = place(k); lo = Math.min(lo, p.y); hi = Math.max(hi, p.y + p.h); }
   if (towns > FAR_TOWNS) { lo = Math.max(Math.min(lo, townY(towns | 1)), y - WINDOW); hi = Math.min(Math.max(hi, townY(towns + (towns & 1)) + SIZE.town[1]), y + WINDOW); if (hi - lo < 200) { lo = y - WINDOW; hi = y + WINDOW; } }
   return { x0, y0: Math.floor(lo) - MARGIN, x1, y1: Math.ceil(hi) + MARGIN };
 }
 
 export function createChart({ towns, pixels, trees = null }) {
-  const maps = new Map(), small = new Map(); let lp = null, n = -1;
+  const maps = new Map(), small = new Map(); let lp = null, n = -1, laid = '';
   const count = () => Math.max(1, towns() | 0);
-  const fresh = () => { const c = count(); if (c !== n) { n = c; maps.clear(); lp = null; } };
+  const fresh = () => { const c = count(), s = layoutSig(); if (c !== n || s !== laid) { n = c; laid = s; maps.clear(); lp = null; } };
   /** 一个地方的数据：地形、上头的东西（大地图的像素坐标，按块分好）、铺在地上的（桥、轨道、码头） */
   function map(key) {
     let m = maps.get(key); if (m) return m;
@@ -118,7 +121,7 @@ export function createChart({ towns, pixels, trees = null }) {
     const near = regionsIn(x0 - 4, y0 - 4, x0 + CH + 4, y0 + CH + 7, n).map((p) => map(p.key));
     const farm = (x, y) => { for (const m of near) if (m.farms.length) for (const f of m.farms) if (x >= m.p.x + f.x && y >= m.p.y + f.y && x < m.p.x + f.x + f.w && y < m.p.y + f.y + f.h) return true; return false; };
     /* 每个镇的草和水颜色不一样：一格一格地问（world/looks.js）；同样浓淡的颜色只调一次 */
-    const land = (x, y, v) => { const f = flavour(x, y, n); if (!(f[1] > 0)) return LAND[v]; const w = Math.ceil(f[1] * 16) / 16, k = f[0] % LOOKS.length * 1000 + v * 100 + w * 16; let c = dyed.get(k); if (!c) dyed.set(k, (c = LAND[v].map((q) => toned(q, [f[0], w], v)))); return c; };
+    const land = (x, y, v) => { const f = flavour(x, y, n); const warm = f[2] ? 1 : 0; if (!(f[1] > 0) && !(warm && v === T.paving)) return LAND[v]; const w = Math.ceil(f[1] * 16) / 16, k = f[0] % LOOKS.length * 1000 + v * 100 + w * 16 + warm * 20000; let c = dyed.get(k); if (!c) dyed.set(k, (c = LAND[v].map((q) => toned(q, [f[0], w, f[2]], v)))); return c; };
     const set = (x, y, c) => { const o = (y * N + x) * 4; data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = 255; };
     for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {
       const k = (j + 1) * R + i + 1, v = t[k], L = land(x0 + i + 0.5, y0 + j + 0.5, v), up = t[k - R], dn = t[k + R], le = t[k - 1], ri = t[k + 1], X = i * S, Y = j * S, tx = x0 + i, ty = y0 + j;

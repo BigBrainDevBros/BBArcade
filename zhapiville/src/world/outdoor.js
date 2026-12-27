@@ -10,7 +10,11 @@ import * as maps from './maps.js';
 import * as atlas from './atlas.js';
 import { Ground } from './ground.js';
 import { createOutskirts } from './outskirts.js';
-import { dress, flavour, toneInto } from './looks.js';
+import { buildStreet, openWest } from './streets.js';
+import { layoutOf, streetLookOf } from '../data/homes.js';
+import { SPOTS, decorAt } from '../data/townplan.js';
+import { dress, flavour, toneInto, SITES } from './looks.js';
+import { townPrecinct, plazaPrecinct, roadPrecinct } from './precinct.js';
 
 const { T, TERRAIN_NAMES } = maps;
 const C = 16;                                    /* 一块地皮多少格 */
@@ -35,11 +39,21 @@ export function buildMap(key, towns) {
   const p = atlas.place(key), kind = p.kind; let m;
   if (kind === 'plaza') m = maps.buildPlaza(towns);
   else if (kind === 'road') m = maps.buildRoad(p.n, towns);
+  else if (kind === 'street') m = buildStreet(p.s, layoutOf(atlas.townPlan(), p.s));
   else { if (!master.has(kind)) master.set(kind, BUILD[kind]()); m = clone(master.get(kind), new Map()); }
-  m.key = key; m.town = p.town; return dress(m, p, towns);   /* 底图一样，每个镇再各自变装 */
+  m.key = key; m.town = p.town; dress(m, p, towns);
+  if (kind === 'plaza') plazaPrecinct(m); if (key === 'road:1') roadPrecinct(m);
+  if (key === 'town:T1') { if (atlas.streetCount()) openWest(m); townPrecinct(m, atlas.townPlan(), SITES, atlas.streetCount()); }
+  return m;   /* 底图一样，每个镇再各自变装 */
 }
-/* 镇多了一个，这个地方的样子变不变（路修通了、尽头往前挪了） */
-const shape = (key, towns) => { const p = atlas.place(key); return p.kind === 'plaza' || p.kind === 'road' ? atlas.doors(key, towns).map((d) => d.side).join('') : ''; };
+/* 这个地方现在该长什么样，写成一句话：变了才重搭（路修通了、街往西长了、村长换了公共地上的东西） */
+const shape = (key, towns) => {
+  const p = atlas.place(key), plan = atlas.townPlan(), spots = (map) => SPOTS.filter((s) => s.map === map).map((s) => decorAt(plan, s.id)).join();
+  if (p.kind === 'plaza' || p.kind === 'road') return atlas.doors(key, towns).map((d) => d.side).join('');
+  if (key === 'town:T1') return (atlas.streetCount() ? 'w' : '') + spots('town');
+  if (p.kind === 'street') return [atlas.streetCount() > p.s, layoutOf(plan, p.s), streetLookOf(plan, p.s), spots('street')].join('|');
+  return '';
+};
 
 /* ============================== 一个地方 ============================== */
 export class Region extends Ground {
@@ -82,6 +96,14 @@ export class Region extends Ground {
     const mx = (this.p.x - q.p.x) * TILE, my = (this.p.y - q.p.y) * TILE;
     return q.blockedIn(Math.max(0, x0 + mx), Math.max(0, y0 + my), Math.min(q.pxW, x1 + mx), Math.min(q.pxH, y1 + my));
   }
+  /* 关着的院门（yard.js）：只拦从外头往里走的。门的主人、已经在院子里的人、半个身子在门里的，都不拦 */
+  blockedIn(x0, y0, x1, y1) { return super.blockedIn(x0, y0, x1, y1) || (!!this.shut && !this.shut.every((g) => x1 <= g.x0 || x0 >= g.x1 || y1 <= g.y0 || y0 >= g.y1 || this.within(g))); }
+  /** 我现在是不是在这家院子里头 */
+  within(g) { const me = this.world.me(this); return !!me && me.x > g.ox * TILE && me.x < (g.ox + 10) * TILE && me.y > g.oy * TILE && me.y - 4 < g.y1; }
+  /** 院子的门换了样子：把关着的、又不是我家的门记下来 */
+  touchYards() { const l = []; for (const p of this.map.plots) { const y = this.yards && this.yards.get(p.slot); if (y && y.shut && !y.mine) l.push({ slot: p.slot, ox: p.ox, oy: p.oy, x0: (p.ox + 4) * TILE, x1: (p.ox + 6) * TILE, y0: (p.oy + 11.5) * TILE, y1: (p.oy + 11.75) * TILE }); } this.shut = l.length ? l : null; }
+  /* 找路也一样：院门关着，从门外那一格迈不进门里那一格；往外走照走 */
+  gap(ax, ay, bx, by, px, py) { return !(this.shut && by < ay && this.shut.some((g) => by === g.oy + 11 && (bx === g.ox + 4 || bx === g.ox + 5))) && super.gap(ax, ay, bx, by, px, py); }
   own(tx, ty) { return tx >= 0 && ty >= 0 && tx < this.map.w && ty < this.map.h; }
   walkable(tx, ty) {
     if (this.own(tx, ty)) return !this.nav[ty * this.map.w + tx];
@@ -104,7 +126,7 @@ export class Region extends Ground {
 
 /* ============================== 大地图 ============================== */
 /* gear(need)：有没有那件装备；onLoad(region) / onDrop(region)：搭好了、要拆了，外面跟着加东西、收东西；keep(key)：这个地方走多远都别拆（自己的镇） */
-export function createOutdoor({ gfx, art, deco, towns = 1, gear = () => true, onLoad = () => {}, onDrop = () => {}, keep = () => false, toll = false }) {
+export function createOutdoor({ gfx, art, deco, towns = 1, gear = () => true, onLoad = () => {}, onDrop = () => {}, keep = () => false, toll = false, me = () => null }) {
   const root = new THREE.Group(); gfx.scene.add(root);
   const ground = new THREE.Group(); root.add(ground);
   const props = new Layer(root, 2400, 'blend');
@@ -113,7 +135,7 @@ export function createOutdoor({ gfx, art, deco, towns = 1, gear = () => true, on
   const log = { regions: 0, chunks: 0, props: 0, placed: 0 };
 
   const W = {
-    gfx, art, gear, toll, loaded, count: Math.max(1, towns), cur: null, stale: true, on: false,
+    gfx, art, gear, toll, loaded, me, count: Math.max(1, towns), cur: null, stale: true, on: false,
     /** 大地图的这一格在哪个搭好了的地方里；没有是 null */
     at(x, y) {
       if (last && last.own(x - last.p.x, y - last.p.y)) return last;
@@ -147,14 +169,23 @@ export function createOutdoor({ gfx, art, deco, towns = 1, gear = () => true, on
     for (const c of chunks.values()) c.place();
     return old && old !== r ? atlas.offset(old.key, key) : { x: 0, y: 0 };
   }
-  /** 一共有几个镇（路修到哪儿）。变了就把变了样的路换掉、地皮重铺；没变返回 false */
-  function setTowns(n) {
-    n = Math.max(1, n | 0); if (n === W.count) return false;
-    const old = W.count; W.count = n; lp = null;
-    for (const key of [...raw.keys()]) if (shape(key, old) !== shape(key, n)) raw.delete(key);
-    for (const r of loaded.values()) if (!raw.has(r.key)) { deco.forget(r.key); const m = mapOf(r.key); deco.decorate(m); r.setMap(m); onLoad(r); } else r.findDoors();
+  /** 一共有几个镇（路修到哪儿）、往西修了几条街、镇规划是哪一份：没写的不变。样子变了的地方重搭、地皮重铺；什么都没变返回 false。
+      重搭一个镇、一条街：先 onDrop 再 onLoad，外面跟着收东西、放东西 */
+  function layOut({ towns = W.count, streets = atlas.streetCount(), plan = atlas.townPlan() } = {}) {
+    towns = Math.max(1, towns | 0);
+    const was = new Map([...raw.keys()].map((k) => [k, shape(k, W.count)])), n = atlas.streetCount(), looks = (p) => JSON.stringify(p.streets), old = looks(atlas.townPlan());
+    const grew = towns !== W.count || streets !== n || looks(plan) !== old; W.count = towns; atlas.setStreets(streets); atlas.setPlan(plan); lp = null;
+    let moved = grew; for (const [key, s] of was) if (!atlas.exists(key, towns) || shape(key, towns) !== s) { raw.delete(key); moved = true; }
+    if (!moved) return false;
+    for (const r of [...loaded.values()]) {
+      if (!atlas.exists(r.key, towns)) { if (r !== W.cur) drop(r); continue; }
+      if (raw.has(r.key)) { r.findDoors(); continue; }
+      const homes = r.kind === 'town' || r.kind === 'street'; if (homes) onDrop(r);
+      deco.forget(r.key); const m = mapOf(r.key); deco.decorate(m); r.setMap(m); onLoad(r);
+    }
     for (const c of chunks.values()) c.free(); chunks.clear(); W.stale = true; win = null; return true;
   }
+  const setTowns = (n) => layOut({ towns: n });
 
   /* ---------- 地皮 ---------- */
   const S = C + 3, sample = new Int8Array(S * S);
@@ -162,8 +193,8 @@ export function createOutdoor({ gfx, art, deco, towns = 1, gear = () => true, on
      格子的角：i 从 0 到 C + 1，第 i 个在 i - 0.5 格处（地形的小方块正好错开半格）；水的小方块就近取 */
   const N = C + 2, tint = new Float32Array(N * N * 3 * 7), flat7 = new Float32Array(21);
   function tones(X, Y, seen) {
-    const f = [[0, 0], [C + 1, 0], [0, C + 1], [C + 1, C + 1]].map(([i, j]) => flavour(X + i - 0.5, Y + j - 0.5, W.count)), same = f.every((q) => q[0] === f[0][0] && q[1] === f[0][1]);
-    if (same) { if (!(f[0][1] > 0)) return 0; for (let t = 0; t < 7; t++) toneInto(flat7, t * 3, f[0], t); return 1; }
+    const f = [[0, 0], [C + 1, 0], [0, C + 1], [C + 1, C + 1]].map(([i, j]) => flavour(X + i - 0.5, Y + j - 0.5, W.count)), same = f.every((q) => q[0] === f[0][0] && q[1] === f[0][1] && q[2] === f[0][2]);
+    if (same) { if (!(f[0][1] > 0) && !f[0][2]) return 0; for (let t = 0; t < 7; t++) toneInto(flat7, t * 3, f[0], t); return 1; }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = flavour(X + i - 0.5, Y + j - 0.5, W.count); for (const t of seen) toneInto(tint, (t * N * N + j * N + i) * 3, q, t); }
     return 2;
   }
@@ -248,7 +279,7 @@ export function createOutdoor({ gfx, art, deco, towns = 1, gear = () => true, on
   function setActive(on) { W.on = on; root.visible = on; for (const r of loaded.values()) r.group.visible = on; if (on) gfx.setClear(0x8CCBEE); }
 
   return Object.assign(W, {
-    load, go, setTowns, update, animateWater, setActive, mapOf, outskirts, log,
+    load, go, setTowns, layOut, update, animateWater, setActive, mapOf, outskirts, log,
     /** 画面附近的地方（含我站着的） */
     near: () => (W.on ? near : []),
     get: (key) => loaded.get(key) || null,

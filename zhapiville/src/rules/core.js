@@ -45,6 +45,7 @@ export const MSG = {
   bad_look: '外观选项不对',
   bad_name: '名字不行',
   bad_bike: '车停不到那儿',
+  bad_yard: '没有这种栅栏',
   // 完整版
   need_craft: '要精通这门手艺才行',
   craft_max: '这门手艺已经升满了',
@@ -58,7 +59,7 @@ export const MSG = {
   not_wearable: '这个不能穿',
   need_kit: '要有野外工具包才能来这里',
   wild_full: '今天采够了，明天再来',
-  bad_spot_home: '这里放不下',
+  bad_spot_home: '这里放不下', pet_corner: '这儿是小动物的角落',
   not_furniture: '这不是家具',
   fixed: '床和衣柜不能收',
   home_full: '家里摆满了',
@@ -95,6 +96,7 @@ export const MSG = {
   too_fast_hunt: '打得太快了，歇口气',
   // 蛋和小动物、敲钟
   no_egg: '窝里现在没有蛋',
+  fed: '今天喂过了，它们饱饱的', no_pet: '家里还没有小动物', no_petfood: '包里没有能喂的',
   patted: '今天摸过了，明天再来',
   not_warm: '还不够热',
   bad_egg: '没有这种蛋',
@@ -212,10 +214,11 @@ export function levelInfo(xp) {
   return { level, xp, from, to, k: to === null ? 1 : (xp - from) / (to - from) };
 }
 
-/** 在野外有多少血（2 点一颗心）：5 颗，升到 HEART_UP 那几级各多一颗。血量不进存档，只有浏览器用 */
+/** 在野外有多少血（2 点一颗心）：5 颗，升到 HEART_UP 那几级各多一颗（最多 HEART_UP.max 颗额外心）。血量不进存档，只有浏览器用 */
 export function maxHp(st) {
   const lv = levelOf(st && st.xp);
-  return HUNT.hp + 2 * (lv < HEART_UP.from ? 0 : 1 + Math.floor((lv - HEART_UP.from) / HEART_UP.every));
+  const bonus = lv < HEART_UP.from ? 0 : Math.min(HEART_UP.max ?? Infinity, 1 + Math.floor((lv - HEART_UP.from) / HEART_UP.every));
+  return HUNT.hp + 2 * bonus;
 }
 
 /** 吃一份东西：{ hearts 在野外回几颗心, ms 能饱多久 } */

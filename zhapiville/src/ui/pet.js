@@ -1,4 +1,4 @@
-/* 小动物（'pet' 面板，点自家门口的窝打开）：
+/* 小动物（'pet' 面板，点家里的窝打开）：
    上半边是一张会动的小画：窝、蛋、几颗爱心（亮了几颗就是多热）、排着队的蛋、带在身边的那只；
    下半边是收藏册：24 格，没孵出来的只有影子，点一下带出门，再点一下留在家。
    破壳的画面也在这里：听到规则的 hatch 事件就放（谁发起的都一样），按任意键跳过。
@@ -7,7 +7,7 @@
 import { h, openPanel, button, coins, sfx, tooltip, useCss, hold, uiRoot } from './core.js';
 import { sheet2d, rays, reduceMotion } from './sheet2d.js';
 
-export function petCss() { useCss('tn-pt-css', new URL('./panels-pet.css?v=bd34a578ca6a', import.meta.url).href); }
+export function petCss() { useCss('tn-pt-css', new URL('./panels-pet.css?v=a004a2952751', import.meta.url).href); }
 const at = (S, g, name, x, y, o) => { const f = S.frames[name]; if (f) S.draw(g, name, x - (f.ax ?? f.w >> 1), y - (f.ay ?? f.h - 1), o); return f; };   // 按脚底放
 /** 图集里的一帧，放在 size×size 的小画布正中（按 --u 放大；scale 给 'half' 就小一号） */
 export function petIcon(frame, size = 16, o = {}) {

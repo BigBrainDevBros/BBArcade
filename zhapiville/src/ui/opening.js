@@ -34,7 +34,7 @@ function epx(src, m) {
 }
 
 export function playOpening(game, o) {
-  useCss('tn-css-story', new URL('./panels-story.css?v=bd34a578ca6a', import.meta.url).href);
+  useCss('tn-css-story', new URL('./panels-story.css?v=a004a2952751', import.meta.url).href);
   const still = reduceMotion(), replay = o.mode === 'replay', wasFocus = document.activeElement;
   const cv = h('canvas', { class: 'tn-op-cv', 'aria-hidden': 'true' }); let g = null;
   const say = h('p', { class: 'tn-op-say', 'aria-live': 'polite' }), seat = h('div', { class: 'tn-op-seat' });
@@ -68,7 +68,7 @@ export function playOpening(game, o) {
   const cache = new Map(), memo = (key, fn) => { if (!cache.has(key)) cache.set(key, fn()); return cache.get(key); };
   /** 灰的图染个色 */
   const tinted = (f, color) => memo(f + color, () => { const r = fr(f), [c, q] = mk(r.w, r.h); q.drawImage(A.img, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h); q.globalCompositeOperation = 'multiply'; q.fillStyle = color; q.fillRect(0, 0, r.w, r.h); q.globalCompositeOperation = 'destination-in'; q.drawImage(A.img, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h); return c; });
-  const house = () => HOUSE[((game.state && game.state.slot) || 0) % 5];
+  const house = () => { const w = game.world, s = (game.state && game.state.slot) || 0; return HOUSE[w && w.houseLook ? w.houseLook(s, game.state && game.state.town) : s % 5]; };
   const me = (f) => { try { return game.world.charSprite(game.state.look, f); } catch (e) { return null; } };
   /** 自己：脚踩在 (x, y)；hh = 只画上面多少行 */
   function hero(f, x, y, flip, hh) {
@@ -222,7 +222,7 @@ export function playOpening(game, o) {
     const have = game.state && game.state.name;
     if (shown) { form = { el: h('div', { class: 'tn-op-name' }, h('b', { class: 'tn-op-read' }, have && have !== '新来的' ? have : '')), width: () => -1 }; seat.appendChild(form.el); return; }
     skipB.hidden = true;
-    const input = h('input', { class: 'tn-op-in', type: 'text', maxlength: '12', autocomplete: 'off', spellcheck: 'false', 'aria-label': '门牌上写什么名字', placeholder: '写上你的名字', value: String(window.TOWN_LOGIN || '').slice(0, 12) });
+    const input = h('input', { class: 'tn-op-in', type: 'text', maxlength: '24', autocomplete: 'off', spellcheck: 'false', 'aria-label': '门牌上写什么名字', placeholder: '写上你的名字', value: String(window.TOWN_LOGIN || '').slice(0, 24) });
     const bad = h('p', { class: 'tn-op-bad', role: 'alert', hidden: true });
     const dice = h('button', { type: 'button', class: 'tn-step-b tn-op-dice', 'aria-label': '随便起一个' }, uiIcon('pix:dice'));
     const ok = button({ label: '就叫这个', icon: 'check', class: 'tn-op-ok', onClick: () => give() });

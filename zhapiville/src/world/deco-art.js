@@ -592,14 +592,18 @@ export function decorateMap(map, deco) {
     }
     if (/^house_/.test(p.frame)) {
       /* 门牌：门左边、邮箱右边，脚底比房子前沿靠前半格 */
-      const hp = { frame: 'home_sign_30', x: p.x - 30, y: p.y + 8, nofoot: true, homeSign: true, slot: p.slot };
+      const hp = { frame: 'home_sign_30', x: p.x + (p.side === 'r' ? 30 : -30), side: p.side, y: p.y + 8, nofoot: true, homeSign: true, slot: p.slot };
       add.push(hp); homes.push({ slot: p.slot, prop: hp, houseX: p.x, y: p.y + 8 });
     }
+    /* 全年黄昏与夜晚的暖光（街灯、屋窗、灶台、交易厅） */
+    if (p.frame === 'market_hall') glows.push({ x: p.x, y: p.y - 38, r: 70, k: 0.55 });
+    else if (p.frame === 'lamp') glows.push({ x: p.x, y: p.y - 30, r: 34, k: 0.8 });
+    else if (p.frame === 'stove') glows.push({ x: p.x, y: p.y - 12, r: 24, k: 0.5 });
+    else if (/^house_|seed_shop|station/.test(p.frame)) glows.push({ x: p.x, y: p.y - 26, r: 40, k: 0.45 });
     if (deco.xmas) {
       for (const k of ['lights_', 'wreath_']) if (deco.frames[k + p.frame]) add.push({ frame: k + p.frame, x: p.x, y: p.y + 1, nofoot: true });
-      if (p.frame === 'market_hall') { add.push({ frame: 'wreath_hall_l', x: p.x, y: p.y + 1, nofoot: true }, { frame: 'wreath_hall_r', x: p.x, y: p.y + 1, nofoot: true }); glows.push({ x: p.x, y: p.y - 38, r: 70, k: 0.55 }); }
-      if (p.frame === 'lamp') { add.push({ frame: 'bow_lamp', x: p.x, y: p.y + 1, nofoot: true }); glows.push({ x: p.x, y: p.y - 30, r: 34, k: 0.8 }); }
-      if (/^house_|seed_shop|station/.test(p.frame)) glows.push({ x: p.x, y: p.y - 26, r: 40, k: 0.45 });
+      if (p.frame === 'market_hall') add.push({ frame: 'wreath_hall_l', x: p.x, y: p.y + 1, nofoot: true }, { frame: 'wreath_hall_r', x: p.x, y: p.y + 1, nofoot: true });
+      if (p.frame === 'lamp') add.push({ frame: 'bow_lamp', x: p.x, y: p.y + 1, nofoot: true });
     }
   }
   if (deco.xmas) for (const t of TREE_SPOTS[map.id] || []) {

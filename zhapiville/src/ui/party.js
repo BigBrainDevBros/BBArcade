@@ -11,7 +11,7 @@ const RESULT_MS = 8000, NEAR = 15;      // 领奖台停多久；离钟多少格�
 const INK = '#2B2228', GOLD = '#F6C244', GOLD2 = '#C98A2B', DIM = '#C9AE82', RED = '#E2574C';
 
 export default function register(ui, game) {
-  useCss('tn-party-css', new URL('./panels-party.css?v=bd34a578ca6a', import.meta.url).href);
+  useCss('tn-party-css', new URL('./panels-party.css?v=a004a2952751', import.meta.url).href);
   const C = game.content, P = C.PARTY;
   const still = reduceMotion();
   let S = null; sheet2d('party').then((s) => { S = s; sig = ''; });
@@ -80,7 +80,8 @@ export default function register(ui, game) {
     const b = world() && world().bellAt ? world().bellAt() : null; if (!b) return false;
     return Math.hypot(m.x - b.x, m.y - b.y) < NEAR * 16;
   }
-  const away = () => { try { return !!(game.world && game.world.scene !== 'town'); } catch (e) { return false; } };
+  const away = () => { try { const w = game.world; return !!w && (w.scene !== 'town' || String(w.place || '').startsWith('street:')); }     /* 钟在镇中心：在街上也得走过去 */
+     catch (e) { return false; } };
 
   function build(v, m) {
     top.textContent = ''; ring = ringN = barI = hpI = hpT = faces = who = null; folkSig = ''; lastSec = -1;

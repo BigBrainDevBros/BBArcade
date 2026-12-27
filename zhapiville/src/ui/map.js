@@ -6,14 +6,17 @@
    ui.map = { mini, view(), go(tx, ty, z), chart }，给测试用。 */
 import { h, uiRoot, uiIcon, anyIcon, avatar, useCss, iconButton, openPanel, closePanel, currentPanel, openByName, isOpen, bindKey, tooltip } from './core.js';
 import { reduceMotion } from './sheet2d.js';
-import { CH, createChart, extent } from '../world/chart.js';
-import { SIZE, exists, place, townNo } from '../world/atlas.js';
+import { CH, createChart, extent, layoutSig } from '../world/chart.js';
+import { SIZE, exists, place, regionsIn, streetCount, townNo, townPlan } from '../world/atlas.js';
+import { homeKey, plotOf } from '../world/homekey.js';
+import { layoutOf, streetName } from '../data/homes.js';
+import { DISTRICTS, KINDS } from '../data/districts.js';
 import { TREE_SPOTS } from '../world/deco-art.js';
 import { flavour } from '../world/looks.js';
 
 const INK = '#2B2228';
 const NAME = { plaza: '广场', wild: '野外', wild2: '深林', wild3: '雪山' }, NEED = { wild2: 'kit2', wild3: 'kit3' };
-export const ZOOMS = [4, 8, 12, 16];
+export const ZOOMS = [2, 4, 8, 12, 16];
 const MINI = 2, KEEP = 700;                       /* 小地图一格几个像素；最多存几块 */
 /* 小地图上的几个记号：一格 = 2 个 CSS 像素 */
 const ARROW = ['....#....', '...#w#...', '...#w#...', '..#wrw#..', '..#wrw#..', '.#wrrrw#.', '.#wrrrw#.', '#wwwwwww#', '#########'];
@@ -35,12 +38,12 @@ export const clampView = (v, e, w = 0, hh = 0) => {      /* w, hh 视野有多�
 };
 
 export default function register(ui, game) {
-  useCss('tn-map-css', new URL('./panels-map.css?v=bd34a578ca6a', import.meta.url).href);
+  useCss('tn-map-css', new URL('./panels-map.css?v=a004a2952751', import.meta.url).href);
   const still = reduceMotion(), W = () => game.world || {}, O = () => W().outdoor;
   const now = () => performance.now(), dpr = () => Math.max(1, Math.min(3, window.devicePixelRatio || 1));
 
   // ================================================================ 画：一块一块存着
-  let chart = null, seenTowns = 0;
+  let chart = null, seenTowns = '';
   const tiles = new Map();
   /* 整张图集只读一次、留着（最大 512×512）：一帧一帧地读，每读一次浏览器都要把整张图重新解开，会卡 */
   const sheets = new Map();
@@ -70,7 +73,7 @@ export default function register(ui, game) {
   const towns = () => (O() && O().count) || 1;
   function getChart() {
     if (!chart) { chart = createChart({ towns, pixels, trees: W().art.has('xmas_tree') ? TREE_SPOTS : null }); if (W().looks) W().looks.on(() => { chart.forget(); tiles.clear(); }); }   /* 又取到一个镇的画：换上重画 */
-    if (towns() !== seenTowns) { seenTowns = towns(); tiles.clear(); }          /* 多了一个镇：路通了，重画 */
+    const lay = towns() + '|' + layoutSig(); if (lay !== seenTowns) { seenTowns = lay; tiles.clear(); }          /* 多了一个镇、多了一条街、镇规划改了：重画 */
     return chart;
   }
   const idOf = (S, cx, cy) => S + ':' + cx + ':' + cy;
@@ -86,7 +89,7 @@ export default function register(ui, game) {
 
   // ================================================================ 我在哪儿、家在哪儿（格）
   const myTown = () => townNo((game.state && game.state.town) || 'T1') || 1;
-  const doorOf = (n, slot) => { const m = getChart().map('town:T' + n), q = m && m.src.plots[slot]; return q ? { x: m.p.x + q.door.x / 16, y: m.p.y + q.door.y / 16 } : null; };
+  const doorOf = (n, slot) => { const m = getChart().map(homeKey('T' + n, slot)), q = m && plotOf(m.src, slot); return q ? { x: m.p.x + q.door.x / 16, y: m.p.y + q.door.y / 16 } : null; };
   function me() {
     const w = W(), o = O(), v = w.view || {};
     if (String(w.place || '').startsWith('home')) { const d = v.home && doorOf(townNo(v.town) || myTown(), v.home.slot); if (d) return { x: d.x, y: d.y, dir: 'down', inside: true }; }
@@ -97,7 +100,7 @@ export default function register(ui, game) {
   /* 自己的车停在哪儿：在外头就是那个地方，在家就在房子旁边；正骑着就不标 */
   function bike() {
     const b = W().bike && W().bike.where(); if (!b) return null;
-    if (b.home) { const m = getChart().map('town:T' + myTown()), q = m && m.src.plots[game.state.slot]; return q ? { x: m.p.x + q.ox + 7, y: m.p.y + q.oy + 4, home: true } : null; }
+    if (b.home) { const m = getChart().map(homeKey('T' + myTown(), game.state.slot)), q = m && plotOf(m.src, game.state.slot); return q ? { x: m.p.x + q.ox + 7, y: m.p.y + q.oy + 4, home: true } : null; }
     const p = place(b.at); return p ? { x: p.x + b.x / 16, y: p.y + b.y / 16, home: false } : null;
   }
   /* 附近看得见的真人；屋里的人不在街上 */
@@ -111,7 +114,7 @@ export default function register(ui, game) {
     const c = O() && O().cur; let i = null; try { i = W().guide && W().guide.info(); } catch (e) { i = null; }
     const m = c && i && i.on ? me() : null; return m && Math.hypot(c.p.x + i.x / 16 - m.x, c.p.y + i.y / 16 - m.y) > 5 && Number.isFinite(i.x) && Number.isFinite(i.y) && !String(W().place || '').startsWith('home') ? { x: c.p.x + i.x / 16, y: c.p.y + i.y / 16 } : null;
   }
-  const whereName = () => { const k = String(W().place || ''), kind = k.split(':')[0]; return kind === 'town' ? game.content.townName(k.slice(5)) : kind === 'home' ? '屋里' : kind === 'road' ? '大路' : NAME[kind] || ''; };
+  const whereName = () => { const k = String(W().place || ''), kind = k.split(':')[0]; return kind === 'town' ? game.content.townName(k.slice(5)) : kind === 'street' ? streetName(townPlan(), Number(k.split('-')[1])) : kind === 'home' ? '屋里' : kind === 'road' ? '大路' : NAME[kind] || ''; };
 
   /** 把 v = { x, y, z } 这一眼画到 g 上（设备像素）。没画好的块：先拿粗的顶上，都没有就空着底色。返回还差哪几块 */
   function draw(g, w, hh, v, S) {
@@ -123,6 +126,17 @@ export default function register(ui, game) {
       if (c) g.drawImage(c, X, Y, at(cx + 1, ox) - X, at(cy + 1, oy) - Y); else { g.fillStyle = '#5A9E68'; g.fillRect(X, Y, at(cx + 1, ox) - X, at(cy + 1, oy) - Y); }
     }
     return miss;
+  }
+  /** 三种区各染一层淡淡的颜色，边上描一道（只有大地图画；小地图太小，染了反而看不清路） */
+  function zones(g, w, hh, v) {
+    const k = dpr() * v.z, half = { x: w / 2 / k, y: hh / 2 / k }, X = (x) => Math.round((x - v.x) * k + w / 2), Y = (y) => Math.round((y - v.y) * k + hh / 2), e = Math.max(1, Math.round(dpr() * 2));
+    for (const p of regionsIn(Math.floor(v.x - half.x), Math.floor(v.y - half.y), Math.ceil(v.x + half.x), Math.ceil(v.y + half.y), towns())) {
+      for (const d of DISTRICTS[p.kind === 'street' ? layoutOf(townPlan(), p.s) : p.kind] || []) for (const [x0, y0, x1, y1] of d.rects) {
+        const a = X(p.x + x0), b = Y(p.y + y0), c = X(p.x + x1 + 1), f = Y(p.y + y1 + 1); g.fillStyle = KINDS[d.kind].color;
+        g.globalAlpha = 0.2; g.fillRect(a, b, c - a, f - b); g.globalAlpha = 0.8; g.fillRect(a + e, b, c - a - 2 * e, e); g.fillRect(a + e, f - e, c - a - 2 * e, e); g.fillRect(a, b + e, e, f - b - 2 * e); g.fillRect(c - e, b + e, e, f - b - 2 * e);
+      }
+    }
+    g.globalAlpha = 1;
   }
 
   // ================================================================ 小地图
@@ -145,7 +159,7 @@ export default function register(ui, game) {
     const r = dpr(), cw = mm.cv.clientWidth, ch = mm.cv.clientHeight; if (!cw || !ch) return;
     const s = 2 * r, k = MINI * r, f = folk(), hm = home(), gl = goal(), bk = bike();
     m.x = Math.round(m.x * MINI) / MINI; m.y = Math.round(m.y * MINI) / MINI;      /* 一个 CSS 像素一步 */
-    let sig = m.x + ',' + m.y + m.dir + cw + ch + r + towns() + (gl ? Math.round(gl.x) + ',' + Math.round(gl.y) : '') + (bk ? 'b' + Math.round(bk.x * MINI) + ',' + Math.round(bk.y * MINI) : '');
+    let sig = m.x + ',' + m.y + m.dir + cw + ch + r + towns() + layoutSig() + (gl ? Math.round(gl.x) + ',' + Math.round(gl.y) : '') + (bk ? 'b' + Math.round(bk.x * MINI) + ',' + Math.round(bk.y * MINI) : '');
     for (const p of f) sig += ';' + Math.round(p.x * MINI) + ',' + Math.round(p.y * MINI);
     if (sig === mm.sig) return; mm.sig = sig;
     const w = Math.round(cw * r), hh = Math.round(ch * r);
@@ -178,9 +192,12 @@ export default function register(ui, game) {
     const l = [], c = getChart(), e = range(), add = (x, y, el, min = 0, o = {}) => { el.hidden = true; l.push({ x, y, el, min, ...o }); return el; };
     const plaque = (key, name, o = {}) => {
       const p = place(key), id = NEED[p.kind], shut = id && O().gear && !O().gear(id), mobs = [...new Set((c.map(key).src.mobs || []).map((m) => m.kind))];
-      const el = h('span', { class: ['tn-mp-name', shut && 'shut', o.mine && 'mine'] }, shut ? uiIcon('lock') : o.mine ? uiIcon('home') : null, h('b', null, name), mobs.length ? h('span', { class: 'tn-mp-mobs' }, mobs.map(mobIcon)) : null);
-      if (shut) { const it = (game.content.ITEMS || {})[id]; tooltip(el, '有了' + ((it && it.name) || '更好的装备') + '才能进去'); el.classList.add('live'); }
-      add(p.x + p.w / 2, p.y + (o.top || 0), el);
+      const el = h('span', { class: ['tn-mp-name', 'live', shut && 'shut', o.mine && 'mine'] }, shut ? uiIcon('lock') : o.mine ? uiIcon('home') : null, h('b', null, name), mobs.length ? h('span', { class: 'tn-mp-mobs' }, mobs.map(mobIcon)) : null);
+      el.addEventListener('click', (ev) => { ev.stopPropagation(); flyTo(p.x + p.w / 2, p.y + p.h / 2); });
+      if (shut) { const it = (game.content.ITEMS || {})[id]; tooltip(el, '有了' + ((it && it.name) || '更好的装备') + '才能进去'); }
+      let y = p.y + (o.top || 0); const hm = home(), x = p.x + p.w / 2;      /* 自己家正好在牌子底下：牌子往上让一让，别和「我的家」叠在一起 */
+      if (hm && Math.abs(hm.x - x) < 9 && Math.abs(hm.y - 4.6 - y) < 4) y = hm.y - 11;
+      add(x, y, el);
     };
     const spot = (key, kind, ico, name, up) => { const m = c.map(key), s = m && m.src.spots.find((q) => q.kind === kind); if (!s) return; const el = h('span', { class: 'tn-mp-pin live' }, anyIcon(ico)); tooltip(el, name); add(m.p.x + s.x / 16, m.p.y + s.y / 16 - up, el, 12); };
     const seen = (p) => p.y < e.y1 && p.y + p.h > e.y0;
@@ -188,13 +205,16 @@ export default function register(ui, game) {
     const lo = Math.max(1, n > 24 ? myTown() - 12 : 1), hi = Math.min(n, lo + 24), list = new Set([1, 2]); for (let i = lo; i <= hi; i++) list.add(i);
     for (const i of list) {
       const T = 'T' + i, key = 'town:' + T; if (i > n || !exists(key, n) || !seen(place(key))) continue;
-      plaque(key, game.content.townName(T), { top: -1, mine: i === myTown() });
+      plaque(key, game.content.townName(T), { top: -1, mine: i === myTown() && homeKey(T, (game.state && game.state.slot) | 0) === key });
       for (const k of ['wild', 'wild2', 'wild3']) if (exists(k + ':' + T, n)) plaque(k + ':' + T, NAME[k], { top: 3 });
       spot(key, 'market', 'market', '交易行', 4); spot(key, 'seedshop', 'sprout', '种子铺', 5); spot(key, 'station', 'coin', '收购站', 5); spot(key, 'tram', 'tram', '电车站', 3); spot(key, 'bell', 'pix:bell', '大钟', 3);
     }
-    /* 这个镇的邻居：名字写在自家房子底下 */
-    const w = W(), t = townNo((w.view && w.view.town) || (game.state && game.state.town)) || myTown(), mt = c.map('town:T' + t);
-    for (const m of (mt && w.members) || []) { const q = mt.src.plots[m.slot]; if (!q || (t === myTown() && game.state && m.slot === game.state.slot)) continue; add(mt.p.x + q.farm.x + q.farm.w / 2, mt.p.y + q.farm.y + q.farm.h / 2, h('span', { class: 'tn-mp-who' }, m.name || '邻居'), 8); }
+    /* 往西的街：和镇中心是一个镇，每条街挂自己的名字 */
+    const sg = homeKey('T1', (game.state && game.state.slot) | 0), inT1 = myTown() === 1;
+    for (let s = 1; s <= streetCount(); s++) { const key = 'street:T1-' + s; if (seen(place(key))) plaque(key, streetName(townPlan(), s), { top: -1, mine: inT1 && key === sg }); }
+    /* 这个镇的邻居：名字写在自家房子底下（不管住在哪条街） */
+    const w = W(), t = townNo((w.view && w.view.town) || (game.state && game.state.town)) || myTown();
+    for (const m of w.members || []) { const mt = c.map(homeKey('T' + t, m.slot)), q = mt && plotOf(mt.src, m.slot); if (!q || (t === myTown() && game.state && m.slot === game.state.slot)) continue; add(mt.p.x + q.farm.x + q.farm.w / 2, mt.p.y + q.farm.y + q.farm.h / 2, h('span', { class: 'tn-mp-who' }, m.name || '邻居'), 8); }
     const hm = home(); if (hm) add(hm.x, hm.y - 4.6, h('span', { class: 'tn-mp-home' }, uiIcon('home'), h('b', null, '我的家')), 0, { z: 3 });
     return l;
   }
@@ -243,7 +263,7 @@ export default function register(ui, game) {
     if (t - b.seen > 120) { b.seen = t; walkers(); }
     if (b.dirty) {
       b.dirty = false; const x = b.v.x, y = b.v.y; clampView(b.v, b.range, b.w / b.v.z, b.h / b.v.z); if (b.v.x !== x) b.vx = 0; if (b.v.y !== y) b.vy = 0;
-      b.miss = draw(b.g, b.cv.width, b.cv.height, b.v, b.S); placePins();
+      b.miss = draw(b.g, b.cv.width, b.cv.height, b.v, b.S); zones(b.g, b.cv.width, b.cv.height, b.v); placePins();
       const cx = b.v.x / CH - 0.5, cy = b.v.y / CH - 0.5; b.miss.sort((p, q) => Math.hypot(p[1] - cx, p[2] - cy) - Math.hypot(q[1] - cx, q[2] - cy));
     }
     /* 新块：从中间往外画，一帧只花这么几毫秒，拖着的时候也不顿 */
@@ -258,9 +278,21 @@ export default function register(ui, game) {
     const plus = btn('plus', '近一点', () => zoom(1)), minus = btn('minus', '远一点', () => zoom(-1));
     const homeBtn = btn('home', '看看我的家', () => { const q = home(); if (q) flyTo(q.x, q.y); }), meBtn = btn('user', '回到我这儿', () => { const q = me(); if (q) flyTo(q.x, q.y); }, 'tn-mp-find');
     const tools = h('div', { class: 'tn-mp-tools' }, meBtn, homeBtn, h('span', { class: 'tn-mp-gap' }), plus, minus);
+    const myT = 'T' + myTown();
+    const jumpTargets = [
+      ['我的家', () => { const q = home(); if (q) flyTo(q.x, q.y); }],
+      ['广场', () => { const p = place('plaza'); if (p) flyTo(p.x + p.w / 2, p.y + p.h / 2); }],
+      ['野外', () => { const p = place('wild:' + myT); if (p) flyTo(p.x + p.w / 2, p.y + p.h / 2); }],
+      ['深林', () => { const p = place('wild2:' + myT); if (p) flyTo(p.x + p.w / 2, p.y + p.h / 2); }],
+      ['雪山', () => { const p = place('wild3:' + myT); if (p) flyTo(p.x + p.w / 2, p.y + p.h / 2); }]
+    ];
+    const jumps = h('div', { class: 'tn-mp-jumps', role: 'toolbar', 'aria-label': '快速定位' },
+      ...jumpTargets.map(([label, fn]) => h('button', { type: 'button', class: 'tn-mp-jump', onClick: fn }, label))
+    );
     const b = { cv, g: cv.getContext('2d'), box, pins, plus, minus, meBtn, v: { x: m.x, y: m.y, z: lastZ }, to: { z: lastZ }, S: lastZ <= 4 ? 2 : 4, vx: 0, vy: 0, drag: null, anim: null, fly: null, w: 0, h: 0, r: 0, last: now(), seen: 0, dirty: true, miss: [], list: [], range: range(), lost: null };
     plus.disabled = lastZ === ZOOMS[ZOOMS.length - 1]; minus.disabled = lastZ === ZOOMS[0];
-    const panel = openPanel({ name: 'map', title: '地图', icon: 'map', cls: 'tn-mp', coins: false, render(body) { body.append(h('div', { class: 'tn-mp-frame' }, box, tools)); }, onClose() { big = null; held.clear(); people.clear(); mm.sig = ''; } });
+    const legend = h('div', { class: 'tn-mp-key' }, Object.values(KINDS).map((k) => h('span', null, h('i', { style: { background: k.color } }), k.name)));
+    const panel = openPanel({ name: 'map', title: '地图', icon: 'map', cls: 'tn-mp', coins: false, render(body) { body.append(h('div', { class: 'tn-mp-frame' }, box, legend, jumps, tools)); }, onClose() { big = null; held.clear(); people.clear(); mm.sig = ''; } });
     const gap = panel.head.querySelector('.tn-pgap'); if (gap) gap.after(h('span', { class: 'tn-mp-how', 'aria-hidden': 'true' }, h('span', null, uiIcon('hand'), '拖着看'), h('span', null, h('kbd', { class: 'tn-mm-key' }, 'M'), '收起来')));
     big = b; b.list = pinsOf(towns()); b.list.sort((p, q) => (p.z || 1) - (q.z || 1)); b.list.forEach((p) => pins.appendChild(p.el)); walkers();
 
