@@ -8,6 +8,7 @@ import { cssV2, craftInfo, THEME_ICON, trialOn, runText } from './info.js';
 import { createTopbar } from './topbar.js';
 import { createLevelRow, initLevelBanner } from './level.js';
 import { createFull } from './full.js';
+import { nick } from './remark.js';
 
 const TOOLS = ['hand', 'hoe', 'can', 'rod'];
 const TOOL_NAME = { hand: '空手 · 收菜、开门', hoe: '锄头 · 锄地', can: '水壶 · 浇水', rod: '鱼竿 · 钓鱼' };
@@ -343,16 +344,16 @@ export function initHud(ui, game) {
   // ------------------------------------------------------------ 事件提示
   game.on('events', (evs) => {
     for (const e of evs || []) {
-      if (e.type === 'helped' && e.n) toast((e.by || '有人') + '帮你浇了 ' + e.n + ' 格地', 'good');
+      if (e.type === 'helped' && e.n) toast((e.by ? nick(e.uid, e.by) : '有人') + '帮你浇了 ' + e.n + ' 格地', 'good');
       else if (e.type === 'help_given') toast('帮了一把！', 'good');
       // 邀请：我请的人搬进来了 / 我是被人请来的（两边都已经自动加好友）。名字是别的玩家起的，只当文字用
       else if (e.type === 'invite_joined') {
         const where = townOf(e.town);
         sfx('coin');
-        toast(who(e.name) + ' 接受了你的邀请，' + (e.town && e.town === game.state.town ? '搬进了' + where + '，成了你的邻居' : where ? '搬进了' + where : '搬来扎啤小镇了'), 'good', 5200);
+        toast(nick(e.uid, who(e.name)) + ' 接受了你的邀请，' + (e.town && e.town === game.state.town ? '搬进了' + where + '，成了你的邻居' : where ? '搬进了' + where : '搬来扎啤小镇了'), 'good', 5200);
         top.lookAround(true);
       } else if (e.type === 'invite_welcome') {
-        toast('你和 ' + who(e.name) + ' 成了好友，' + (e.sameTown ? '你们住在同一个镇上' : '对方住在别的镇，坐电车或者沿大路走过去都能串门'), 'good', 5200);
+        toast('你和 ' + nick(e.uid, who(e.name)) + ' 成了好友，' + (e.sameTown ? '你们住在同一个镇上' : '对方住在别的镇，坐电车或者沿大路走过去都能串门'), 'good', 5200);
       }
     }
   });

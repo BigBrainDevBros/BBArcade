@@ -350,6 +350,7 @@ export function createLocal(opts = {}) {
     rank: v2.rank,
     friends: v2.friends,
     folk: v2.folk,
+    remarks: v2.remarks,
     notes: v2.notes,
     invite: v2.invite,
     /** 新人借住：view() 还差几步（早就有房子的是 null），claim() 做完了来领门牌（见 ui/keys.js） */

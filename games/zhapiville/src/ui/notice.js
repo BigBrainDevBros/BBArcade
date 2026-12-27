@@ -4,6 +4,7 @@
 import { h, openPanel, itemIcon, uiIcon, badge, button, iconButton, tooltip, loadingState, errorState, emptyState, SEASON_ZH, dayText, currentPanel, avatar, agoText, errText, sfx } from './core.js';
 import { cssV2 } from './info.js';
 import { textField } from './social.js';
+import { nickEl } from './remark.js';
 
 const NEXT = { spring: 'summer', summer: 'autumn', autumn: 'winter', winter: 'spring' };
 
@@ -82,7 +83,7 @@ export default function register(ui, game) {
       list.appendChild(h('div', { class: 'tn-v-post', dataset: { key: 'n:' + n.id } },
         h('span', { class: 'tn-inset tn-b-avabox' }, avatar(n.mine ? game.state.look : n.look)),
         h('div', { class: ['tn-v-note', n.mine && 'mine'] },
-          h('div', { class: 'tn-v-notehead' }, h('b', null, n.mine ? '我' : n.name), h('span', { class: 'tn-muted tn-small' }, agoText(n.at, now)), h('span', { class: 'tn-gap' }), del),
+          h('div', { class: 'tn-v-notehead' }, h('b', null, n.mine ? '我' : nickEl(n.uid, n.name)), h('span', { class: 'tn-muted tn-small' }, agoText(n.at, now)), h('span', { class: 'tn-gap' }), del),
           h('p', { class: 'tn-v-notetext' }, n.text))));
     }
     box.appendChild(list);

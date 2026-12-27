@@ -124,12 +124,12 @@ function makeDeco(gfx, art, { xmas = false } = {}) {
   function forget(key) { const pm = perMap.get(key); if (pm) { hideSigns(pm); hideGlows(pm); perMap.delete(key); } }
 
   /* 门牌：按这个镇的住户换字、换板子宽度。住户没变就什么都不动 */
-  function setHomes(region, bySlot, mySlot, atHome) {
+  function setHomes(region, bySlot, mySlot, atHome, nameOf = (m) => m.name) {
     const pm = region && bySlot && perMap.get(keyOf(region.map)); if (!pm) return;
     let changed = false;
     for (const h of pm.homes) {
       const m = bySlot.get(h.slot), mine = !!atHome && h.slot === mySlot;
-      const s = homeSign(d, m && m.name, mine);
+      const s = homeSign(d, m && nameOf(m), mine);
       const sx = h.houseX + (h.prop.side === 'r' ? -s.dx : s.dx);   /* 连排房右半边那家，门牌立在右手边 */
       if (h.prop.frame !== s.frame || h.prop.x !== sx) { h.prop.frame = s.frame; h.prop.x = sx; changed = true; }
       const f = d.frames[s.frame], t = { text: s.text, size: s.size, muted: s.muted, x: Math.round(h.prop.x - f.ax) + s.tx, y: Math.round(h.prop.y - f.ay) + s.ty, w: s.w, h: 12, footY: h.prop.y };

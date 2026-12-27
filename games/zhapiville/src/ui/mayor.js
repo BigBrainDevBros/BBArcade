@@ -11,6 +11,7 @@ import { sheet2d } from './sheet2d.js';
 import { EVENTS } from '../data/village.js';
 import { dayIndex, dayStart } from '../rules/time.js';
 import { barText } from '../net/mayor.js';
+import { nick, nickEl } from './remark.js';
 
 const DAY = '一二三四五六日', KEY = 'zv.mayor';
 const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -86,8 +87,8 @@ export default function register(ui, game) {
       const el = h('div', { class: 'tn-my-scene' }, pic('stage', 'stage'), pic('board', 'board'));
       if (v.who) { const p = person(v.who.look, { sash: true }); p.classList.add('who'); people.push(p); el.append(p); }
       el.append(pic('podium', 'podium'), pic('ribbon', 'ribbon'));
-      const nm = h('b', { class: 'tn-my-name' }, v.who ? v.who.name : '等你们来选'); el.append(nm);
-      if (v.who) tooltip(nm, v.acting ? v.of ? '替' + v.of.name + '管几天' : '代班' : v.how === 'vote' ? num(v.votes) + ' 票当选' : '第一任村长');
+      const nm = h('b', { class: 'tn-my-name' }, v.who ? nickEl(v.who.uid, v.who.name) : '等你们来选'); el.append(nm);
+      if (v.who) tooltip(nm, v.acting ? v.of ? '替' + nick(v.of.uid, v.of.name) + '管几天' : '代班' : v.how === 'vote' ? num(v.votes) + ' 票当选' : '第一任村长');
       el.append(note(v));
       return el;
     }
@@ -148,8 +149,8 @@ export default function register(ui, game) {
       else if (!ballot.rows.length) list.append(h('p', { class: 'tn-my-tip' }, '还没有人能选'));
       else for (const c of ballot.rows) {
         const on = ballot.mine === c.uid, me = c.uid === String(M().me || '');
-        const b = h('button', { type: 'button', class: ['tn-card tn-my-c', on && 'on', me && 'me'], disabled: !!barred || me || !!voting, dataset: { key: 'c:' + c.uid }, 'aria-pressed': on ? 'true' : 'false', 'aria-label': '投给' + c.name + '，现在 ' + c.n + ' 票' },
-          h('span', { class: 'tn-my-face' }, person(c.look)), h('b', null, c.name), h('span', { class: 'tn-my-n tn-num' }, pic('tally', '', 'calc(var(--px) - 1)'), num(c.n)));
+        const b = h('button', { type: 'button', class: ['tn-card tn-my-c', on && 'on', me && 'me'], disabled: !!barred || me || !!voting, dataset: { key: 'c:' + c.uid }, 'aria-pressed': on ? 'true' : 'false', 'aria-label': '投给' + nick(c.uid, c.name) + '，现在 ' + c.n + ' 票' },
+          h('span', { class: 'tn-my-face' }, person(c.look)), h('b', null, nickEl(c.uid, c.name)), h('span', { class: 'tn-my-n tn-num' }, pic('tally', '', 'calc(var(--px) - 1)'), num(c.n)));
         if (on) b.append(pic('seal', 'seal'));
         b.addEventListener('click', () => cast(c, b, box, el)); list.append(b);
       }
@@ -213,7 +214,7 @@ export default function register(ui, game) {
   ui.mayorRow = () => {
     const v = V(); if (!live()) return h('span', { hidden: true });
     const row = h('button', { type: 'button', class: ['tn-card tn-my-row', v.voting && !v.voted && 'on'], 'aria-label': title(v), onclick: () => { sfx('click'); ui.open('mayor'); } }, pic(v.voting ? 'ic_vote' : 'ic_medal'));
-    row.append(h('b', null, v.voting ? '选村长' : title(v) + ' · ' + v.who.name), h('span', { class: 'tn-gap' }));
+    row.append(h('b', null, v.voting ? '选村长' : title(v) + ' · ' + nick(v.who.uid, v.who.name)), h('span', { class: 'tn-gap' }));
     if (!v.voting && v.note) row.append(h('span', { class: 'tn-my-rowt' }, v.note.text)); else if (v.voting && v.voted) row.append(h('span', { class: 'tn-muted' }, '投过了'));
     return row;
   };
@@ -234,9 +235,9 @@ export default function register(ui, game) {
   const next = () => {
     const v = V(), seen = read(); if (!v || !v.who) return null;
     const head = v.who.uid + ':' + (v.acting ? 'a' : '');
-    if (seen.head !== head) return { save: { head }, el: () => [h('b', null, v.mine ? '你当上' + title(v) + '了' : v.who.name + ' 当上' + title(v) + '了')] };
+    if (seen.head !== head) return { save: { head }, el: () => [h('b', null, v.mine ? '你当上' + title(v) + '了' : nick(v.who.uid, v.who.name) + ' 当上' + title(v) + '了')] };
     const n = v.note, k = n && n.day + ':' + n.at;
-    if (n && seen.note !== k) return { save: { note: k }, skip: v.mine, el: () => [h('span', { class: 'who' }, title(v) + ' ' + v.who.name), h('b', null, n.text)] };
+    if (n && seen.note !== k) return { save: { note: k }, skip: v.mine, el: () => [h('span', { class: 'who' }, title(v) + ' ' + nick(v.who.uid, v.who.name)), h('b', null, n.text)] };
     return null;
   };
   async function news() {

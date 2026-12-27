@@ -6,6 +6,7 @@
    ui.map = { mini, view(), go(tx, ty, z), chart }，给测试用。 */
 import { h, uiRoot, uiIcon, anyIcon, avatar, useCss, iconButton, openPanel, closePanel, currentPanel, openByName, isOpen, bindKey, tooltip } from './core.js';
 import { reduceMotion } from './sheet2d.js';
+import { nick, nickEl } from './remark.js';
 import { CH, createChart, extent, layoutSig } from '../world/chart.js';
 import { SIZE, exists, place, regionsIn, streetCount, townNo, townPlan } from '../world/atlas.js';
 import { homeKey, plotOf } from '../world/homekey.js';
@@ -214,7 +215,7 @@ export default function register(ui, game) {
     for (let s = 1; s <= streetCount(); s++) { const key = 'street:T1-' + s; if (seen(place(key))) plaque(key, streetName(townPlan(), s), { top: -1, mine: inT1 && key === sg }); }
     /* 这个镇的邻居：名字写在自家房子底下（不管住在哪条街） */
     const w = W(), t = townNo((w.view && w.view.town) || (game.state && game.state.town)) || myTown();
-    for (const m of w.members || []) { const mt = c.map(homeKey('T' + t, m.slot)), q = mt && plotOf(mt.src, m.slot); if (!q || (t === myTown() && game.state && m.slot === game.state.slot)) continue; add(mt.p.x + q.farm.x + q.farm.w / 2, mt.p.y + q.farm.y + q.farm.h / 2, h('span', { class: 'tn-mp-who' }, m.name || '邻居'), 8); }
+    for (const m of w.members || []) { const mt = c.map(homeKey('T' + t, m.slot)), q = mt && plotOf(mt.src, m.slot); if (!q || (t === myTown() && game.state && m.slot === game.state.slot)) continue; add(mt.p.x + q.farm.x + q.farm.w / 2, mt.p.y + q.farm.y + q.farm.h / 2, h('span', { class: 'tn-mp-who' }, nickEl(m.uid, m.name)), 8); }
     const hm = home(); if (hm) add(hm.x, hm.y - 4.6, h('span', { class: 'tn-mp-home' }, uiIcon('home'), h('b', null, '我的家')), 0, { z: 3 });
     return l;
   }
@@ -226,7 +227,7 @@ export default function register(ui, game) {
     const put = (id, x, y, make, z) => { seen.add(id); let p = people.get(id); if (!p) { p = { el: make(), min: 0, z }; p.el.hidden = true; people.set(id, p); b.pins.appendChild(p.el); } if (p.x !== x || p.y !== y) { p.x = x; p.y = y; b.dirty = true; } };
     const gl = goal(); if (gl) put('goal', gl.x, gl.y, () => { const c = h('canvas', { class: 'tn-mp-flag', width: 7, height: 8 }), g = c.getContext('2d'); if (g) stamp(g, FLAG, 3.5, 4, 1); return c; }, 4);
     const bk = bike(); if (bk) put('bike', bk.x, bk.y, () => { const e = h('span', { class: 'tn-mp-bike' }, wheels()); tooltip(e, '你的自行车'); return e; }, 3);
-    for (const p of folk()) put('p:' + p.uid, p.x, p.y, () => h('span', { class: 'tn-mp-peer' }, h('span', { class: 'tn-mp-face' }, avatar(p.look, { w: 18, h: 17 })), h('b', null, p.name)), 5);
+    for (const p of folk()) put('p:' + p.uid + nick(p.uid, p.name), p.x, p.y, () => h('span', { class: 'tn-mp-peer' }, h('span', { class: 'tn-mp-face' }, avatar(p.look, { w: 18, h: 17 })), h('b', null, nickEl(p.uid, p.name))), 5);
     if (m) put('me', m.x, m.y, () => h('span', { class: 'tn-mp-me' }, h('span', { class: 'tn-mp-face' }, avatar((game.state && game.state.look) || W().player.look, { w: 18, h: 17 })), h('i')), 6);
     for (const [id, p] of people) if (!seen.has(id)) { p.el.remove(); people.delete(id); b.dirty = true; }
   }
