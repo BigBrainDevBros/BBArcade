@@ -1,82 +1,66 @@
-/* 《长明》在 bbarcade 上的账号界面：开场的小牌、戏牌里的账号和退出。登录和注册在进门的那一屏，见 gate.js。
-   加载顺序：… ui.js → account-ui.js → gate.js → combat.js → main.js
-   只用游戏自己的浮层、字段和按钮样式，不另带样式表。
-   ui.js 里留了五个小口子（UI.chipHTML / UI.accountNote / UI.showProfile / UI.raceNote / UI.footExtra），这里把它们接上；
-   不在 bbarcade 上（CM.net.backend 不是 'bb'）时什么也不做，游戏照旧用 Claude 页面的账号。 */
+/* 重做版《长明》（cm3）在 bbarcade 上的账号界面：开场右下角的小牌、名帖里的账号和退出。登录和注册在进门的那一屏，见 gate.js。
+   加载顺序：… hall.js → account-ui.js → gate.js → combat.js → main.js
+   只用游戏自己的浮层和按钮样式。plug.mjs 在 screens.js、hall.js 里开了几个小口子（UI.bbXxx），这里把它们接上。 */
 (function (root) {
   'use strict';
   const CM = root.CM, UI = CM && CM.ui, N = CM && CM.net;
   if (!UI || !N || N.backend !== 'bb' || !N.account) return;
-  const A = N.account;
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const $ = (q, el) => (el || root.document).querySelector(q);
+  const A = N.account, ic = CM.assets.ic, { $, esc, btn } = UI;
 
-  /* ---------- 开场左下角的那块小牌 ---------- */
-  UI.chipHTML = () => {
-    const a = A.status, s = N.status, nm = esc(N.displayName());
-    const t = a !== 'in' || s === 'wait' ? ['wait', '正在认人…']
-      : s === 'cloud' ? ['ok', `${nm} · 云端存档已连上`]
-      : ['warn', `${nm} · 云端暂时连不上`];
-    return `<button class="chip ${t[0]}" data-act="profile"><i></i><span class="seal" style="font-size:.9em">${esc(N.profile.sigil)}</span>${t[1]}</button>`;
+  UI.bbChip = () => {
+    const s = N.status, t = A.status !== 'in' || s === 'wait' ? '正在认人…' : s === 'cloud' ? '云端存档已连上' : '云端暂时连不上';
+    return `<button class="chip ${s}" data-act="profile">${UI.sigil(N.profile.sigil)}<span><b>${esc(N.displayName())}</b><small>${t}</small></span></button>`;
+  };
+  const note = () => {
+    const s = N.status, p = (k, t) => `<p class="note ${k}">${t}</p>`;
+    if (A.status !== 'in' || s === 'wait') return p('', '正在连云端，稍等一下。');
+    if (s === 'cloud') return p('ok', '<b>云端存档已连上。</b>换一台设备，用同一个用户名和密码登录就能接着演。');
+    return p('warn', '<b>云端暂时连不上。</b>进度先记在这台设备上，网络好了会自己补存。');
   };
 
-  UI.accountNote = () => {
-    const a = A.status, s = N.status;
-    if (a !== 'in' || s === 'wait') return `<div class="note">正在连云端，稍等一下。</div>`;
-    if (s === 'cloud') return `<div class="note"><b>云端存档已连上。</b>戏牌、进行中的那一局和榜上的成绩，都记在这个账号下。换一台设备，用同一个用户名和密码登录就能接着演。</div>`;
-    return `<div class="note warn"><b>云端暂时连不上。</b>进度先记在这台设备上，网络好了会自己再连，连上就补存到云端。</div>`;
-  };
-
-  /* ---------- 戏牌 ---------- */
-  let card = null, naming = null; /* naming：正在改用户名时框里的字和提示 { v, err, busy } */
-  UI.showProfile = () => {
-    const p = N.profile;
-    naming = null;
-    const acct = () => naming ? `<div class="field"><label for="pf-user">用户名</label><input id="pf-user" maxlength="24" value="${esc(naming.v)}" autocomplete="username" autocapitalize="off" spellcheck="false"><button class="btn small" data-act="pf-rename"${naming.busy ? ' disabled' : ''}>${naming.busy ? '稍等…' : '改'}</button></div>
-      <div class="note${naming.err ? ' warn' : ''}" role="alert">${esc(naming.err || '以后用新名字登录，密码和戏牌都不变。')}</div>` : `<div class="field"><label>账号</label><b style="flex:1;font-family:var(--f-title);font-weight:400;font-size:1.1em;letter-spacing:.1em;color:#ffe6ad">${esc(A.name)}</b>${A.rename ? '<button class="btn ghost small" data-act="pf-name-edit">改名</button>' : ''}<button class="btn ghost small" data-act="pf-out">退出</button></div>`;
-    const html = () => UI.sheet({ cls: 'narrow', title: '戏牌', brush: true, x: true, body: `
-      ${acct()}
-      <div class="field"><label for="pf-name">艺名</label><input id="pf-name" maxlength="24" value="${esc(p.name)}" placeholder="${esc(N.cleanName(A.name) || '无名氏')}" autocomplete="off"></div>
-      <div class="field"><label>印记</label><div class="sigils">${N.SIGILS.map(g => `<button data-act="sig" data-g="${g}" class="${g === p.sigil ? 'on' : ''}">${g}</button>`).join('')}</div></div>
-      <div class="statgrid" style="grid-template-columns:repeat(3,1fr)"><div><b>${p.runs}</b><span>演过几局</span></div><div><b>${p.wins}</b><span>演到底</span></div><div><b>${p.best}</b><span>最高得分</span></div></div>
-      ${UI.accountNote()}`, foot: `<button class="btn" data-act="pf-save">记下</button>` });
-    const el = UI.openOv(html(), { onClose() { if (card === el) card = null; } });
-    card = el;
-    const redraw = () => { const i = $('#pf-name', el), v = i ? i.value : null, u = $('#pf-user', el); if (u && naming) naming.v = u.value; el.innerHTML = html(); if (v != null) $('#pf-name', el).value = v; };
-    el._redraw = redraw;
+  /* ---------- 名帖 ---------- */
+  let card = null;
+  UI.bbProfile = () => {
+    let g = N.profile.sigil, name = N.profile.name;
+    const st = (i, v, l) => `<div>${ic(i)}<b>${v}</b><span>${l}</span></div>`;
+    let naming = null; /* 正在改用户名时框里的字和提示 { v, err, busy } */
+    const acct = () => naming ? `<div class="pf-acct">${ic('u_user')}<input id="pf-user" class="pf-user" maxlength="24" value="${esc(naming.v)}" aria-label="新的用户名" autocomplete="username" autocapitalize="off" spellcheck="false"><button class="pf-out" data-act="pf-rename"${naming.busy ? ' disabled' : ''}>${naming.busy ? '稍等…' : '改'}</button></div>
+      <p class="note" role="alert">${esc(naming.err || '以后用新名字登录，密码和名帖都不变。')}</p>` : `<div class="pf-acct">${ic('u_user')}<b>${esc(A.name)}</b>${A.rename ? '<button class="pf-out" data-act="pf-name-edit">改名</button>' : ''}<button class="pf-out" data-act="pf-out">退出</button></div>`;
+    const html = () => { const p = N.profile; return UI.sheet({ cls: 'mid profile', title: '名帖', x: true, body: `${acct()}
+      <div class="pf-top">${UI.sigil(g)}<label>艺名<input id="pf-name" maxlength="24" value="${esc(name)}" placeholder="${esc(N.cleanName(A.name) || '无名氏')}" autocomplete="off"></label></div>
+      <div class="sigils" role="group" aria-label="印记">${N.SIGILS.map(x => `<button data-act="sig" data-g="${x}" class="${x === g ? 'on' : ''}" aria-pressed="${x === g}">${x}</button>`).join('')}</div>
+      <div class="stats">${st('n_you', p.runs, '演过')}${st('n_boss', p.wins, '演到底')}${st('u_rank', p.best, '最高分')}${st('s_everlamp', p.bestAsc > 0 ? p.bestAsc : '无', '赢过的进阶')}</div>${note()}`,
+      foot: `<button class="btn enter" data-act="pf-save">${ic('u_check')}<span>记下</span></button>` }); };
+    const el = (card = UI.openOv(html(), { onClose() { if (card === el) card = null; } }));
+    el._again = () => { const i = $('#pf-name', el); if (i) name = i.value; const u = $('#pf-user', el); if (u && naming) naming.v = u.value; UI.redraw(el, html()); };
     el._acts = {
-      sig(b) { N.profile.sigil = b.dataset.g; redraw(); },
-      'pf-save'() { N.profile.name = N.cleanName($('#pf-name', el).value); N.saveProfile(); UI.closeOv(el); UI.toast('戏牌记下了'); },
-      'pf-name-edit'() { naming = { v: A.name, err: '', busy: false }; redraw(); const i = $('#pf-user', el); if (i) { i.focus(); i.select(); } },
+      sig(b) { g = b.dataset.g; el._again(); },
+      'pf-save'() { const q = N.profile; q.name = N.cleanName($('#pf-name', el).value); q.sigil = g; N.saveProfile(); UI.closeOv(el); UI.toast('记下了'); },
+      'pf-name-edit'() { naming = { v: A.name, err: '', busy: false }; el._again(); const i = $('#pf-user', el); if (i) { i.focus(); i.select(); } },
       async 'pf-rename'() {
-        const i = $('#pf-user', el), v = i.value.trim(); if (naming.busy) return;
-        if (v === A.name) { naming = null; redraw(); return; }
-        const me = naming; me.busy = true; me.err = ''; redraw();
-        const r = await A.rename(v);
-        if (naming !== me) return;
+        const v = $('#pf-user', el).value.trim(); if (naming.busy) return;
+        if (v === A.name) { naming = null; el._again(); return; }
+        const me = naming; me.busy = true; me.err = ''; el._again();
+        const r = await A.rename(v); if (naming !== me) return;
         me.busy = false;
-        if (r.ok) { naming = null; N.saveProfile(); UI.toast('改好了，以后用新名字登录'); } else me.err = r.error; /* 存一次戏牌：没填艺名的，榜上的名字跟着换 */
-        if (card === el) redraw();
+        if (r.ok) { naming = null; N.saveProfile(); UI.toast('改好了，以后用新名字登录'); } else me.err = r.error;
+        if (card === el) el._again();
       },
       async 'pf-out'(b) {
-        if (!(await UI.confirmBox('退出账号', '退出后，这台设备上不再留着你的戏牌和进度。它们都在云端，下次登录就回来。', '退出', '留着'))) return;
+        if (!(await UI.confirmBox('退出账号', '进度都在云端，下次登录就回来。这台设备上不再留着。', '退出', '留着'))) return;
         b.disabled = true;
         let r = await N.signOut();
         if (r && r.unsynced) {
-          if (!(await UI.confirmBox('云端现在连不上', '最新的进度没能存上去。现在退出，这台设备上还没存上去的那部分就没了。', '照样退出', '先不退'))) { b.disabled = false; return; }
+          if (!(await UI.confirmBox('云端现在连不上', '最新的进度没能存上去。现在退出，还没存上去的那部分就没了。', '照样退出', '先不退'))) { b.disabled = false; return; }
           r = await N.signOut(true);
         }
         UI.closeOv(el); /* 退出以后，gate.js 会带回登录页 */
       },
     };
-    return el;
   };
-  /* 登录状态或云端状态变了，开着的戏牌跟着重画 */
-  N.on(type => { if (type === 'net' && card && card.parentNode && card._redraw) card._redraw(); });
+  N.on(type => { if (type === 'net' && card && card.isConnected) card._again(); });
 
-  /* ---------- 开场右下角：回首页 ---------- */
-  UI.footExtra = () => `<a class="ibtn" href="../" style="text-decoration:none" aria-label="回 Big Brain Arcade 游戏厅" title="Big Brain Arcade"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="M7.2 2.4h9.6a1 1 0 0 1 1 1v8.4l1.7 2.3a1 1 0 0 1 .2.6v6a1 1 0 0 1-1 1H5.3a1 1 0 0 1-1-1v-6a1 1 0 0 1 .2-.6l1.7-2.3V3.4a1 1 0 0 1 1-1Zm1.3 3.1v5.2h7V5.5h-7Zm2 10.6v2.7h3v-2.7h-3Z"/><circle cx="8.3" cy="13.4" r=".9"/><circle cx="15.7" cy="13.4" r=".9"/></svg></a>`;
-
-  /* ---------- 对台戏大厅里的那句提示 ---------- */
-  UI.raceNote = () => `<div class="note">把暗号发给朋友，对方打开这一页、登录以后填同一个暗号就能进班。</div>`;
+  /* ---------- 开场右下角：回首页；对台戏大厅里的那句提示 ---------- */
+  UI.bbFoot = () => `<a class="ib" href="../" aria-label="回 Big Brain Arcade 游戏厅" data-tip="txt|Big Brain Arcade|回游戏厅。">${ic('u_home')}</a>`;
+  UI.bbRaceNote = () => '<p class="note">把暗号发给朋友，对方打开这一页、登录以后填同一个暗号就能进班。</p>';
 })(typeof window !== 'undefined' ? window : globalThis);
