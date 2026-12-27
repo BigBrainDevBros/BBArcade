@@ -229,7 +229,7 @@ export default function register(ui, game) {
 
   // ================================================================ 换了村长、贴了公告：顶上落一条横幅
   let showing = false;
-  const busy = () => isOpen() || !!(ui.story && ui.story.playing && ui.story.playing()) || !!document.querySelector('#ui.tn-fresh, .tn-g-ban');
+  const busy = () => isOpen() || !!(ui.story && ui.story.playing && ui.story.playing()) || !!(ui.rush && ui.rush.playing()) || !!document.querySelector('#ui.tn-fresh, .tn-g-ban');
   const strip = () => { const e = document.querySelector('.tn-y-back'); return !!e && !e.hidden; };      // 「你不在的时候」那条也在顶上，让它先
   const next = () => {
     const v = V(), seen = read(); if (!v || !v.who) return null;

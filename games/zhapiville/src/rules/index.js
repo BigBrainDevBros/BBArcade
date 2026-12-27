@@ -29,6 +29,7 @@ import { goodToday, todayView, trackTodayMut, playedDay } from './today.js';
 import { goodParty, partyView, partyEnd } from './party.js';
 import { stationQuote } from './station.js';
 import { luxBuy } from './lux.js';
+import { rush, rushView } from './rush.js';
 import { ticketOn, abroad, ticketMut, gatherIn, huntIn } from './ticket.js';
 import { luxSells, luxPrice, luxTier, FARE } from '../data/shop.js';
 import { goodBike, bikeView, bikePark, bikeRide } from './bike.js';
@@ -48,6 +49,7 @@ export { masters, trialOn, hasGear, canPlant, canMakeRecipe, canCraft, wardrobeO
 // 等级、职业升级
 export { levelInfo, craftStars, keptStars, upPoints, canUpgrade, ownsCraft, ownCrafts, craftLevel, craftNext, needOf };
 // 采矿、打怪
+export { rushView };
 export { parseMob, allMobs, mobView, weaponOf, hitDamage, huntQuota };
 // 跑鞋
 export { shoesOf, runOf };
@@ -79,6 +81,7 @@ const ACTIONS = {
   trial_end: trialEnd,
   // 打怪
   hunt: huntIn, faint,
+  rush,                             // 守家门打赢了（rules/rush.js）
   // 蛋和小动物、敲钟
   egg_pat: eggPat, egg_hatch: eggHatch, egg_buy: eggBuy, pet_out: petOut, pet_gift: petGift, pet_feed: petFeed,
   party_end: partyEnd, story_read: storyRead,
@@ -228,6 +231,8 @@ export function normalize(st) {
   if (!out.mobs || typeof out.mobs !== 'object' || Array.isArray(out.mobs)) out.mobs = {};
   for (const k of Object.keys(out.mobs)) if (!parseMob(k) || !Number.isFinite(out.mobs[k])) delete out.mobs[k];
   if (!out.hunt || typeof out.hunt !== 'object' || Array.isArray(out.hunt)) out.hunt = { day: -1, n: 0 };
+  // 守家门（以前的存档没有：就是一次也没守过，不补字段）；坏了的扔掉
+  if ('rush' in out && (!out.rush || typeof out.rush !== 'object' || Array.isArray(out.rush))) delete out.rush;
   // 体验日：这次更新以前的老存档没有这个字段 → null（不补体验日）
   out.trial = goodTrial(out.trial, out.crafts);
   // 门口的蛋和小动物、今天的小事、敲钟（以前的存档没有：蛋从头给一颗）
