@@ -985,7 +985,11 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       seen.add(key);
     };
     if (!game.paused && cur) {
-      for (const [uid, p] of peers) if (p.actor) put('p:' + uid, tagOf(uid) || p.actor.name, p.actor.x, p.actor.y - 31 - tall(p.actor.frame()) - bike.lift(p.actor), PEER_LABEL_FAR, 'nm', tagOf(uid) && peerName(p));
+      for (const [uid, p] of peers) if (p.actor) {
+        const hy = p.actor.y - 31 - tall(p.actor.frame()) - bike.lift(p.actor);
+        if (game.ui.who && game.ui.who.over(uid, p.actor.x, hy)) continue;      /* 头顶正开着 TA 的小名片：名片上有名字，牌子先让开 */
+        put('p:' + uid, tagOf(uid) || p.actor.name, p.actor.x, hy, PEER_LABEL_FAR, 'nm', tagOf(uid) && peerName(p));
+      }
       /* 广场：有人租了的摊位，把摊主的名字标在棚子上头（自己的写“我的摊位”） */
       const plaza = cur !== house && out.get('plaza');
       if (plaza) for (const st of plaza.map.stalls) {

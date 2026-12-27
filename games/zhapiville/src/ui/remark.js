@@ -47,12 +47,12 @@ export default function register(ui, game) {
   css();
   const box = h('section', { class: 'tn-card tn-who', 'aria-label': '名片', hidden: true });
   uiRoot().appendChild(box);
-  let who = null, editing = false, until = 0, raf = 0;
+  let who = null, editing = false, until = 0, raf = 0, head = null;      /* head：头顶在哪儿（戴帽子、骑车会高一点），world 画名字的时候顺手告诉这里 */
   const peer = () => { const w = game.world, p = who && w && w.peers && w.peers.get(who.uid); return p && p.actor ? p.actor : null; };
 
   function hide() {
     if (!who) return;
-    who = null; editing = false; box.hidden = true; cancelAnimationFrame(raf);
+    who = head = null; editing = false; box.hidden = true; cancelAnimationFrame(raf);
     if (box.contains(document.activeElement)) document.activeElement.blur();
     box.textContent = '';
   }
@@ -69,11 +69,11 @@ export default function register(ui, game) {
     }
     seat();
   }
-  /** 停在 TA 头顶上，出了画面就往回收一点 */
+  /** 停在 TA 头顶上（就是名字那块牌子的地方），出了画面就往回收一点 */
   function seat() {
     const a = peer(), g = game.world && game.world.gfx; if (!a || !g) return;
-    const p = g.toScreen(a.x, a.y - 36), W = window.innerWidth, w = box.offsetWidth, hh = box.offsetHeight, m = 12;
-    const x = Math.max(m, Math.min(W - w - m, p.x - w / 2)), up = p.y - hh - 22 > m, y = up ? p.y - hh - 22 : g.toScreen(a.x, a.y + 8).y + 10;
+    const top = head || { x: a.x, y: a.y - 31 }, p = g.toScreen(top.x, top.y), W = window.innerWidth, w = box.offsetWidth, hh = box.offsetHeight, m = 12;
+    const x = Math.max(m, Math.min(W - w - m, p.x - w / 2)), up = p.y - hh - 14 > m, y = up ? p.y - hh - 14 : g.toScreen(a.x, a.y + 8).y + 10;
     box.classList.toggle('below', !up);
     box.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
     box.style.setProperty('--tip', Math.round(Math.max(14, Math.min(w - 14, p.x - x))) + 'px');
@@ -89,11 +89,13 @@ export default function register(ui, game) {
   ui.who = {
     show(uid, m) {
       if (!R() || isOpen() || !uid || uid === (game.state || {}).uid) return;
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf); head = null;
       who = { uid: String(uid), name: String(m.name || '邻居'), look: m.look }; editing = false; until = performance.now() + STAY;
       box.hidden = false; box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
       draw(); raf = requestAnimationFrame(tick);
     },
+    /** 名片正开在 uid 头上吗？开着就记下头顶的位置（世界坐标），名字那块牌子不用画了 */
+    over(uid, x, y) { if (!who || who.uid !== String(uid)) return false; head = { x, y }; return true; },
     hide,
   };
   document.addEventListener('pointerdown', (e) => { if (who && !box.contains(e.target)) hide(); }, true);
