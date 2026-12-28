@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 把《扎啤小镇》（Zhapiville，2026-12-22 由《小城》Cozyville 改名）放进拼好的网站里：游戏放到 /zhapiville/，首页游戏厅里多一台它的机器。
+/* 把《扎啤小镇》（ZhapiVille，2026-12-22 由《小城》Cozyville 改名）放进拼好的网站里：游戏放到 /zhapiville/，首页游戏厅里多一台它的机器。
    旧地址 /cozyville/ 换成一页转过去的（连同网址后面的邀请参数）；文件夹里原有的其他文件不删，改名前打开的页面还在用。
 
    用法：
@@ -56,7 +56,7 @@ const GAME_PATCHES = {
   'index.html': [
     { name: '加载账号、云存档和登录页', done: 'cloud-save.js',
       find: '<script src="town-config.js"></script>\n',
-      to: '<script src="town-config.js"></script>\n<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="cloud-save.js"></script>\n<script src="gate.js"></script>\n' },
+      to: '<script src="town-config.js"></script>\n<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="../bb/bb-eco.js"></script>\n<script src="cloud-save.js"></script>\n<script src="gate.js"></script>\n' },
     { name: '登录页的样式', done: 'gate.css', find: '<link rel="stylesheet" href="src/ui/ui.css">\n', to: '<link rel="stylesheet" href="src/ui/ui.css">\n<link rel="stylesheet" href="gate.css">\n' },
     { name: '发链接给朋友时的预览（标题、一句话、图）', done: 'property="og:title"',
       find: '<link rel="stylesheet" href="style.css">\n',
@@ -74,8 +74,8 @@ const GAME_PATCHES = {
       find: "else body.appendChild(h('p', { class: 'tn-hint-line' }, uiIcon('lock'), st.done || !window.TOWN_SERVER ? '登录好了。联网存档还没开通，现在的进度还是存在这台设备上。' : '进度现在还存在这台设备上。'));",
       to: "else if (window.CZ) body.appendChild(h('p', { class: 'tn-hint-line' }, uiIcon('check'), '进度跟着账号走，换台设备登录也在。'));\n      else body.appendChild(h('p', { class: 'tn-hint-line' }, uiIcon('lock'), st.done || !window.TOWN_SERVER ? '登录好了。联网存档还没开通，现在的进度还是存在这台设备上。' : '进度现在还存在这台设备上。'));" },
     { name: '账号面板底下的作者署名', done: "class: 'cz-by'",
-      find: "    body.appendChild(h('a', { class: 'tn-b-home', href: '../' }, uiIcon('home'), h('span', null, '回游戏厅')));\n",
-      to: "    body.appendChild(h('a', { class: 'tn-b-home', href: '../' }, uiIcon('home'), h('span', null, '回游戏厅')));\n    body.appendChild(h('p', { class: 'cz-by' }, '作者 Luffy · 与 Claude 协作'));\n" },
+      find: "    body.appendChild(onBB\n      ? h('a', { class: 'tn-b-home', href: '../' }, uiIcon('home'), h('span', null, '回游戏厅'))\n      : h('a', { class: 'tn-b-home', href: 'https://bbarcade.fun/zhapiville/', target: '_blank', rel: 'noopener' }, uiIcon('home'), h('span', null, '前往 Big Brain Arcade')));\n",
+      to: "    body.appendChild(onBB\n      ? h('a', { class: 'tn-b-home', href: '../' }, uiIcon('home'), h('span', null, '回游戏厅'))\n      : h('a', { class: 'tn-b-home', href: 'https://bbarcade.fun/zhapiville/', target: '_blank', rel: 'noopener' }, uiIcon('home'), h('span', null, '前往 Big Brain Arcade')));\n    body.appendChild(h('p', { class: 'cz-by' }, '作者 Luffy · 与 Claude 协作'));\n" },
     { name: '退出登录：先把进度交上去，再回登录页', done: 'window.CZ.leave()',
       find: "try { await acc.signOut(); } catch (e) { /* 不管 */ }",
       to: "try { if (window.CZ && window.CZ.leave) { await window.CZ.leave(); return; } await acc.signOut(); } catch (e) { /* 不管 */ }" },
@@ -128,13 +128,18 @@ copyDir(GAME, OUT);
 for (const f of ['cloud-save.js', 'gate.js', 'gate.css']) copy(path.join(KIT, 'cozyville', f), path.join(OUT, f));
 copy(path.join(KIT, 'cozyville', 'moved.html'), path.join(OLD, 'index.html'));
 copy(path.join(KIT, 'bb-auth.js'), path.join(SITE, 'bb', 'bb-auth.js'));   // 三个游戏和首页共用的账号文件：注册时查名字在这里
+copy(path.join(KIT, 'bb-eco.js'), path.join(SITE, 'bb', 'bb-eco.js'));
 copyDir(path.join(KIT, 'cozyville', 'art'), path.join(SITE, 'bb', 'cz'));
 for (const [rel, list] of Object.entries(GAME_PATCHES)) { console.log('zhapiville/' + rel); patch(path.join(OUT, rel), list); }
 stamp();
 if (args.noHub) console.log('首页：没动（--no-hub）');
 else {
-  for (const f of ['hub-cozyville.js', 'hub-cozyville.css', 'bb-credit.css']) copy(path.join(KIT, 'hub', f), path.join(SITE, 'bb', f));
+  for (const f of ['hub-cozyville.js', 'hub-cozyville.css', 'bb-credit.css', 'bb-eco-ui.js', 'bb-eco-ui.css']) copy(path.join(KIT, 'hub', f), path.join(SITE, 'bb', f));
   for (const [rel, list] of Object.entries(HUB_PATCHES)) { console.log(rel); patch(path.join(SITE, rel), list); }
+  patch(path.join(SITE, 'index.html'), [
+    { name: '加载生态界面样式', done: 'bb/bb-eco-ui.css', find: '<link rel="stylesheet" href="bb/bb-account.css">\n', to: '<link rel="stylesheet" href="bb/bb-account.css">\n<link rel="stylesheet" href="bb/bb-eco-ui.css">\n' },
+    { name: '加载生态脚本与界面', done: 'bb/bb-eco-ui.js', find: '<script src="bb/bb-account.js"></script>\n', to: '<script src="bb/bb-account.js"></script>\n<script src="bb/bb-eco.js"></script>\n<script src="bb/bb-eco-ui.js"></script>\n' },
+  ]);
 }
 let n = 0, bytes = 0;
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(OUT);

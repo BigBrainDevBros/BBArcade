@@ -2,7 +2,7 @@
 /* 把 bbarcade 首页和《长明》两个页面的文件，加上 site-kit 里的账号和云端文件，拼成可以直接上传的网站。
 
    用法：
-     node tools/build.mjs --hub <首页文件夹> --changming <长明文件夹> --out <输出文件夹> [--faceoff <FaceOff 文件夹>]
+     node tools/build.mjs --hub <首页文件夹> --changming <长明文件夹> --out <输出文件夹> [--faceoff <FaceOff 文件夹>] [--bladeshadow <BladeShadow 文件夹>] [--zhapiville <ZhapiVille 文件夹>]
 
    网站的样子：
      /                首页（bbarcade）
@@ -10,9 +10,11 @@
      /favicon.ico、/apple-touch-icon.png、/site.webmanifest、/icon/   网站图标
      /changming/      《长明》
      /faceoff/        不带 --faceoff：一页转到 FaceOff 现在的地址；带了：FaceOff 的文件原样放进来
+     /zhapiville/     带了 --zhapiville：调用 add-cozyville.mjs 把《扎啤小镇》装进来
 
    对两个页面的改动都写在下面的 PATCHES 里，每一处都按原文找，找不到或找到不止一处就停下来报错，
    不会悄悄改错地方；页面里已经有这处改动时会跳过。页面的原文件不动，只改输出文件夹里的那一份。 */
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -68,8 +70,8 @@ const PATCHES = {
     { name: '对台戏大厅里“要登录 Claude”的提示可以换', done: 'UI.raceNote ?', find: /<div class="note">对方也要能打开这一页并且登录 Claude：[^`\n]*?<claude-share><\/claude-share><\/span><\/div>/, to: m => '${UI.raceNote ? UI.raceNote() : `' + m + '`}' },
   ],
   'changming/index.html': [
-    { name: '网站图标', done: 'rel="icon"', find: '<meta name="viewport" content="width=device-width, initial-scale=1">\n', to: '<meta name="viewport" content="width=device-width, initial-scale=1">\n<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">\n<link rel="icon" href="../icon/icon-192.png" sizes="192x192" type="image/png">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">\n' },
-    { name: '加载账号和云端文件', done: 'cloud-bb.js', find: '<script src="net.js"></script>\n', to: '<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="cloud-bb.js"></script>\n<script src="net.js"></script>\n<script src="net-bb.js"></script>\n' },
+    { name: '网站图标', done: 'rel="icon"', find: '<meta name="viewport" content="width=device-width, initial-scale=1">\n', to: '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#14110f">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="长明">\n<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">\n<link rel="icon" href="../icon/icon-192.png" sizes="192x192" type="image/png">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">\n' },
+    { name: '加载账号和云端文件', done: 'cloud-bb.js', find: '<script src="net.js"></script>\n', to: '<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="../bb/bb-eco.js"></script>\n<script src="cloud-bb.js"></script>\n<script src="net.js"></script>\n<script src="net-bb.js"></script>\n' },
     { name: '加载登录界面', done: 'account-ui.js', find: '<script src="ui.js"></script>\n', to: '<script src="ui.js"></script>\n<script src="account-ui.js"></script>\n' },
     { name: '加载进门的登录页', done: 'gate.js', find: /<script src="account-ui\.js[^"]*"><\/script>\n/, to: m => m + '<script src="gate.js"></script>\n' },
     { name: '登录页的样式', done: 'gate.css', find: '<link rel="stylesheet" href="style.css">\n', to: '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="gate.css">\n' },
@@ -83,39 +85,47 @@ const PATCHES = {
   /* hub.js 不用改：12-16 起首页自己认域名，放在 bbarcade.fun（或 github.io）下时，
      「开始」按钮直接在当前页面打开旁边的 changming/；只有没开脚本时的那个链接要改（下面 index.html 第一条）。 */
   'index.html': [
-    { name: '网站图标', done: 'rel="icon"', find: '<meta name="viewport" content="width=device-width, initial-scale=1">\n', to: '<meta name="viewport" content="width=device-width, initial-scale=1">\n<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">\n<link rel="icon" href="icon/icon-192.png" sizes="192x192" type="image/png">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<link rel="manifest" href="site.webmanifest">\n' },
+    { name: '网站图标', done: 'rel="icon"', find: /<meta name="viewport" content="width=device-width, initial-scale=1(?:, viewport-fit=cover)?">\n/, to: '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">\n<link rel="icon" href="icon/icon-192.png" sizes="192x192" type="image/png">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<link rel="manifest" href="site.webmanifest">\n' },
+    { name: 'iPhone 与 PWA 视口元标签', done: 'apple-mobile-web-app-capable', find: /<meta name="viewport" content="width=device-width, initial-scale=1(?:, viewport-fit=cover)?">\n/, to: '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<meta name="theme-color" content="#0b0c1a">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Big Brain Arcade">\n' },
     { name: '没开脚本时的入口也改成 /changming/', done: 'href="changming/"', find: new RegExp('href="' + GAME_URL.source + '" target="_blank" rel="noopener"'), to: 'href="changming/"' },
-    { name: '加载账号按钮的样式', done: 'bb/bb-account.css', find: '<link rel="stylesheet" href="style.css">\n', to: '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="bb/bb-account.css">\n' },
-    { name: '加载账号按钮', done: 'bb/bb-account.js', find: '<script src="hub.js"></script>\n', to: '<script src="hub.js"></script>\n<script src="bb/vendor/supabase.js"></script>\n<script src="bb/bb-config.js"></script>\n<script src="bb/bb-auth.js"></script>\n<script src="bb/bb-account.js"></script>\n' },
+    { name: '加载账号按钮的样式', done: 'bb/bb-account.css', find: '<link rel="stylesheet" href="style.css">\n', to: '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="bb/bb-account.css">\n<link rel="stylesheet" href="bb/bb-eco-ui.css">\n' },
+    { name: '加载账号按钮', done: 'bb/bb-account.js', find: '<script src="hub.js"></script>\n', to: '<script src="hub.js"></script>\n<script src="bb/vendor/supabase.js"></script>\n<script src="bb/bb-config.js"></script>\n<script src="bb/bb-auth.js"></script>\n<script src="bb/bb-account.js"></script>\n<script src="bb/bb-eco.js"></script>\n<script src="bb/bb-eco-ui.js"></script>\n' },
+    { name: '注册离线缓存 Service Worker', done: 'serviceWorker', find: '</body>', to: '<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("./sw.js").catch(function(){});</script>\n</body>' },
   ],
 };
 
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) { console.error('输出文件夹不是空的：' + OUT + '。换一个新的文件夹。'); process.exit(2); }
 copyDir(path.resolve(args.hub), OUT);
-copyDir(path.resolve(args.changming), path.join(OUT, 'changming'));
+const cmSrc = path.resolve(args.changming);
+const cmModern = fs.existsSync(path.join(cmSrc, 'screens.js'));
+if (!cmModern) copyDir(cmSrc, path.join(OUT, 'changming'));
 copy(path.join(KIT, 'vendor', 'supabase.js'), path.join(OUT, 'bb', 'vendor', 'supabase.js'));
-for (const f of ['bb-config.js', 'bb-auth.js']) copy(path.join(KIT, f), path.join(OUT, 'bb', f));
-for (const f of ['bb-account.js', 'bb-account.css']) copy(path.join(KIT, 'hub', f), path.join(OUT, 'bb', f));
-for (const f of ['cloud-bb.js', 'net-bb.js', 'account-ui.js', 'gate.js', 'gate.css']) copy(path.join(KIT, 'changming', f), path.join(OUT, 'changming', f));
+for (const f of ['bb-config.js', 'bb-auth.js', 'bb-eco.js']) copy(path.join(KIT, f), path.join(OUT, 'bb', f));
+for (const f of ['bb-account.js', 'bb-account.css', 'bb-eco-ui.js', 'bb-eco-ui.css']) copy(path.join(KIT, 'hub', f), path.join(OUT, 'bb', f));
+if (!cmModern) for (const f of ['cloud-bb.js', 'net-bb.js', 'account-ui.js', 'gate.js', 'gate.css']) copy(path.join(KIT, 'changming', f), path.join(OUT, 'changming', f));
 copy(path.join(KIT, '404.html'), path.join(OUT, '404.html'));
+if (fs.existsSync(path.join(KIT, 'sw.js'))) copy(path.join(KIT, 'sw.js'), path.join(OUT, 'sw.js'));
 /* 网站图标：标签页、苹果主屏幕和清单文件放在根目录，大图放 icon/（用 tools/icon.mjs 画的） */
 for (const f of ['favicon.ico', 'apple-touch-icon.png', 'site.webmanifest']) copy(path.join(KIT, 'icon', f), path.join(OUT, f));
 for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) copy(path.join(KIT, 'icon', f), path.join(OUT, 'icon', f));
-if (args.faceoff) {
-  const src = path.resolve(args.faceoff);
-  if (!fs.existsSync(path.join(src, 'index.html'))) { console.error('--faceoff 的文件夹里没有 index.html：' + src); process.exit(2); }
-  copyDir(src, path.join(OUT, 'faceoff'), n => n === '.git' || n === '.github' || n === 'node_modules');
-  console.log('faceoff/：放进了 FaceOff 的文件（原样，没有改动）');
-} else {
+if (!args.faceoff) {
   copy(path.join(KIT, 'faceoff', 'index.html'), path.join(OUT, 'faceoff', 'index.html'));
   console.log('faceoff/：一页转到 FaceOff 现在的地址');
 }
+if (!args.bladeshadow) {
+  copy(path.join(KIT, 'bladeshadow', 'index.html'), path.join(OUT, 'bladeshadow', 'index.html'));
+  console.log('bladeshadow/：放进了 BladeShadow 入口页');
+}
 for (const [rel, list] of Object.entries(PATCHES)) {
+  if (cmModern && rel.startsWith('changming/')) continue;
   console.log(rel);
   for (const line of patch(path.join(OUT, rel), list)) console.log(line);
 }
-/* 《长明》里和登录有关的文件带上版本号（按内容算）：浏览器里还留着旧文件的人，也会一起换成新的，不会新旧混用 */
-{
+const toolsDir = path.dirname(fileURLToPath(import.meta.url));
+if (cmModern) {
+  execFileSync(process.execPath, [path.join(toolsDir, 'add-changming.mjs'), '--game', cmSrc, '--site', OUT], { stdio: 'inherit' });
+} else {
+  /* 《长明》里和登录有关的文件带上版本号（按内容算）：浏览器里还留着旧文件的人，也会一起换成新的，不会新旧混用 */
   const page = path.join(OUT, 'changming', 'index.html');
   let h = fs.readFileSync(page, 'utf8');
   for (const f of ['net.js', 'ui.js', 'cloud-bb.js', 'net-bb.js', 'account-ui.js', 'gate.js', 'gate.css', 'main.js']) {
@@ -123,6 +133,19 @@ for (const [rel, list] of Object.entries(PATCHES)) {
     h = h.replace(new RegExp('((?:src|href)=")' + f.replace('.', '\\.') + '(?:\\?v=[0-9a-f]+)?"'), (_, x) => x + f + '?v=' + v + '"');
   }
   fs.writeFileSync(page, h);
+}
+if (args.zhapiville) {
+  execFileSync(process.execPath, [path.join(toolsDir, 'add-cozyville.mjs'), '--game', path.resolve(args.zhapiville), '--site', OUT], { stdio: 'inherit' });
+}
+if (args.faceoff) {
+  const foArgs = [path.join(toolsDir, 'add-faceoff.mjs'), '--game', path.resolve(args.faceoff), '--site', OUT];
+  if (!args.zhapiville) foArgs.push('--no-hub');
+  execFileSync(process.execPath, foArgs, { stdio: 'inherit' });
+}
+if (args.bladeshadow) {
+  const bsArgs = [path.join(toolsDir, 'add-bladeshadow.mjs'), '--game', path.resolve(args.bladeshadow), '--site', OUT];
+  if (!args.zhapiville) bsArgs.push('--no-hub');
+  execFileSync(process.execPath, bsArgs, { stdio: 'inherit' });
 }
 let n = 0, bytes = 0;
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(OUT);

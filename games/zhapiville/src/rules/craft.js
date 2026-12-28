@@ -87,6 +87,7 @@ export function wear(st, a, now, ev) {
   const w = wardrobeOf(st);
   if (!w[c.slot].includes(c.idx)) w[c.slot].push(c.idx);
   w[c.slot].sort((x, y) => x - y);
+  if (w.acc && w.acc.every((v) => v === 0)) delete w.acc;
   st.wardrobe = w;
   st.look = { ...(st.look || {}), [c.slot]: c.idx };
   ev.push({ type: 'wear', item: id, slot: c.slot, idx: c.idx });

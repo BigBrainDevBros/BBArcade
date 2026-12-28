@@ -195,7 +195,7 @@ export const LIMITS = {
   name: 24,            // 名字最多 24 个字
 };
 
-export const LOOK = { skin: 4, hair: 8, hairStyle: 4, shirt: 8, pants: 6, hat: 5 }; // 每项可选个数（0..n-1）；hat 另外可以是 -1（不戴）
+export const LOOK = { skin: 4, hair: 8, hairStyle: 4, shirt: 12, pants: 9, hat: 5, acc: 6 }; // 每项可选个数（0..n-1）；hat 另外可以是 -1（不戴），acc 的 0 是不戴
 
 export const SEASON_NAMES = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
 
@@ -353,8 +353,20 @@ export const CLOTHES = {
   hat_flower: { name: '花环',   slot: 'hat', idx: 2 },
   hat_scarf:  { name: '头巾',   slot: 'hat', idx: 3 },
   hat_santa:  { name: '圣诞帽', slot: 'hat', idx: 4 },   // 圣诞礼物，见 XMAS
+  shirt_8:    { name: '琥珀毛衣', slot: 'shirt', idx: 8 },
+  shirt_9:    { name: '樱粉开衫', slot: 'shirt', idx: 9 },
+  shirt_10:   { name: '藏青水手服', slot: 'shirt', idx: 10 },
+  shirt_11:   { name: '松绿斗篷', slot: 'shirt', idx: 11 },
+  pants_6:    { name: '浅灰长裤', slot: 'pants', idx: 6 },
+  pants_7:    { name: '焦糖工装裤', slot: 'pants', idx: 7 },
+  pants_8:    { name: '靛蓝牛仔裤', slot: 'pants', idx: 8 },
+  acc_glasses: { name: '圆框眼镜', slot: 'acc', idx: 1 },
+  acc_scarf:   { name: '暖红围巾', slot: 'acc', idx: 2 },
+  acc_bow:     { name: '绿叶领结', slot: 'acc', idx: 3 },
+  acc_pack:    { name: '旅行背包', slot: 'acc', idx: 4 },
+  acc_badge:   { name: '金色星徽', slot: 'acc', idx: 5 },
 };
-export const WARDROBE_FREE = { shirt: [0, 1, 2], pants: [0, 1, 2], hat: [] };
+export const WARDROBE_FREE = { shirt: [0, 1, 2], pants: [0, 1, 2], hat: [], acc: [0] };
 
 // 家具：w×h 占几格；wall 挂墙（只能放最上一排）；flat 贴地（可以和别的叠）；fixed 收不回背包
 // HOME：地板多大、门口是哪格。以前是 9×6，往右往下扩的，老存档里家具的位置原样还能用
@@ -376,6 +388,10 @@ export const FURNITURE = {
   f_trophy:   { name: '奖杯',   w: 1, h: 1, value: 1000 },
   f_snowglobe: { name: '雪花水晶球', w: 1, h: 1 },   // 圣诞礼物：摆着它，整间屋子都飘雪
   f_train:     { name: '玩具小火车', w: 3, h: 2 },   // 圣诞礼物：自己绕着圈跑
+  f_bookshelf: { name: '书架',   w: 2, h: 1 },
+  f_teatable:  { name: '茶几',   w: 2, h: 1 },
+  f_lantern:   { name: '纸灯笼', w: 1, h: 1 },
+  f_tapestry:  { name: '挂毯',   w: 2, h: 1, wall: true },
 };
 export const HOME_START = [{ id: 'f_bed', x: 0, y: 1 }, { id: 'f_wardrobe', x: 8, y: 1 }];
 
@@ -393,6 +409,9 @@ export const CRAFTS = {
   f_plant:    { by: 'wood', in: [{ id: 'stone', n: 4 }, { id: 'flower', n: 2 }, { id: 'herb', n: 2 }], out: { id: 'f_plant', n: 1 } },
   f_clock:    { by: 'wood', in: [{ id: 'hardwood', n: 3 }, { id: 'amber', n: 1 }, { id: 'stone', n: 3 }], out: { id: 'f_clock', n: 1 } },
   f_painting: { by: 'wood', in: [{ id: 'wood', n: 3 }, { id: 'dye', n: 2 }, { id: 'flower', n: 2 }], out: { id: 'f_painting', n: 1 } },
+  f_bookshelf: { by: 'wood', in: [{ id: 'wood', n: 14 }, { id: 'hardwood', n: 2 }], out: { id: 'f_bookshelf', n: 1 } },
+  f_teatable:  { by: 'wood', in: [{ id: 'wood', n: 10 }, { id: 'stone', n: 4 }], out: { id: 'f_teatable', n: 1 } },
+  f_lantern:   { by: 'wood', in: [{ id: 'wood', n: 4 }, { id: 'cloth', n: 1 }, { id: 'dye', n: 1 }], out: { id: 'f_lantern', n: 1 } },
   // ---- 锻造：剑。一档比一档要的料深：木头 → 铜矿 + 史莱姆凝胶 → 铁矿 + 蘑菇孢子 → 金矿 + 雪绒（三级野外）
   sword_wood:   { by: 'wood', in: [{ id: 'wood', n: 6 }], out: { id: 'sword_wood', n: 1 } },
   sword_copper: { by: 'wood', in: [{ id: 'ore_copper', n: 6 }, { id: 'wood', n: 4 }, { id: 'gel', n: 2 }], out: { id: 'sword_copper', n: 1 } },
@@ -411,16 +430,29 @@ export const CRAFTS = {
   shirt_5:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'dye', n: 2 }], out: { id: 'shirt_5', n: 1 } },
   shirt_6:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'silk', n: 1 }], out: { id: 'shirt_6', n: 1 } },
   shirt_7:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'stone', n: 2 }], out: { id: 'shirt_7', n: 1 } },
+  shirt_8:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'honey', n: 1 }], out: { id: 'shirt_8', n: 1 } },
+  shirt_9:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'flower', n: 4 }], out: { id: 'shirt_9', n: 1 } },
+  shirt_10:   { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'dye', n: 2 }, { id: 'silk', n: 1 }], out: { id: 'shirt_10', n: 1 } },
+  shirt_11:   { by: 'tailor', in: [{ id: 'cloth', n: 3 }, { id: 'thread', n: 2 }, { id: 'herb', n: 3 }, { id: 'silk', n: 1 }], out: { id: 'shirt_11', n: 1 } },
   pants_3:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 1 }, { id: 'herb', n: 2 }], out: { id: 'pants_3', n: 1 } },
   pants_4:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 1 }, { id: 'stone', n: 2 }], out: { id: 'pants_4', n: 1 } },
   pants_5:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 1 }, { id: 'berry', n: 3 }], out: { id: 'pants_5', n: 1 } },
+  pants_6:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'stone', n: 2 }], out: { id: 'pants_6', n: 1 } },
+  pants_7:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'wood', n: 4 }], out: { id: 'pants_7', n: 1 } },
+  pants_8:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }, { id: 'dye', n: 2 }], out: { id: 'pants_8', n: 1 } },
   hat_straw:  { by: 'tailor', in: [{ id: 'wheat', n: 6 }, { id: 'thread', n: 2 }], out: { id: 'hat_straw', n: 1 } },
   hat_cap:    { by: 'tailor', in: [{ id: 'cloth', n: 1 }, { id: 'thread', n: 2 }, { id: 'dye', n: 1 }], out: { id: 'hat_cap', n: 1 } },
   hat_flower: { by: 'tailor', in: [{ id: 'flower', n: 6 }, { id: 'thread', n: 1 }], out: { id: 'hat_flower', n: 1 } },
   hat_scarf:  { by: 'tailor', in: [{ id: 'cloth', n: 1 }, { id: 'silk', n: 1 }, { id: 'dye', n: 1 }], out: { id: 'hat_scarf', n: 1 } },
+  acc_glasses: { by: 'tailor', in: [{ id: 'ore_copper', n: 2 }, { id: 'amber', n: 1 }], out: { id: 'acc_glasses', n: 1 } },
+  acc_scarf:   { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 3 }, { id: 'berry', n: 3 }], out: { id: 'acc_scarf', n: 1 } },
+  acc_bow:     { by: 'tailor', in: [{ id: 'cloth', n: 1 }, { id: 'thread', n: 2 }, { id: 'herb', n: 3 }], out: { id: 'acc_bow', n: 1 } },
+  acc_pack:    { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 3 }, { id: 'fiber', n: 6 }, { id: 'wood', n: 2 }], out: { id: 'acc_pack', n: 1 } },
+  acc_badge:   { by: 'tailor', in: [{ id: 'ore_gold', n: 1 }, { id: 'silk', n: 1 }, { id: 'thread', n: 2 }], out: { id: 'acc_badge', n: 1 } },
   f_rug:      { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 4 }, { id: 'dye', n: 1 }], out: { id: 'f_rug', n: 1 } },
   f_cushion:  { by: 'tailor', in: [{ id: 'cloth', n: 1 }, { id: 'fiber', n: 4 }], out: { id: 'f_cushion', n: 1 } },
   f_curtain:  { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 2 }], out: { id: 'f_curtain', n: 1 } },
+  f_tapestry: { by: 'tailor', in: [{ id: 'cloth', n: 2 }, { id: 'thread', n: 3 }, { id: 'dye', n: 2 }], out: { id: 'f_tapestry', n: 1 } },
 };
 // ---------------------------------------------------------------------------
 // 2c. 圣诞礼物：镇中间那棵圣诞树下，每个账号领一份，三样里随机一样（机会一样大）。

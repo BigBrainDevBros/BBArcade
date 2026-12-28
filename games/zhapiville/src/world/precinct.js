@@ -72,7 +72,7 @@ function hand(m, busy = []) {
     planters(y, x0, x1) { const j = Math.floor(y - 0.01); for (let x = x0; x <= x1; x++) put(x === x0 ? 'planter_l' : x === x1 ? 'planter_r' : 'planter_h', x + 0.5, y); for (let x = x0; x <= x1; x++) no[j * W + x] = 1; },
     arch(kind, x, y) { put('arch_' + kind + '_l', x - 53 / 32, y); put('arch_' + kind + '_r', x + 53 / 32, y); },
     /** 村长能换的那几个位置（data/townplan.js 的 SPOTS） */
-    decor(map, plan) { for (const s of SPOTS) if (s.map === map) { const d = decorAt(plan, s.id); D.clear(s.x - 1, s.y - 1, s.x + 1, s.y + 0.5); put('deco_' + d, s.x, s.y, d === 'empty' ? { flat: 1 } : null); } },
+    decor(map, plan) { for (const s of SPOTS) if (s.map === map) { const d = decorAt(plan, s.id); D.clear(s.x - 1, s.y - 1, s.x + 1, s.y + 0.5); put('deco_' + d, s.x, s.y, d === 'empty' ? { flat: 1 } : { kind: 'pdecor', decor: d, spotId: s.id, spotName: s.name }); } },
   };
   return D;
 }

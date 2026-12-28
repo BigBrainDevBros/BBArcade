@@ -35,11 +35,11 @@
 ## 怎么拼网站
 
 ```
-node tools/build.mjs --hub <首页文件夹> --changming <长明文件夹> --out <新的空文件夹>
+node tools/build.mjs --hub <首页文件夹> --changming <长明文件夹> --out <新的空文件夹> [--zhapiville games/zhapiville] [--faceoff <FaceOff 文件夹>] [--bladeshadow <BladeShadow 文件夹>]
 node tests/run.mjs <拼好的文件夹> <装有 jsdom 的 node_modules>
 ```
 
-拼好的文件夹整个上传到网站托管就行，`index.html` 在最外层。
+传了 `--zhapiville`、`--faceoff`、`--bladeshadow` 时会依次调用 `tools/add-cozyville.mjs`、`tools/add-faceoff.mjs`、`tools/add-bladeshadow.mjs` 把游戏装进对应路径并挂到首页。拼好的文件夹整个上传到网站托管就行，`index.html` 在最外层。
 
 ## 对两个页面的改动（都由 build.mjs 在拼好的那一份上做，原页面不动）
 
@@ -137,3 +137,35 @@ node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_mo
 - 老玩家的进度：浏览器按网址分开存东西。玩家第一次来时，`hub-link.js` 会带他去老网址的 `carry.html` 走一趟再回来，不到一秒，段位、战绩、僵尸纪录、设置都带过来。老网址那一份不删不改，登录凭证不带。老网址打不开就先正常玩，下次再搬。
 - 所以 FaceOff 仓库根目录的 `carry.html` 不能删，老网址的 GitHub Pages 也不能关。
 - FaceOff 改了存档的键名（`src/meta/account.js`、`cloudsave.js`、`cloudacct.js`），`hub-link.js` 要跟着改，再跑上面两套测试。
+
+## 《刃影 BladeShadow》（/bladeshadow/）
+
+游戏的源码在 BladeShadow 仓库，这里只放装好的一份（排除 `cloudflare/`、`renying-offline.html`、`tools/` 与 `docs/`）。独立站点 `bigbraindevbros.github.io/RenYing/` 照常游玩；在平台上打开时自动注入 `BB.auth` 与 `bb-link.js` 账号关联桥。
+
+```
+node tools/add-bladeshadow.mjs --game <BladeShadow 仓库文件夹> --site <拼好的网站>
+node tests/bladeshadow-link.mjs
+```
+
+- `site-kit/bladeshadow/bb-link.js`：在 `BB.auth` 与 `CloudSave` 同时登录时，把 BladeShadow 账号与精简战绩摘要写入 Supabase `public.bs_links` 表（建表脚本：`supabase/bladeshadow-link.sql`，撤销脚本：`supabase/bladeshadow-link-undo.sql`）。
+- `site-kit/hub/hub-bladeshadow.js`、`site-kit/hub/hub-bladeshadow.css`：首页游戏厅的《刃影》机柜与卡片样式。
+- 要先装过《扎啤小镇》（`tools/add-cozyville.mjs`），首页的机器排在它后面；如果只放游戏不改首页，传 `--no-hub`。
+
+## BBArcade 生态层（统一档案、跨游戏等级、挑战与社交）
+
+- `supabase/bb-ecosystem.sql`（撤销脚本：`supabase/bb-ecosystem-undo.sql`）：新增 `bb_profiles`、`bb_daily_xp`、`bb_achievements`、`bb_challenge_progress`、`bb_community_weekly`、`bb_friends`、`bb_activity` 及 RPC `bb_record_activity`、`bb_profile_card`、`bb_leaderboard`。仅奖励平台经验与外观装扮，不打通各游戏内货币。
+- `site-kit/bb-eco.js`：共享 SDK（`window.BB.eco`），离线或 SQL 未执行时自动回退至 `localStorage`（`bb.eco.v1`）。
+- `site-kit/hub/bb-eco-ui.js`、`site-kit/hub/bb-eco-ui.css`：首页紧凑等级栏、单行「继续游玩」条、机柜进度角标及三个按需弹窗（档案与奖励、每周挑战、好友与统一排行）。
+- `tests/bb-ecosystem.mjs`：零依赖单元测试。
+
+## 《长明 ChangMing》（/changming/）
+
+重做版源码已同步到 `games/changming/`，`site-kit/changming/` 保持一致。
+
+```
+node tools/add-changming.mjs --game games/changming --site <拼好的网站>
+node tests/changming-sync.mjs
+```
+
+- 用户名长度统一为 24 个字符（`supabase/schema.sql` `cm_board_name_len`、`hall.js` `#pf-name`、`account-ui.js`、`cloud-bb.js`）。
+- 已接入 `BB.eco`（开场记录 `play`、写榜记录 `run`/`daily`，并在名帖显示只读 `Lv N` 角标），独立打开时自动回退本地模式。

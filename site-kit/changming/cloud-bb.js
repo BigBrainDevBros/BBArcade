@@ -30,8 +30,25 @@
   var FIELDS = 'profile,run,run_at,updated_at';
   var seen = null, foreign = false; /* foreign：云端那一局是别的设备的，还没定下来跟谁 */
   function newer(a, b) { if (!a || !b) return a || b || null; return String(a.day) + ('000000' + a.score).slice(-6) >= String(b.day) + ('000000' + b.score).slice(-6) ? a : b; }
+  /* ---------- 旧版《长明》的成绩 ----------
+     重做以后分数、规矩都不一样，旧成绩不和新的比。新戏牌带 ed: 5；没有这个记号的就是旧版留下的：
+     把旧成绩收进 old（只给「旧版」榜和名帖用，不再变），新的从零开始，艺名和印记照旧。读到哪一份都先过这一道。 */
+  var ED = 5, REC = [['best', 99999], ['bestFloor', 99], ['bestWon', 1], ['wins', 1e6], ['runs', 1e6]];
+  function cleanOld(o) { if (!o || typeof o !== 'object') return null; var r = {}; REC.forEach(function (k) { r[k[0]] = int(o[k[0]], 0, k[1]); }); return r.best || r.runs ? r : null; }
+  function elder(a, b) { a = cleanOld(a); b = cleanOld(b); if (!a || !b) return a || b; var t = b.best > a.best ? b : a; return { best: t.best, bestFloor: t.bestFloor, bestWon: t.bestWon, wins: Math.max(a.wins, b.wins), runs: Math.max(a.runs, b.runs) }; }
+  function upgrade(p) {
+    if (!p || typeof p !== 'object' || !Object.keys(p).length) return p;
+    if (Number(p.ed) >= ED) {
+      /* 发布时还开着的旧网页，会拿旧的最高分和新的合在一起写回来：最高分和旧成绩一模一样时认得出，拿掉 */
+      var o = cleanOld(p.old);
+      if (o && o.best >= 300 && p.best === o.best && p.bestFloor === o.bestFloor && int(p.runs, 0, 1e6) >= o.runs) return Object.assign({}, p, { best: 0, bestFloor: 0, bestWon: 0, runs: p.runs - o.runs, wins: Math.max(0, int(p.wins, 0, 1e6) - o.wins) });
+      return p;
+    }
+    return Object.assign({}, p, { ed: ED, old: elder(p, p.old), best: 0, bestFloor: 0, bestWon: 0, wins: 0, runs: 0, asc: int(p.asc, 0, 10), bestAsc: p.bestAsc == null ? -1 : int(p.bestAsc, -1, 10), daily: null });
+  }
   /* 三方合并：base 上次一致时的，mine 这台的，theirs 云端的 */
   function merge(base, mine, theirs) {
+    base = base && Object.keys(base).length ? upgrade(base) : base; mine = upgrade(mine); theirs = upgrade(theirs);
     if (!theirs || !Object.keys(theirs).length) return Object.assign({}, mine);
     if (!mine) return Object.assign({}, theirs);
     if (theirs.undo && theirs.undo !== (base || {}).undo && theirs.undo !== mine.undo) return Object.assign({}, theirs); /* 合并账号退回过（supabase/bb-merge.sql）：云端这份说了算，别拿本机合并后的往上加 */
@@ -43,8 +60,32 @@
     ['asc', 'bestAsc'].forEach(function (k) { if (mine[k] != null || theirs[k] != null) m[k] = Math.max(mine[k] == null ? -1 : mine[k], theirs[k] == null ? -1 : theirs[k]); });
     m.daily = newer(mine.daily, theirs.daily);
     [['name', ''], ['sigil', '影']].forEach(function (d) { var k = d[0], x = mine[k] || d[1], y = theirs[k] || d[1]; m[k] = base ? (x !== (b[k] || d[1]) ? x : y) : later && mine[k] ? x : theirs[k] ? y : x; });
+    m.ed = ED; m.old = elder(mine.old, theirs.old);
+    if (mine.tactics || theirs.tactics) m.tactics = tactics(mine.tactics, theirs.tactics);
     m.at = Math.max(Number(mine.at) || 0, Number(theirs.at) || 0);
     return m;
+  }
+  /* 自己写的战术：两边各改各的，一套套按改动时间取新的，删过的不回来 */
+  function tactics(a, b) { var T = root.CM && root.CM.tactics; return a && b ? (T && T.join ? T.join(a, b) : a) : a || b || null; }
+  /* 戏牌在库里占多大（jsonb）。一行最多 8192 字节，超了整份都写不进去：宁可战术先不上云，成绩不能丢 */
+  function bytes(s) { return unescape(encodeURIComponent(s)).length; }
+  function size(v) {
+    if (typeof v === 'string') return bytes(v);
+    if (typeof v === 'number') return 16; /* 数字最多占这么多，连对齐 */
+    if (Array.isArray(v)) return 8 + v.reduce(function (n, x) { return n + 4 + size(x); }, 0);
+    if (v && typeof v === 'object') return 8 + Object.keys(v).reduce(function (n, k) { return n + 8 + bytes(k) + size(v[k]); }, 0);
+    return 0;
+  }
+/* 出门：战术拧成一根字符串，占的地方小一半；进门再拆开。里面的代码见到的一直是数组 */
+  function wire(row) {
+    if (!row.profile || !row.profile.tactics) return row;
+    var p = Object.assign({}, row.profile, { tactics: JSON.stringify(row.profile.tactics) });
+    if (size(p) > 8000) p.tactics = null;
+    return Object.assign({}, row, { profile: p });
+  }
+  function unwire(row) {
+    if (row && row.profile && typeof row.profile.tactics === 'string') { var t = null; try { t = JSON.parse(row.profile.tactics); } catch (e) { /* 坏了就当没有 */ } row.profile = Object.assign({}, row.profile, { tactics: Array.isArray(t) ? t : null }); }
+    return row;
   }
   /* 一局的指纹：不算时间，只看演到了哪儿 */
   function mark(json) {
@@ -60,7 +101,7 @@
   function remember() { var s = root.CM && root.CM.store; if (s) s.set('base', seen); }
   /* 两局还没定下来跟谁：基准留在岔开之前，关了页面再来也还会问 */
   function hold(was, row) { if (!seen) return; if (row) foreign = { run: row.run || '', at: Number(row.run_at) || 0, was: was || { run: null } }; seen.runAt = was ? was.runAt : -1; seen.run = was ? was.run : null; remember(); }
-  function fetchRow(uid) { return sb.from('cm_saves').select(FIELDS).eq('user_id', uid).maybeSingle().then(must); }
+  function fetchRow(uid) { return sb.from('cm_saves').select(FIELDS).eq('user_id', uid).maybeSingle().then(must).then(unwire); }
   /* 一次一笔，排着队写 */
   var line = Promise.resolve();
   function write(uid, patch) { var p = line.then(function () { own(uid); return push(uid, patch, 0); }); line = p.catch(function () {}); return p; }
@@ -71,7 +112,7 @@
     var full = Object.assign({ user_id: uid }, patch), was = seen;
     /* 先记下要发什么：发出去却没等到回信（断网、关页面），下次认得出云端那份就是自己写的 */
     was.sent = (was.sent || []).concat({ profile: patch.profile || null, runAt: 'run' in patch ? patch.run_at : -1 }).slice(-4); remember();
-    var q = was.stamp == null ? sb.from('cm_saves').insert(full).select('updated_at') : sb.from('cm_saves').update(patch).eq('user_id', uid).eq('updated_at', was.stamp).select('updated_at');
+    var q = was.stamp == null ? sb.from('cm_saves').insert(wire(full)).select('updated_at') : sb.from('cm_saves').update(wire(patch)).eq('user_id', uid).eq('updated_at', was.stamp).select('updated_at');
     return Promise.resolve(q).then(function (r) {
       if (r && r.error && r.error.code !== '23505') must(r);
       if (r && !r.error && r.data && r.data.length) {
@@ -88,6 +129,8 @@
         }
         var moved = row && Number(row.run_at) !== was.runAt && !landed(was, row, true);
         note(uid, row); if (moved) hold(was);
+        /* 只写局、没写戏牌时撞上的：基准往前挪了，手上的戏牌也要跟上，不然下次写会把那边新添的盖掉 */
+        if (!('profile' in patch) && row && row.profile && BB.cloud.onProfile && !same(row.profile, was.profile)) BB.cloud.onProfile(landed(was, row) ? row.profile : was.profile, row.profile);
         if (next.profile && BB.cloud.onProfile && !same(next.profile, patch.profile)) BB.cloud.onProfile(patch.profile, next.profile);
         if (moved && 'run' in patch) return settle(uid, next, tries, row, was);
         if (moved) foreign = { run: row.run || '', at: Number(row.run_at) || 0, was: foreign ? foreign.was : was };
@@ -117,13 +160,16 @@
   }
   function snap(exists, data) { return { exists: exists, data: function () { return data; }, metadata: { fromCache: false } }; }
 
+  /* 榜上怎么分新旧：印记那一格能放两个字，新版在印记后面加一个字母，a = 还没打赢过，b = 赢过进阶 0 …… l = 赢过进阶 10。
+     没有字母的是旧版写的（旧网页只看第一个字，也不受影响）。这样不用改数据库。 */
+  var MARK = 'abcdefghijkl';
   function boardRow(uid, d) {
     d = d || {};
     var dd = d.daily && /^\d{8}$/.test(String(d.daily.day)) ? d.daily : null;
     return {
       user_id: uid,
       name: String(d.name == null ? '' : d.name).slice(0, 24),
-      sigil: String(d.sigil == null ? '影' : d.sigil).slice(0, 2),
+      sigil: String(d.sigil || '影').slice(0, 1) + MARK.charAt(int(d.asc == null ? -1 : d.asc, -1, 10) + 1), /* 印记后面跟一个记号，见 MARK */
       best: int(d.best, 0, 99999), best_floor: int(d.bestFloor, 0, 99), best_won: !!d.bestWon,
       wins: int(d.wins, 0, 1e6), runs: int(d.runs, 0, 1e6),
       daily_day: dd ? String(dd.day) : null,
@@ -131,8 +177,9 @@
     };
   }
   function boardDoc(r) {
+    var s = String(r.sigil || ''), k = s.length === 2 ? MARK.indexOf(s.charAt(1)) : -1;
     return { id: r.user_id, data: function () {
-      return { name: r.name, sigil: r.sigil, best: r.best, bestFloor: r.best_floor, bestWon: r.best_won ? 1 : 0, wins: r.wins, runs: r.runs,
+      return { name: r.name, sigil: s.charAt(0), was: k < 0, asc: k < 0 ? null : k - 1, best: r.best, bestFloor: r.best_floor, bestWon: r.best_won ? 1 : 0, wins: r.wins, runs: r.runs,
         daily: r.daily_day ? { day: r.daily_day, score: r.daily_score, floor: r.daily_floor, won: r.daily_won ? 1 : 0 } : null };
     } };
   }
@@ -146,7 +193,7 @@
         return {
           get: function () {
             return Promise.resolve().then(function () { own(uid); return saveRow(uid); }).then(function (row) {
-              if (what === 'profile') { var has = !!(row && row.profile && Object.keys(row.profile).length); return snap(has, has ? row.profile : undefined); }
+              if (what === 'profile') { var has = !!(row && row.profile && Object.keys(row.profile).length); return snap(has, has ? upgrade(row.profile) : undefined); }
               var hasRun = !!(row && typeof row.run === 'string');
               return snap(hasRun, hasRun ? { json: row.run, at: Number(row.run_at) || 0 } : undefined);
             });
@@ -176,10 +223,11 @@
         get: function () {
           if (name !== 'board') return Promise.reject(new Error('unknown collection: ' + name));
           var half = Math.max(1, Math.floor(n / 2));
-          /* 总榜前一半名额 + 今天的每日一折前一半名额，合起来去重 */
+          /* 总榜前一半名额 + 今天的每日一战前一半名额 + 旧版榜上那几位（只要艺名和印记），合起来去重 */
           return Promise.all([
             sb.from('cm_board').select('*').gt('best', 0).order('best', { ascending: false }).limit(half).then(must),
             sb.from('cm_board').select('*').eq('daily_day', today()).order('daily_score', { ascending: false }).limit(half).then(must),
+            BB.oldBoard && BB.oldBoard.length ? sb.from('cm_board').select('*').in('user_id', BB.oldBoard.map(function (r) { return r[0]; })).then(must) : [],
           ]).then(function (rs) {
             var seen = {}, docs = [];
             rs.forEach(function (list) { (list || []).forEach(function (r) { if (!seen[r.user_id]) { seen[r.user_id] = 1; docs.push(boardDoc(r)); } }); });
@@ -238,7 +286,7 @@
   var user = { id: function () { return Promise.resolve(uidNow()); }, can: function () { return Promise.resolve(!!uidNow()); } };
 
   BB.cloud = {
-    kind: 'bb', landed: landed, merge: merge, mark: mark,
+    kind: 'bb', landed: landed, merge: merge, mark: mark, upgrade: upgrade, elder: elder, tactics: tactics, size: size,
     onProfile: null, onRun: null, /* net-bb.js 接 */
     row: function () { return rowNow; }, hold: hold,
     mine: function () { foreign = false; }, /* 玩家定了：用这台的，下一笔照写 */

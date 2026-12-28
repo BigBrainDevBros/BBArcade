@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>长明</title>
+<meta name="claude:search" content="《长明》：一个水墨国风的爬塔卡牌游戏，直接在网页里玩。玩家扮演一只挣断了杆的皮影偶，沿着手卷地图从后台一路打到灯芯，一局五折，每折一个头目。牌组固定 30 张，围绕牵丝、灼、连打、格挡、牌库几种打法来攒；通关后解锁进阶一到十。带每日一战、英雄榜和联机对台戏，是一款 Roguelike 牌组构筑（deck-builder）游戏。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="../icon/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="长明">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;900&display=swap">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="combat.css">
+<link rel="stylesheet" href="gate.css">
+<link rel="stylesheet" href="saves.css">
+<link rel="stylesheet" href="race.css">
+<link rel="stylesheet" href="daily.css">
+<link rel="stylesheet" href="tactics.css">
+</head>
+<body>
+<div class="app" id="app">
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <div class="dark" aria-hidden="true"></div>
+  <main id="view"></main>
+  <div id="overlays"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="tip" role="tooltip" hidden></div>
+</div>
+<noscript><p style="color:#efe4cb;padding:2em">这出戏要开着 JavaScript 才能演。</p></noscript>
+<script src="data.js"></script>
+<script src="stages.js"></script>
+<script src="engine.js"></script>
+<script src="../bb/vendor/supabase.js"></script>
+<script src="../bb/bb-config.js"></script>
+<script src="../bb/bb-auth.js"></script>
+<script src="old-board.js"></script>
+<script src="cloud-bb.js"></script>
+<script src="net.js"></script>
+<script src="net-bb.js"></script>
+<script src="saves.js"></script>
+<script src="race.js"></script>
+<script src="race-bb.js"></script>
+<script src="daily.js"></script>
+<script src="tactics.js"></script>
+<script src="sound.js"></script>
+<script src="assets.js"></script>
+<script src="audio.js"></script>
+<script src="kit.js"></script>
+<script src="screens.js"></script>
+<script src="hall.js"></script>
+<script src="account-ui.js"></script>
+<script src="gate.js"></script>
+<script src="combat.js"></script>
+<script src="saves-ui.js"></script>
+<script src="race-ui.js"></script>
+<script src="tactics-ui.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
