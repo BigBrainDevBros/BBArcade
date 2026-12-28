@@ -1,7 +1,8 @@
 /* BBArcade Local Developer Runtime SDK (Internal QA, Diagnostics & 500x Gameplay Testing).
  * - Zero Supabase / cloud authentication required.
- * - Strictly in-memory for the current page session ONLY (refresh/reopen revokes access).
- * - No access key is stored in the repository or production frontend.
+ * - Desktop: strictly in-memory for the current page session (refresh revokes access).
+ * - Mobile / iPhone: persists authorized hash match & settings in localStorage (manual Revoke clears it).
+ * - Raw access key is never stored, logged, or shipped.
  * - Controls and Auto Mode buttons remain hidden until developer access is active.
  */
 (function () {
@@ -9,9 +10,24 @@
 
   var MAX_DIAG = 100;
   var MAX_AUDIT = 100;
+  var MOBILE_KEY = 'bb_dev_mobile_v1';
   var GAMES = ['zhapiville', 'bladeshadow', 'faceoff', 'changming'];
 
-  // Strictly in-memory state: cleared automatically on refresh or page close.
+  function isMobileDevice() {
+    try {
+      if (typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '')) return true;
+      if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) return true;
+    } catch (e) { /* non-browser test env */ }
+    return false;
+  }
+
+  function getStorage() {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+    } catch (e) { /* storage unavailable */ }
+    return null;
+  }
+
   var state = {
     checked: true,
     authorized: false,
@@ -66,7 +82,6 @@
     if (auditLog.length > MAX_AUDIT) auditLog = auditLog.slice(-MAX_AUDIT);
   }
 
-  // Capture unhandled errors into in-memory diagnostic ring buffer
   try {
     window.addEventListener('error', function (ev) {
       recordDiag(location.pathname || 'window', 'error', ev.message || 'Script error', {
@@ -82,7 +97,6 @@
     });
   } catch (e) { /* non-browser test env */ }
 
-  // Pure-JS SHA-256 fallback (for plain HTTP LAN testing where crypto.subtle is unavailable)
   function sha256Fallback(ascii) {
     function rightRotate(v, amt) { return (v >>> amt) | (v << (32 - amt)); }
     var maxWord = Math.pow(2, 32), i, j, result = '';
@@ -152,6 +166,60 @@
     return /^[0-9a-f]{64}$/.test(h) ? h : '';
   }
 
+  function saveMobileState() {
+    if (!isMobileDevice() || !state.authorized) return;
+    var ls = getStorage(), hash = getConfiguredHash();
+    if (!ls || !hash) return;
+    try {
+      ls.setItem(MOBILE_KEY, JSON.stringify({
+        hash: hash,
+        auto_mode_enabled: state.auto_mode_enabled,
+        auto_games: Object.assign({}, state.auto_games),
+        speed_multiplier: state.speed_multiplier,
+        ts: Date.now()
+      }));
+    } catch (e) { /* ignore storage errors */ }
+  }
+
+  function clearMobileState() {
+    var ls = getStorage();
+    if (!ls) return;
+    try { ls.removeItem(MOBILE_KEY); } catch (e) { /* ignore */ }
+  }
+
+  function restoreMobileState() {
+    if (!isMobileDevice()) return;
+    var ls = getStorage(), expected = getConfiguredHash();
+    if (!ls || !expected) return;
+    try {
+      var raw = ls.getItem(MOBILE_KEY);
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved.hash !== 'string' || !constTimeEq(saved.hash.toLowerCase(), expected)) {
+        clearMobileState();
+        return;
+      }
+      state.authorized = true;
+      state.role = 'local-owner';
+      state.enabled = true;
+      state.auto_mode_enabled = saved.auto_mode_enabled !== false;
+      if (saved.auto_games && typeof saved.auto_games === 'object') {
+        state.auto_games = {
+          zhapiville: saved.auto_games.zhapiville !== false,
+          bladeshadow: saved.auto_games.bladeshadow !== false,
+          faceoff: saved.auto_games.faceoff !== false,
+          changming: saved.auto_games.changming !== false
+        };
+      }
+      var mult = parseInt(saved.speed_multiplier, 10);
+      state.speed_multiplier = isFinite(mult) ? Math.max(1, Math.min(500, mult)) : 1;
+      state.sandbox_isolated = true;
+      state.updated_at = new Date().toISOString();
+    } catch (e) {
+      clearMobileState();
+    }
+  }
+
   function getState() {
     return {
       checked: true,
@@ -166,6 +234,7 @@
       reach_multiplier: reachMultiplier(),
       move_multiplier: moveMultiplier(),
       sandbox_isolated: true,
+      persistent_mobile: isMobileDevice(),
       has_key_configured: !!getConfiguredHash(),
       updated_at: state.updated_at
     };
@@ -189,8 +258,9 @@
     state.auto_mode_enabled = true;
     state.sandbox_isolated = true;
     state.updated_at = new Date().toISOString();
-    logEvent('verify_key', 'session', { mode: 'local_memory_only' });
-    recordDiag('bb-dev', 'info', 'Developer session activated (current page session only)', null);
+    saveMobileState();
+    logEvent('verify_key', 'session', { mode: isMobileDevice() ? 'mobile_persistent' : 'desktop_memory_only' });
+    recordDiag('bb-dev', 'info', 'Developer session activated', null);
     emit();
     return getState();
   }
@@ -202,6 +272,7 @@
     state.speed_multiplier = 1;
     state.updated_at = new Date().toISOString();
     autoActive = {};
+    clearMobileState();
     emit();
     return getState();
   }
@@ -274,6 +345,7 @@
     }
     state.sandbox_isolated = true;
     state.updated_at = new Date().toISOString();
+    saveMobileState();
     logEvent('update_settings', 'session', {
       auto_mode_enabled: state.auto_mode_enabled,
       auto_games: state.auto_games,
@@ -309,25 +381,23 @@
     var s = document.createElement('style');
     s.id = 'bb-dev-auto-style';
     s.textContent = [
-      '.bb-dev-auto-btn{',
-      'position:fixed;right:calc(12px + env(safe-area-inset-right,0px));',
-      'bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9990;',
+      '.bb-dev-auto-wrap{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9990;display:inline-flex;align-items:center;gap:6px;}',
+      '.bb-dev-auto-wrap[hidden]{display:none;}',
+      '.bb-dev-auto-btn,.bb-dev-mini-btn{',
       'display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;',
       'padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);',
-      'background:rgba(18,22,28,.86);color:#e6edf3;font:600 12px/1 system-ui,-apple-system,sans-serif;',
+      'background:rgba(18,22,28,.88);color:#e6edf3;font:600 12px/1 system-ui,-apple-system,sans-serif;',
       'letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;',
-      'box-shadow:0 4px 14px rgba(0,0,0,.35);}',
-      '.bb-dev-auto-btn[hidden]{display:none;}',
+      '-webkit-user-select:none;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.35);}',
+      '.bb-dev-mini-btn{padding:0 11px;font-weight:700;letter-spacing:.06em;color:#ffd27d;border-color:rgba(245,180,65,.45);}',
       '.bb-dev-auto-btn .bb-dev-dot{width:7px;height:7px;border-radius:50%;background:#6e7681;flex:none;}',
       '.bb-dev-auto-btn.on{border-color:rgba(245,180,65,.75);color:#ffd27d;background:rgba(36,28,14,.92);}',
       '.bb-dev-auto-btn.on .bb-dev-dot{background:#f5b441;}',
-      '.bb-dev-auto-btn[data-pos="top-left"]{top:calc(58px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));right:auto;bottom:auto;}',
-      '.bb-dev-auto-btn[data-pos="bottom-left"]{left:calc(12px + env(safe-area-inset-left,0px));right:auto;}',
-      '.bb-dev-gate{position:fixed;inset:0;z-index:9998;background:rgba(8,10,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;}',
+      '.bb-dev-gate{position:fixed;inset:0;z-index:9998;background:rgba(8,10,14,.74);display:flex;align-items:center;justify-content:center;padding:16px;}',
       '.bb-dev-gate-card{width:min(360px,100%);background:#12161c;color:#e6edf3;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px;font:13px/1.4 system-ui,-apple-system,sans-serif;}',
-      '.bb-dev-gate-card input{width:100%;box-sizing:border-box;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0d1117;color:#e6edf3;margin:10px 0;}',
+      '.bb-dev-gate-card input{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0d1117;color:#e6edf3;margin:10px 0;font-size:16px;}',
       '.bb-dev-gate-row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}',
-      '.bb-dev-gate-btn{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e6edf3;font:600 12px system-ui,-apple-system,sans-serif;cursor:pointer;}',
+      '.bb-dev-gate-btn{min-height:42px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e6edf3;font:600 13px system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;}',
       '.bb-dev-gate-btn.pri{border-color:rgba(245,180,65,.7);background:rgba(245,180,65,.18);color:#ffd27d;}'
     ].join('');
     document.head.appendChild(s);
@@ -351,8 +421,11 @@
     var card = document.createElement('div');
     card.className = 'bb-dev-gate-card';
     if (!isAuthorized()) {
-      card.innerHTML = '<strong>Local Developer Access</strong>'
-        + '<div style="font-size:11px;color:#8b949e;margin-top:4px;">Current page session only. Refresh revokes access.</div>'
+      var note = isMobileDevice()
+        ? 'Persists on this mobile device until you tap Revoke.'
+        : 'Current page session only. Refresh revokes access.';
+      card.innerHTML = '<strong>Developer Access</strong>'
+        + '<div style="font-size:11px;color:#8b949e;margin-top:4px;">' + note + '</div>'
         + '<input type="password" autocomplete="off" placeholder="Developer access key">'
         + '<div class="bb-dev-gate-msg" style="font-size:12px;color:#8b949e;min-height:16px;margin-bottom:8px;"></div>'
         + '<div class="bb-dev-gate-row">'
@@ -371,7 +444,7 @@
         } else {
           msg.style.color = '#ff7b72';
           msg.textContent = r && r.error === 'local_dev_config_missing'
-            ? 'Local dev key is not configured for this build.'
+            ? 'Developer key is not configured for this build.'
             : 'Invalid developer key.';
         }
       };
@@ -409,19 +482,34 @@
     if (typeof document === 'undefined' || !opts || !opts.game) return { destroy: function () {} };
     injectAutoButtonStyle();
     var game = opts.game;
+    var existing = document.querySelector('.bb-dev-auto-wrap[data-game="' + game + '"]');
+    if (existing) existing.parentNode.removeChild(existing);
+
+    var wrap = document.createElement('div');
+    wrap.className = 'bb-dev-auto-wrap';
+    wrap.dataset.game = game;
+    wrap.hidden = true;
+
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'bb-dev-auto-btn';
-    btn.dataset.game = game;
-    if (opts.position) btn.dataset.pos = opts.position;
     btn.setAttribute('aria-pressed', 'false');
-    btn.hidden = true;
     btn.innerHTML = '<span class="bb-dev-dot" aria-hidden="true"></span><span class="bb-dev-lbl"></span>';
     var lbl = btn.querySelector('.bb-dev-lbl');
 
+    var mini = document.createElement('button');
+    mini.type = 'button';
+    mini.className = 'bb-dev-mini-btn';
+    mini.textContent = 'DEV';
+    mini.setAttribute('aria-label', 'Developer Controls');
+    mini.addEventListener('click', function (ev) { ev.stopPropagation(); openUnlock(); });
+
+    wrap.appendChild(btn);
+    wrap.appendChild(mini);
+
     function sync() {
       var allowed = isAutoEnabled(game);
-      btn.hidden = !allowed;
+      wrap.hidden = !allowed;
       var active = allowed && isAutoActive(game);
       btn.classList.toggle('on', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
@@ -441,7 +529,7 @@
     });
 
     function mount() {
-      if (!btn.parentNode && document.body) document.body.appendChild(btn);
+      if (!wrap.parentNode && document.body) document.body.appendChild(wrap);
       sync();
     }
     if (document.body) mount();
@@ -450,11 +538,12 @@
     listeners.push(sync);
     return {
       el: btn,
+      wrap: wrap,
       sync: sync,
       destroy: function () {
         var idx = listeners.indexOf(sync);
         if (idx >= 0) listeners.splice(idx, 1);
-        if (btn.parentNode) btn.parentNode.removeChild(btn);
+        if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
       }
     };
   }
@@ -467,7 +556,6 @@
     };
   }
 
-  // Discreet unlock triggers: Ctrl/Cmd+Shift+D, 5 rapid top-left taps, or ?dev=1 / #dev
   try {
     window.addEventListener('keydown', function (ev) {
       if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && String(ev.key).toLowerCase() === 'd') {
@@ -488,6 +576,8 @@
       setTimeout(openUnlock, 150);
     }
   } catch (e) { /* non-browser test env */ }
+
+  restoreMobileState();
 
   window.BB = window.BB || {};
   window.BB.dev = {
@@ -519,4 +609,8 @@
     mountAutoButton: mountAutoButton,
     onChange: onChange
   };
+
+  try {
+    window.dispatchEvent(new CustomEvent('bb:dev-ready'));
+  } catch (e) { /* ignore */ }
 })();

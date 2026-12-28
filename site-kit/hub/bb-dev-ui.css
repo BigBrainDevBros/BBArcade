@@ -185,3 +185,6 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.bb-dev-badge, .bb-dev-close, .bb-dev-tab, .bb-dev-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+@media (pointer: coarse) { .bb-dev-input, .bb-dev-select { font-size: 16px; } }

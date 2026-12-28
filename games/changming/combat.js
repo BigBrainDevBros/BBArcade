@@ -302,6 +302,8 @@
     target(b) { if (!c || G.busy || sel == null) return; const k = c.hand.find(x => x.uid === sel), e = foeOf(+b.dataset.uid); if (!k || !e || e.dead || !C[k.id].t) return; if (!c.canPlay(k, e)) return toast('现在不能对它用'); doPlay(k, e); },
     endturn: endTurn, pile(b) { if (!c) return; if (b.dataset.p === 'draw') showPile(); else UI.showCards('焚去的牌', c.exh); },
   });
+  UI.devPlay = (k, target) => doPlay(k, target);
+  UI.devEndTurn = () => endTurn();
   /* 打仗时点空白处、按键 */
   UI.bindCombat = app => {
     UI.onBlank = ev => { if (!c) return; if (!G.touch && ev.target.closest('#hand')) { const h = $('#hand .card.hov'); if (h) return clickCard(+h.dataset.uid); } if (sel != null) desel(); };
