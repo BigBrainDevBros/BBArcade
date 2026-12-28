@@ -172,6 +172,7 @@
   }
   function push() {
     if (busy) return busy;
+    if (root.BB && root.BB.dev && typeof root.BB.dev.isSandbox === 'function' && root.BB.dev.isSandbox()) return Promise.resolve(false);
     if (!CZ.dirty || !CZ.uid || !A || A.status !== 'in' || CZ.state === 'taken' || CZ.state === 'closed' || CZ.state === 'idle' || CZ.state === 'loading') return Promise.resolve(false);
     var mySeq = seq, stamp = Math.max(Date.now(), CZ.base + 1), save = snapshot();
     if (JSON.stringify(save).length > MAX_BYTES) { set('offline', '存档太大了'); return Promise.resolve(false); }

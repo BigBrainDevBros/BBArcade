@@ -49,8 +49,7 @@
         (naming ? '<form id="bb-rename" novalidate>' + field('bb-new', '新的用户名', 'text', 'username', '最多 24 个字') +
           '<p class="bb-err" id="bb-err" role="alert" hidden></p><button type="submit" class="btn go small">改好了</button></form>' +
           '<p class="bb-hint">以后用新名字登录，密码和存档都不变</p>' : '') +
-        '<div class="bb-two">' + '<button type="button" class="btn quiet small" data-bb="merge">' + COINS + '合并账号</button><button type="button" class="btn quiet small" data-bb="out">退出</button></div>' +
-        '<button type="button" class="btn quiet small" data-bb="dev" style="width:100%;margin-top:8px">Developer Portal</button>';
+        '<div class="bb-two">' + '<button type="button" class="btn quiet small" data-bb="merge">' + COINS + '合并账号</button><button type="button" class="btn quiet small" data-bb="out">退出</button></div>';
       return;
     }
     if (s === 'wait') { panel.innerHTML = '<p class="bb-hint" style="margin-top:0">正在确认登录状态…</p>'; return; }
@@ -149,7 +148,6 @@
     else if (act === 'mundo') wait(b, A.mergeBack(M.back.id, true), function (r) { M.step = 'done'; M.undone = true; M.mine = r.mine; M.theirs = r.theirs; M.gone = r.name; paintPanel(false); panel.querySelector('[data-bb="mend"]').focus(); });
     else if (act === 'mend') { M = null; paintPanel(false); }
     else if (act === 'out') { busy = true; b.disabled = true; A.signOut().then(function () { busy = false; setOpen(false); btn.focus(); }); }
-    else if (act === 'dev') { setOpen(false); if (window.BB && window.BB.devUI) window.BB.devUI.open(); }
   });
   panel.addEventListener('submit', function (e) {
     e.preventDefault(); if (busy) return;

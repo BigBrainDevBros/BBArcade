@@ -154,10 +154,10 @@
 
   function renderAutoTab(body) {
     var s = dev().getState();
-    var msg = el('div', { class: 'bb-dev-msg', text: 'Changes are enforced server-side. Sandbox isolation stays active while Auto Mode or XP acceleration is enabled.' });
+    var msg = el('div', { class: 'bb-dev-msg', text: 'Local session only. Refreshing the page revokes access and resets speed to 1x. Sandbox isolation is always active.' });
     var games = Object.assign({}, s.auto_games);
     var master = s.auto_mode_enabled;
-    var mult = s.xp_multiplier || 1;
+    var mult = s.speed_multiplier || 1;
 
     var masterBtn = el('button', {
       type: 'button',
@@ -180,13 +180,12 @@
 
     async function save() {
       msg.className = 'bb-dev-msg';
-      msg.textContent = 'Saving...';
+      msg.textContent = 'Applying...';
       try {
         await dev().updateSettings({
           auto_mode_enabled: master,
           auto_games: games,
-          xp_multiplier: Math.max(1, Math.min(500, parseInt(multInput.value, 10) || 1)),
-          sandbox_isolated: true
+          speed_multiplier: Math.max(1, Math.min(500, parseInt(multInput.value, 10) || 1))
         });
         render();
       } catch (e) {
@@ -382,7 +381,10 @@
           el('h2', { text: 'Developer Portal' }),
           el('div', { class: 'bb-dev-sub', text: s.authorized ? ('Role: ' + s.role + ' · Internal QA & Diagnostics') : 'Internal BigBrainDevBros Tooling' })
         ]),
-        el('button', { type: 'button', class: 'bb-dev-close', 'aria-label': 'Close', text: '×', onClick: close })
+        el('div', { style: 'display:flex;gap:6px;align-items:center;' }, [
+          s.authorized ? el('button', { type: 'button', class: 'bb-dev-btn', text: 'Revoke', onClick: function () { dev().revoke(); close(); } }) : null,
+          el('button', { type: 'button', class: 'bb-dev-close', 'aria-label': 'Close', text: '×', onClick: close })
+        ])
       ])
     ]);
 

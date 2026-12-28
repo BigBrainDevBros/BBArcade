@@ -8,6 +8,8 @@ import { inSeason, headStart } from './village.js';
 import { next } from './rng.js';
 import { deny, needCell, give, take, count, addXp, addXpDaily, xpDayMut, stat, has, masters, craftStars, hasGear, perkSum, bumpContest } from './core.js';
 
+const devSpeed = () => (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.speedMultiplier === 'function' ? globalThis.BB.dev.speedMultiplier() : 1);
+
 /** 把作物的生长推到 now 时会是多少毫秒（不改东西） */
 export function grownAt(cell, now) {
   const c = cell.crop;
@@ -15,7 +17,7 @@ export function grownAt(cell, now) {
   const at = c.at || 0;
   if (now > at) {
     const wetEnd = Math.min(now, Math.max(at, cell.wetUntil || 0));
-    g += (wetEnd - at) + (now - wetEnd) * WATER.dryRate;
+    g += ((wetEnd - at) + (now - wetEnd) * WATER.dryRate) * devSpeed();
   }
   return g;
 }
@@ -23,9 +25,10 @@ export function grownAt(cell, now) {
 /** 还要多久熟：先用掉剩下的湿时间，再按干的速度算 */
 function msLeftOf(cell, now, need) {
   if (need <= 0) return 0;
+  const spd = devSpeed();
   const wet = Math.max(0, (cell.wetUntil || 0) - now);
-  if (need <= wet) return Math.ceil(need);
-  return Math.ceil(wet + (need - wet) / WATER.dryRate);
+  if (need <= wet) return Math.ceil(need / spd);
+  return Math.ceil((wet + (need - wet) / WATER.dryRate) / spd);
 }
 
 function settle(cell, now) {

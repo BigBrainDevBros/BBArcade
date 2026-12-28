@@ -1,41 +1,34 @@
-/* BBArcade Developer Runtime SDK (Internal QA, Diagnostics & Auto Mode).
- * Authorization is ALWAYS enforced server-side via Supabase SECURITY DEFINER RPCs.
- * No access key is ever stored in frontend code, localStorage, or public logs.
+/* BBArcade Local Developer Runtime SDK (Internal QA, Diagnostics & 500x Gameplay Testing).
+ * - Zero Supabase / cloud authentication required.
+ * - Strictly in-memory for the current page session ONLY (refresh/reopen revokes access).
+ * - No access key is stored in the repository or production frontend.
+ * - Controls and Auto Mode buttons remain hidden until developer access is active.
  */
 (function () {
   'use strict';
 
-  var DIAG_KEY = 'bb_dev_diag_v1';
-  var ACTIVE_KEY = 'bb_dev_auto_active_v1';
   var MAX_DIAG = 100;
+  var MAX_AUDIT = 100;
   var GAMES = ['zhapiville', 'bladeshadow', 'faceoff', 'changming'];
 
+  // Strictly in-memory state: cleared automatically on refresh or page close.
   var state = {
-    checked: false,
+    checked: true,
     authorized: false,
     role: null,
     enabled: false,
-    auto_mode_enabled: false,
-    auto_games: { zhapiville: false, bladeshadow: false, faceoff: false, changming: false },
-    xp_multiplier: 1,
+    auto_mode_enabled: true,
+    auto_games: { zhapiville: true, bladeshadow: true, faceoff: true, changming: true },
+    speed_multiplier: 1,
     sandbox_isolated: true,
-    has_key_configured: false,
     updated_at: null
   };
 
   var autoActive = {};
-  try {
-    var savedActive = sessionStorage.getItem(ACTIVE_KEY);
-    if (savedActive) autoActive = JSON.parse(savedActive) || {};
-  } catch (e) { /* ignore storage errors */ }
-
   var diagLog = [];
-  try {
-    var savedDiag = sessionStorage.getItem(DIAG_KEY);
-    if (savedDiag) diagLog = JSON.parse(savedDiag) || [];
-  } catch (e) { /* ignore storage errors */ }
-
+  var auditLog = [];
   var listeners = [];
+  var gateEl = null;
 
   function emit() {
     var snap = getState();
@@ -47,13 +40,6 @@
     } catch (e) { /* ignore */ }
   }
 
-  function saveDiag() {
-    try {
-      if (diagLog.length > MAX_DIAG) diagLog = diagLog.slice(-MAX_DIAG);
-      sessionStorage.setItem(DIAG_KEY, JSON.stringify(diagLog));
-    } catch (e) { /* ignore storage errors */ }
-  }
-
   function recordDiag(source, level, message, data) {
     var entry = {
       t: new Date().toISOString(),
@@ -63,11 +49,24 @@
       data: data == null ? null : data
     };
     diagLog.push(entry);
-    saveDiag();
+    if (diagLog.length > MAX_DIAG) diagLog = diagLog.slice(-MAX_DIAG);
     return entry;
   }
 
-  // Capture unhandled runtime errors & rejections into diagnostic ring buffer
+  function logEvent(action, game, detail) {
+    if (!isAuthorized()) return;
+    auditLog.push({
+      id: auditLog.length + 1,
+      actor_name: 'local-dev',
+      action: String(action || 'event').slice(0, 64),
+      game: String(game || 'hub').slice(0, 32),
+      detail: detail || {},
+      created_at: new Date().toISOString()
+    });
+    if (auditLog.length > MAX_AUDIT) auditLog = auditLog.slice(-MAX_AUDIT);
+  }
+
+  // Capture unhandled errors into in-memory diagnostic ring buffer
   try {
     window.addEventListener('error', function (ev) {
       recordDiag(location.pathname || 'window', 'error', ev.message || 'Script error', {
@@ -83,100 +82,128 @@
     });
   } catch (e) { /* non-browser test env */ }
 
-  function getClient() {
-    var bb = window.BB;
-    if (bb && bb.auth && bb.auth.client) {
-      try { return typeof bb.auth.client === 'function' ? bb.auth.client() : bb.auth.client; } catch (e) { return null; }
+  // Pure-JS SHA-256 fallback (for plain HTTP LAN testing where crypto.subtle is unavailable)
+  function sha256Fallback(ascii) {
+    function rightRotate(v, amt) { return (v >>> amt) | (v << (32 - amt)); }
+    var maxWord = Math.pow(2, 32), i, j, result = '';
+    var words = [], asciiBitLength = ascii.length * 8;
+    var hash = [], k = [], primeCounter = 0, isComposite = {};
+    for (var candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+      }
     }
-    return null;
+    ascii += '\x80';
+    while ((ascii.length % 64) - 56) ascii += '\x00';
+    for (i = 0; i < ascii.length; i++) {
+      j = ascii.charCodeAt(i);
+      words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength;
+    for (j = 0; j < words.length;) {
+      var w = words.slice(j, j += 16), oldHash = hash.slice(0);
+      for (i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2];
+        var a = hash[0], e = hash[4];
+        var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ (~e & hash[6])) + k[i]
+          + (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+        var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j + 1; j--) {
+        var b = (hash[i] >> (j * 8)) & 255;
+        result += (b < 16 ? '0' : '') + b.toString(16);
+      }
+    }
+    return result;
   }
 
-  function applyServerState(data) {
-    if (!data || typeof data !== 'object') {
-      state.checked = true;
-      state.authorized = false;
-      emit();
-      return getState();
+  async function sha256Hex(text) {
+    var s = String(text || '');
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+      var bytes = new Uint8Array(buf), hex = '';
+      for (var i = 0; i < bytes.length; i++) hex += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+      return hex;
     }
-    state.checked = true;
-    state.authorized = !!data.authorized;
-    state.role = data.authorized ? (data.role || 'developer') : null;
-    state.enabled = !!(data.authorized && data.enabled !== false);
-    state.auto_mode_enabled = !!(data.authorized && data.auto_mode_enabled);
-    var g = data.auto_games || {};
-    state.auto_games = {
-      zhapiville: !!g.zhapiville,
-      bladeshadow: !!g.bladeshadow,
-      faceoff: !!g.faceoff,
-      changming: !!g.changming
-    };
-    var mult = parseInt(data.xp_multiplier, 10);
-    state.xp_multiplier = isFinite(mult) ? Math.max(1, Math.min(500, mult)) : 1;
-    state.sandbox_isolated = data.authorized ? (data.sandbox_isolated !== false) : true;
-    if (typeof data.has_key_configured === 'boolean') {
-      state.has_key_configured = data.has_key_configured;
-    }
-    state.updated_at = data.updated_at || null;
-    if (!state.authorized) {
-      autoActive = {};
-      try { sessionStorage.removeItem(ACTIVE_KEY); } catch (e) { /* ignore */ }
-    }
-    emit();
-    return getState();
+    return sha256Fallback(unescape(encodeURIComponent(s)));
+  }
+
+  function constTimeEq(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  function getConfiguredHash() {
+    var h = (typeof window !== 'undefined' ? window.__BB_DEV_KEY_HASH__ : '') || '';
+    h = String(h).trim().toLowerCase();
+    return /^[0-9a-f]{64}$/.test(h) ? h : '';
   }
 
   function getState() {
     return {
-      checked: state.checked,
+      checked: true,
       authorized: state.authorized,
       role: state.role,
       enabled: state.enabled,
       auto_mode_enabled: state.auto_mode_enabled,
       auto_games: Object.assign({}, state.auto_games),
-      xp_multiplier: state.xp_multiplier,
-      sandbox_isolated: state.sandbox_isolated,
-      has_key_configured: state.has_key_configured,
+      speed_multiplier: state.speed_multiplier,
+      xp_multiplier: state.speed_multiplier,
+      bag_multiplier: bagMultiplier(),
+      reach_multiplier: reachMultiplier(),
+      move_multiplier: moveMultiplier(),
+      sandbox_isolated: true,
+      has_key_configured: !!getConfiguredHash(),
       updated_at: state.updated_at
     };
-  }
-
-  async function refresh() {
-    var sb = getClient();
-    if (!sb) {
-      state.checked = true;
-      state.authorized = false;
-      emit();
-      return getState();
-    }
-    try {
-      var res = await sb.rpc('bb_dev_status');
-      if (res && res.error) {
-        recordDiag('bb-dev', 'warn', 'bb_dev_status: ' + (res.error.message || 'error'), null);
-        return applyServerState({ authorized: false });
-      }
-      return applyServerState(res && res.data);
-    } catch (e) {
-      recordDiag('bb-dev', 'warn', 'bb_dev_status failed: ' + (e && e.message), null);
-      return applyServerState({ authorized: false });
-    }
   }
 
   async function verifyKey(rawKey) {
     var key = String(rawKey || '').trim();
     if (!key) return { authorized: false, error: 'key_required' };
-    var sb = getClient();
-    if (!sb) return { authorized: false, error: 'auth_unavailable' };
-    try {
-      var res = await sb.rpc('bb_dev_verify_key', { p_key: key });
-      if (res && res.error) {
-        return { authorized: false, error: res.error.message || 'verify_failed' };
-      }
-      var data = (res && res.data) || { authorized: false };
-      applyServerState(data);
-      return data;
-    } catch (e) {
-      return { authorized: false, error: (e && e.message) || 'verify_failed' };
+    var expected = getConfiguredHash();
+    if (!expected) {
+      return { authorized: false, error: 'local_dev_config_missing' };
     }
+    var actual = await sha256Hex(key);
+    if (!constTimeEq(actual, expected)) {
+      recordDiag('bb-dev', 'warn', 'Developer key verification failed', null);
+      return { authorized: false, error: 'invalid_key' };
+    }
+    state.authorized = true;
+    state.role = 'local-owner';
+    state.enabled = true;
+    state.auto_mode_enabled = true;
+    state.sandbox_isolated = true;
+    state.updated_at = new Date().toISOString();
+    logEvent('verify_key', 'session', { mode: 'local_memory_only' });
+    recordDiag('bb-dev', 'info', 'Developer session activated (current page session only)', null);
+    emit();
+    return getState();
+  }
+
+  function revoke() {
+    state.authorized = false;
+    state.role = null;
+    state.enabled = false;
+    state.speed_multiplier = 1;
+    state.updated_at = new Date().toISOString();
+    autoActive = {};
+    emit();
+    return getState();
   }
 
   function isAuthorized() {
@@ -184,7 +211,7 @@
   }
 
   function isSandbox() {
-    return isAuthorized() && (state.sandbox_isolated || state.auto_mode_enabled || state.xp_multiplier > 1);
+    return isAuthorized();
   }
 
   function isAutoEnabled(game) {
@@ -201,92 +228,79 @@
     if (!game || GAMES.indexOf(game) === -1) return false;
     var next = isAutoEnabled(game) ? !!on : false;
     autoActive[game] = next;
-    try { sessionStorage.setItem(ACTIVE_KEY, JSON.stringify(autoActive)); } catch (e) { /* ignore */ }
-    recordDiag(game, 'info', 'Auto Mode ' + (next ? 'enabled' : 'disabled'), null);
-    if (isAuthorized()) logEvent('auto_mode_toggle', game, { active: next });
+    if (isAuthorized()) {
+      recordDiag(game, 'info', 'Auto Mode ' + (next ? 'enabled' : 'disabled'), { speed: state.speed_multiplier });
+      logEvent('auto_mode_toggle', game, { active: next, speed: state.speed_multiplier });
+    }
     emit();
     return next;
   }
 
-  function xpMultiplier() {
-    if (!isAuthorized() || !isAutoActive('zhapiville')) return 1;
-    return Math.max(1, Math.min(500, state.xp_multiplier || 1));
+  function speedMultiplier() {
+    if (!isAuthorized()) return 1;
+    return Math.max(1, Math.min(500, state.speed_multiplier || 1));
+  }
+
+  function bagMultiplier() {
+    return isAuthorized() && state.speed_multiplier > 1 ? 50 : 1;
+  }
+
+  function reachMultiplier() {
+    var m = speedMultiplier();
+    return m > 1 ? Math.min(12, Math.round((1 + Math.sqrt(m - 1) * 0.5) * 100) / 100) : 1;
+  }
+
+  function moveMultiplier() {
+    var m = speedMultiplier();
+    return m > 1 ? Math.min(12, Math.round((1 + Math.sqrt(m - 1) * 0.5) * 100) / 100) : 1;
   }
 
   async function updateSettings(patch) {
-    var sb = getClient();
-    if (!sb) throw new Error('auth_unavailable');
+    if (!isAuthorized()) throw new Error('developer_required');
     var p = patch || {};
-    var res = await sb.rpc('bb_dev_update_settings', {
-      p_auto_mode: typeof p.auto_mode_enabled === 'boolean' ? p.auto_mode_enabled : null,
-      p_auto_games: p.auto_games || null,
-      p_xp_multiplier: typeof p.xp_multiplier === 'number' ? Math.max(1, Math.min(500, Math.round(p.xp_multiplier))) : null,
-      p_sandbox_isolated: typeof p.sandbox_isolated === 'boolean' ? p.sandbox_isolated : null
+    if (typeof p.auto_mode_enabled === 'boolean') state.auto_mode_enabled = p.auto_mode_enabled;
+    if (p.auto_games && typeof p.auto_games === 'object') {
+      state.auto_games = {
+        zhapiville: !!p.auto_games.zhapiville,
+        bladeshadow: !!p.auto_games.bladeshadow,
+        faceoff: !!p.auto_games.faceoff,
+        changming: !!p.auto_games.changming
+      };
+    }
+    var mult = typeof p.speed_multiplier === 'number' ? p.speed_multiplier
+      : (typeof p.xp_multiplier === 'number' ? p.xp_multiplier : null);
+    if (mult !== null && isFinite(mult)) {
+      state.speed_multiplier = Math.max(1, Math.min(500, Math.round(mult)));
+    }
+    state.sandbox_isolated = true;
+    state.updated_at = new Date().toISOString();
+    logEvent('update_settings', 'session', {
+      auto_mode_enabled: state.auto_mode_enabled,
+      auto_games: state.auto_games,
+      speed_multiplier: state.speed_multiplier
     });
-    if (res && res.error) throw new Error(res.error.message || 'update_failed');
-    return applyServerState(res && res.data);
+    emit();
+    return getState();
   }
 
   async function grant(payload) {
-    var sb = getClient();
-    if (!sb) throw new Error('auth_unavailable');
+    if (!isAuthorized()) throw new Error('developer_required');
     var p = payload || {};
-    var res = await sb.rpc('bb_dev_grant', {
-      p_target_username: p.target_username || '',
-      p_game: p.game || 'hub',
-      p_kind: p.kind || 'xp',
-      p_amount: Math.max(1, parseInt(p.amount, 10) || 1),
-      p_item: p.item || null
-    });
-    if (res && res.error) throw new Error(res.error.message || 'grant_failed');
-    var out = res && res.data;
-    if (out && out.ok && out.grant) {
-      recordDiag(out.grant.game, 'info', 'Sandbox grant: ' + out.grant.kind + ' x' + out.grant.amount, out.grant);
-      try {
-        window.dispatchEvent(new CustomEvent('bb:dev-grant', { detail: out.grant }));
-      } catch (e) { /* ignore */ }
-    }
-    return out;
-  }
-
-  async function listDevelopers() {
-    var sb = getClient();
-    if (!sb) return [];
-    var res = await sb.rpc('bb_dev_list_developers');
-    if (res && res.error) throw new Error(res.error.message || 'list_failed');
-    return (res && res.data) || [];
-  }
-
-  async function setDeveloper(username, role, enabled) {
-    var sb = getClient();
-    if (!sb) throw new Error('auth_unavailable');
-    var res = await sb.rpc('bb_dev_set_developer', {
-      p_username: username,
-      p_role: role || 'developer',
-      p_enabled: enabled !== false
-    });
-    if (res && res.error) throw new Error(res.error.message || 'set_dev_failed');
-    return res && res.data;
-  }
-
-  async function logEvent(action, game, detail) {
-    var sb = getClient();
-    if (!sb || !isAuthorized()) return;
+    var g = {
+      target_label: 'local-sandbox',
+      game: String(p.game || 'zhapiville'),
+      kind: String(p.kind || 'xp'),
+      amount: Math.max(1, Math.min(10000000, parseInt(p.amount, 10) || 1)),
+      item: String(p.item || '').trim() || null,
+      sandbox_isolated: true,
+      granted_at: new Date().toISOString()
+    };
+    logEvent('test_grant', g.game, g);
+    recordDiag(g.game, 'info', 'Sandbox grant: ' + g.kind + ' x' + g.amount, g);
     try {
-      await sb.rpc('bb_dev_log_event', {
-        p_action: String(action || 'event'),
-        p_game: String(game || 'hub'),
-        p_detail: detail || {}
-      });
-    } catch (e) { /* non-blocking audit log */ }
-  }
-
-  async function listAuditLogs(limit) {
-    var sb = getClient();
-    if (!sb) return [];
-    var res = await sb.rpc('bb_dev_audit_list', { p_limit: Math.max(1, Math.min(100, limit || 50)) });
-    if (res && res.error) throw new Error(res.error.message || 'audit_failed');
-    return (res && res.data) || [];
+      window.dispatchEvent(new CustomEvent('bb:dev-grant', { detail: g }));
+    } catch (e) { /* ignore */ }
+    return { ok: true, grant: g };
   }
 
   function injectAutoButtonStyle() {
@@ -300,17 +314,95 @@
       'bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9990;',
       'display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;',
       'padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);',
-      'background:rgba(18,22,28,.82);color:#e6edf3;font:600 12px/1 system-ui,-apple-system,sans-serif;',
+      'background:rgba(18,22,28,.86);color:#e6edf3;font:600 12px/1 system-ui,-apple-system,sans-serif;',
       'letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;',
       'box-shadow:0 4px 14px rgba(0,0,0,.35);}',
       '.bb-dev-auto-btn[hidden]{display:none;}',
       '.bb-dev-auto-btn .bb-dev-dot{width:7px;height:7px;border-radius:50%;background:#6e7681;flex:none;}',
-      '.bb-dev-auto-btn.on{border-color:rgba(245,180,65,.75);color:#ffd27d;background:rgba(36,28,14,.9);}',
+      '.bb-dev-auto-btn.on{border-color:rgba(245,180,65,.75);color:#ffd27d;background:rgba(36,28,14,.92);}',
       '.bb-dev-auto-btn.on .bb-dev-dot{background:#f5b441;}',
       '.bb-dev-auto-btn[data-pos="top-left"]{top:calc(58px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));right:auto;bottom:auto;}',
-      '.bb-dev-auto-btn[data-pos="bottom-left"]{left:calc(12px + env(safe-area-inset-left,0px));right:auto;}'
+      '.bb-dev-auto-btn[data-pos="bottom-left"]{left:calc(12px + env(safe-area-inset-left,0px));right:auto;}',
+      '.bb-dev-gate{position:fixed;inset:0;z-index:9998;background:rgba(8,10,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;}',
+      '.bb-dev-gate-card{width:min(360px,100%);background:#12161c;color:#e6edf3;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px;font:13px/1.4 system-ui,-apple-system,sans-serif;}',
+      '.bb-dev-gate-card input{width:100%;box-sizing:border-box;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0d1117;color:#e6edf3;margin:10px 0;}',
+      '.bb-dev-gate-row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}',
+      '.bb-dev-gate-btn{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e6edf3;font:600 12px system-ui,-apple-system,sans-serif;cursor:pointer;}',
+      '.bb-dev-gate-btn.pri{border-color:rgba(245,180,65,.7);background:rgba(245,180,65,.18);color:#ffd27d;}'
     ].join('');
     document.head.appendChild(s);
+  }
+
+  function closeGate() {
+    if (gateEl && gateEl.parentNode) gateEl.parentNode.removeChild(gateEl);
+    gateEl = null;
+  }
+
+  function openUnlock() {
+    if (typeof document === 'undefined') return;
+    if (window.BB && window.BB.devUI && typeof window.BB.devUI.open === 'function' && isAuthorized()) {
+      window.BB.devUI.open();
+      return;
+    }
+    injectAutoButtonStyle();
+    closeGate();
+    gateEl = document.createElement('div');
+    gateEl.className = 'bb-dev-gate';
+    var card = document.createElement('div');
+    card.className = 'bb-dev-gate-card';
+    if (!isAuthorized()) {
+      card.innerHTML = '<strong>Local Developer Access</strong>'
+        + '<div style="font-size:11px;color:#8b949e;margin-top:4px;">Current page session only. Refresh revokes access.</div>'
+        + '<input type="password" autocomplete="off" placeholder="Developer access key">'
+        + '<div class="bb-dev-gate-msg" style="font-size:12px;color:#8b949e;min-height:16px;margin-bottom:8px;"></div>'
+        + '<div class="bb-dev-gate-row">'
+        + '<button type="button" class="bb-dev-gate-btn" data-act="cancel">Cancel</button>'
+        + '<button type="button" class="bb-dev-gate-btn pri" data-act="ok">Unlock</button>'
+        + '</div>';
+      var inp = card.querySelector('input');
+      var msg = card.querySelector('.bb-dev-gate-msg');
+      var submit = async function () {
+        var r = await verifyKey(inp.value);
+        inp.value = '';
+        if (r && r.authorized) {
+          closeGate();
+          if (window.BB && window.BB.devUI && typeof window.BB.devUI.open === 'function') window.BB.devUI.open();
+          else openUnlock();
+        } else {
+          msg.style.color = '#ff7b72';
+          msg.textContent = r && r.error === 'local_dev_config_missing'
+            ? 'Local dev key is not configured for this build.'
+            : 'Invalid developer key.';
+        }
+      };
+      card.querySelector('[data-act="cancel"]').addEventListener('click', closeGate);
+      card.querySelector('[data-act="ok"]').addEventListener('click', submit);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); if (e.key === 'Escape') closeGate(); });
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 20);
+    } else {
+      card.innerHTML = '<strong>Session Speed & Auto Mode</strong>'
+        + '<div style="font-size:11px;color:#8b949e;margin:4px 0 10px;">Active speed: ' + speedMultiplier() + 'x · Bag: ' + bagMultiplier() + 'x · Sandbox isolated</div>'
+        + '<div class="bb-dev-gate-row" style="justify-content:flex-start;margin-bottom:10px;">'
+        + [1, 10, 50, 100, 500].map(function (v) {
+          return '<button type="button" class="bb-dev-gate-btn' + (speedMultiplier() === v ? ' pri' : '') + '" data-spd="' + v + '">' + v + 'x</button>';
+        }).join('')
+        + '</div>'
+        + '<div class="bb-dev-gate-row">'
+        + '<button type="button" class="bb-dev-gate-btn" data-act="revoke">Revoke</button>'
+        + '<button type="button" class="bb-dev-gate-btn pri" data-act="cancel">Done</button>'
+        + '</div>';
+      card.querySelectorAll('[data-spd]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          updateSettings({ speed_multiplier: parseInt(b.getAttribute('data-spd'), 10) || 1 });
+          openUnlock();
+        });
+      });
+      card.querySelector('[data-act="revoke"]').addEventListener('click', function () { revoke(); closeGate(); });
+      card.querySelector('[data-act="cancel"]').addEventListener('click', closeGate);
+    }
+    gateEl.appendChild(card);
+    gateEl.addEventListener('click', function (ev) { if (ev.target === gateEl) closeGate(); });
+    document.body.appendChild(gateEl);
   }
 
   function mountAutoButton(opts) {
@@ -323,6 +415,7 @@
     btn.dataset.game = game;
     if (opts.position) btn.dataset.pos = opts.position;
     btn.setAttribute('aria-pressed', 'false');
+    btn.hidden = true;
     btn.innerHTML = '<span class="bb-dev-dot" aria-hidden="true"></span><span class="bb-dev-lbl"></span>';
     var lbl = btn.querySelector('.bb-dev-lbl');
 
@@ -333,7 +426,8 @@
       btn.classList.toggle('on', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       var base = opts.label || 'Auto';
-      var extra = active && game === 'zhapiville' && xpMultiplier() > 1 ? ' ' + xpMultiplier() + 'x' : '';
+      var spd = speedMultiplier();
+      var extra = active && spd > 1 ? ' ' + spd + 'x' : '';
       lbl.textContent = base + (active ? ' ON' + extra : '');
     }
 
@@ -373,38 +467,56 @@
     };
   }
 
+  // Discreet unlock triggers: Ctrl/Cmd+Shift+D, 5 rapid top-left taps, or ?dev=1 / #dev
+  try {
+    window.addEventListener('keydown', function (ev) {
+      if ((ev.ctrlKey || ev.metaKey) && ev.shiftKey && String(ev.key).toLowerCase() === 'd') {
+        ev.preventDefault();
+        openUnlock();
+      }
+    });
+    var taps = [];
+    window.addEventListener('pointerdown', function (ev) {
+      if (ev.clientX <= 80 && ev.clientY <= 80) {
+        var now = Date.now();
+        taps = taps.filter(function (t) { return now - t < 2000; });
+        taps.push(now);
+        if (taps.length >= 5) { taps = []; openUnlock(); }
+      }
+    });
+    if (typeof location !== 'undefined' && (/(?:^|[?&])dev=1(?:&|$)/.test(location.search || '') || location.hash === '#dev')) {
+      setTimeout(openUnlock, 150);
+    }
+  } catch (e) { /* non-browser test env */ }
+
   window.BB = window.BB || {};
   window.BB.dev = {
     GAMES: GAMES,
     getState: getState,
-    refresh: refresh,
+    refresh: function () { return Promise.resolve(getState()); },
     verifyKey: verifyKey,
+    revoke: revoke,
+    openUnlock: openUnlock,
     isAuthorized: isAuthorized,
     isSandbox: isSandbox,
     isAutoEnabled: isAutoEnabled,
     isAutoActive: isAutoActive,
     setAutoActive: setAutoActive,
-    xpMultiplier: xpMultiplier,
+    speedMultiplier: speedMultiplier,
+    xpMultiplier: speedMultiplier,
+    bagMultiplier: bagMultiplier,
+    reachMultiplier: reachMultiplier,
+    moveMultiplier: moveMultiplier,
     updateSettings: updateSettings,
     grant: grant,
-    listDevelopers: listDevelopers,
-    setDeveloper: setDeveloper,
+    listDevelopers: function () { return Promise.resolve(isAuthorized() ? [{ username: 'local-dev', role: 'local-owner', enabled: true, auto_mode_enabled: state.auto_mode_enabled, speed_multiplier: state.speed_multiplier, sandbox_isolated: true }] : []); },
+    setDeveloper: function () { return Promise.reject(new Error('local_single_key_mode')); },
     logEvent: logEvent,
-    listAuditLogs: listAuditLogs,
+    listAuditLogs: function (limit) { return Promise.resolve(isAuthorized() ? auditLog.slice(-(limit || 50)).reverse() : []); },
     recordDiag: recordDiag,
     getDiagLogs: function () { return diagLog.slice(); },
-    clearDiagLogs: function () { diagLog = []; saveDiag(); },
+    clearDiagLogs: function () { diagLog = []; },
     mountAutoButton: mountAutoButton,
     onChange: onChange
   };
-
-  // Auto-refresh when auth initializes or changes
-  if (window.BB && window.BB.auth) {
-    if (typeof window.BB.auth.on === 'function') window.BB.auth.on(function () { refresh(); });
-    else if (typeof window.BB.auth.onChange === 'function') window.BB.auth.onChange(function () { refresh(); });
-    if (window.BB.auth.ready && typeof window.BB.auth.ready.then === 'function') {
-      window.BB.auth.ready.then(function () { refresh(); });
-    }
-  }
-  setTimeout(refresh, 0);
 })();
