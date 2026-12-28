@@ -116,4 +116,20 @@ check('BBArcade includes lightweight PWA Service Worker and BB.eco toast helpers
   assert.ok(build.includes("done: 'serviceWorker'"));
 });
 
+check('iOS Safari crash-prevention guards are present across hub and all games', () => {
+  const build = read(path.join(ROOT, 'tools/build.mjs'));
+  assert.ok(build.includes('bb-ios-safe-defs'));
+  assert.ok(build.includes('bb-ios-safe-tex'));
+  assert.ok(read(path.join(ROOT, 'site-kit/hub/bb-account.css')).includes('-webkit-touch-callout: none'));
+  const zvGfx = read(path.join(ROOT, 'games/zhapiville/src/engine/gfx.js'));
+  assert.ok(zvGfx.includes('Math.min(2, window.devicePixelRatio'));
+  assert.ok(zvGfx.includes('webglcontextlost'));
+  assert.ok(read(path.join(ROOT, 'games/zhapiville/src/ui/map.js')).includes('Math.min(2, window.devicePixelRatio'));
+  assert.ok(!read(path.join(ROOT, 'games/changming/assets.js')).includes('got[u] = im'));
+  const foRen = read(path.join(REPOS, 'FaceOff/next/src/render/renderer.js'));
+  assert.ok(foRen.includes('antialias: !mobile'));
+  assert.ok(read(path.join(REPOS, 'FaceOff/next/src/viewmodel/icons.js')).includes('setTimeout(releaseIconRenderer'));
+  assert.ok(read(path.join(REPOS, 'BladeShadow/src/style.css')).includes('-webkit-touch-callout: none'));
+});
+
 console.log(`mobile-compat: ${passed}/${passed} passed`);

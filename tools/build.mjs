@@ -92,6 +92,10 @@ const PATCHES = {
     { name: '加载账号按钮', done: 'bb/bb-account.js', find: '<script src="hub.js"></script>\n', to: '<script src="hub.js"></script>\n<script src="bb/vendor/supabase.js"></script>\n<script src="bb/bb-config.js"></script>\n<script src="bb/bb-auth.js"></script>\n<script src="bb/bb-account.js"></script>\n<script src="bb/bb-eco.js"></script>\n<script src="bb/bb-eco-ui.js"></script>\n' },
     { name: '注册离线缓存 Service Worker', done: 'serviceWorker', find: '</body>', to: '<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("./sw.js").catch(function(){});</script>\n</body>' },
   ],
+  'art.js': [
+    { name: 'iPhone 与触屏跳过高耗能 SVG 滤镜', done: 'bb-ios-safe-defs', find: '  const _defs0 = A.defs;\n  A.defs = () => _defs0() + `', to: "  const _bbTouch = () => typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));\n  const _defs0 = A.defs;\n  A.defs = () => _bbTouch() ? '<!-- bb-ios-safe-defs --><filter id=\"pp-ink\"></filter><filter id=\"pp-rough\"></filter><filter id=\"ink-bleed\"></filter>' : _defs0() + `" },
+    { name: 'iPhone 与触屏跳过幕布 SVG 噪点贴图', done: 'bb-ios-safe-tex', find: '  A.screenTexture = () => {\n', to: "  A.screenTexture = () => { /* bb-ios-safe-tex */ if (_bbTouch()) return 'none';\n" },
+  ],
 };
 
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) { console.error('输出文件夹不是空的：' + OUT + '。换一个新的文件夹。'); process.exit(2); }

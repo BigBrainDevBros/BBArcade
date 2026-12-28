@@ -17,7 +17,7 @@
     relic: (id, cls) => `<i class="rl${cls ? ' ' + cls : ''}" style="background-position:${RA[id] || '0% 0%'}" aria-hidden="true"></i>`,
     /* 先把马上要用的图取来，换场时不闪白 */
     preload(urls) { if (typeof root.Image !== 'function') return Promise.resolve();
-      return Promise.all(urls.filter(u => !got[u]).map(u => new Promise(res => { const im = new root.Image(); im.onload = im.onerror = () => res(); im.src = u; got[u] = im; }))); },
+      return Promise.all(urls.filter(u => !got[u]).map(u => new Promise(res => { got[u] = true; const im = new root.Image(); im.onload = im.onerror = () => { im.onload = im.onerror = null; res(); }; im.src = u; }))); },
   });
   const got = {};
   A.frame = (type, rar) => A.ui(type === 'cur' || type === 'sta' ? 'cf_cur_s' : `cf_${type}_${rar === 'r' ? 'r' : rar === 'u' ? 'u' : 's'}`);
