@@ -67,6 +67,7 @@
       var q = {
         select: function () { return q; },
         eq: function (c, v) { f.push(function (r) { return r[c] === v; }); return q; },
+        in: function (c, vs) { f.push(function (r) { return vs.indexOf(r[c]) >= 0; }); return q; },
         gt: function (c, v) { f.push(function (r) { return r[c] > v; }); return q; },
         order: function (c, o) { ord = [c, o && o.ascending === false ? -1 : 1]; return q; },
         limit: function (n) { lim = n; return q; },

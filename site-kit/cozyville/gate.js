@@ -1,4 +1,4 @@
-/* 《扎啤小镇》（Zhapiville，原名《小城》Cozyville）在 bbarcade 上的进城口。文件、样式和表名里的 cozyville / cz 是旧名，不改，玩家看不到。
+/* 《扎啤小镇》（ZhapiVille，原名《小城》Cozyville）在 bbarcade 上的进城口。文件、样式和表名里的 cozyville / cz 是旧名，不改，玩家看不到。
    要先加载 ../bb/ 的账号文件和 cloud-save.js。
    必须登录才能玩：游戏启动前先等 CZ.gate()，它只在“登录好了，而且这个账号的存档取回来了”之后兑现。
    - 已经登录（在首页或别的游戏里登过）：不出现登录页，直接取存档进城。
@@ -104,6 +104,7 @@
 
   var gate = null, outT = null;
   function mount(card) {
+    root.__czGateShown = true;
     if (outT) { clearTimeout(outT); outT = null; }
     if (!gate) {
       gate = el('div', 'cz-gate');

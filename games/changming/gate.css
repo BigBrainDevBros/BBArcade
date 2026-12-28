@@ -1,0 +1,68 @@
+/* 重做版《长明》进门的那一屏（gate.js）：开场那张灯阁图不动，断掉的那几根红线吊着一张戏帖。
+   只管 .gate 里面的东西，和名帖上多出来的“账号、退出”那一行。 */
+.gate { position: absolute; inset: 0; z-index: 60; color: var(--ink); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.app.gated #view, .app.gated #tip, .app.gated .dark { visibility: hidden; }
+.g-name { position: absolute; left: calc(6.5% + env(safe-area-inset-left, 0px)); top: calc(7% + env(safe-area-inset-top, 0px)); width: min(28%, 57vh); animation: fade .9s; } .g-name img { width: 100%; }
+.g-home { position: absolute; left: calc(1.2em + env(safe-area-inset-left, 0px)); bottom: calc(1em + env(safe-area-inset-bottom, 0px)); } .g-home .ic { background-color: var(--paper); border-radius: 50%; box-shadow: 0 0 0 .12em var(--paper); }
+
+.g-hang { position: absolute; left: 49.5%; top: 0; bottom: 0; width: 23em; margin-left: -11.5em; display: flex; flex-direction: column; align-items: center; padding-bottom: 1.6em; transform-origin: 50% 0; animation: g-swing 2.8s cubic-bezier(.3, .1, .3, 1); }
+.g-cord { width: 86%; flex: 4 1 0; min-height: 1.4em; margin-bottom: -1em; overflow: visible; } .g-cord path { fill: none; stroke: #b0291f; stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 .1em .1em rgba(0,0,0,.5)); }
+.g-hang::after { content: ''; flex: 5 1 0; }
+.g-sheet { position: relative; flex: none; width: 100%; padding: .9em 1em; border: solid transparent; border-width: 1.1em 1.2em; border-image: url(img/ui/panel.webp) 88 fill / 2.9em stretch; filter: drop-shadow(0 .8em 1.4em rgba(0,0,0,.55)); animation: g-drop .7s cubic-bezier(.2,.9,.3,1.06); }
+.g-paper { min-height: 17em; display: flex; flex-direction: column; justify-content: center; text-align: center; } .g-paper > * { animation: fade .35s; }
+
+/* 登录 | 注册 */
+.g-tabs { display: flex; justify-content: center; gap: 1.1em; margin-bottom: .3em; }
+.g-tabs button { position: relative; padding: .05em .3em .3em; font: 400 2.5em/1.2 var(--brush); letter-spacing: .06em; color: var(--ink3); opacity: .75; transition: color .15s, opacity .15s; }
+.g-tabs button:hover { color: var(--ink2); opacity: 1; } .g-tabs button[aria-selected="true"] { color: var(--ink); opacity: 1; }
+.g-stroke { position: absolute; left: -4%; bottom: 0; width: 108%; height: .22em; fill: var(--cin); transform: scaleX(0); transform-origin: 0 50%; } [aria-selected="true"] > .g-stroke { transform: none; animation: g-brush .35s ease-out; }
+
+/* 一行：图标，墨线 */
+.g-field { position: relative; display: flex; align-items: center; gap: .55em; margin-top: .55em; padding: 0 .1em .15em; cursor: text; }
+.g-field::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: .32em; background: var(--ink); opacity: .6; transition: background .15s, opacity .15s; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.4C50 1.6 130 2.4 299 1.4C230 3.4 150 4 90 4.8C50 5.2 20 4.6 1 3.4Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.4C50 1.6 130 2.4 299 1.4C230 3.4 150 4 90 4.8C50 5.2 20 4.6 1 3.4Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.g-field .ic { width: 2.1em; height: 2.1em; opacity: .85; } .g-field:focus-within .ic { opacity: 1; transform: scale(1.1); }
+.g-field:focus-within::after { background: var(--cin); opacity: 1; }
+.g-field input { flex: 1; min-width: 0; height: 2.35em; padding: 0; border: 0; background: none; outline: none; font: 600 1.15em/1 var(--serif); letter-spacing: .04em; caret-color: var(--cin); color-scheme: light; user-select: text; -webkit-user-select: text; }
+.g-field input::placeholder { color: var(--ink3); opacity: 1; font-weight: 400; } .g-field input:-webkit-autofill { -webkit-text-fill-color: var(--ink); transition: background-color 99999s; }
+.g-err { min-height: 1.6em; padding-top: .35em; line-height: 1.3; font-weight: 600; font-size: .95em; color: var(--cin2); }
+
+.gate .g-go { align-self: center; min-width: 10.5em; height: 3.3em; margin: .3em auto 0; } .g-go span { font: 400 1.65em/1 var(--brush); letter-spacing: .22em; text-indent: .22em; }
+.g-go.busy { filter: none !important; animation: g-breathe 1s ease-in-out infinite; }
+.g-alt { align-self: center; margin-top: .7em; padding: .3em .7em; color: var(--ink2); border-bottom: 1px solid rgba(27,22,19,.3); } .g-alt:hover { color: var(--cin2); }
+.g-carry { display: flex; align-items: center; gap: .6em; margin-top: .9em; padding: .45em .8em .45em .5em; text-align: left; line-height: 1.4; background: rgba(168,120,42,.16); border-radius: .4em; }
+.g-carry i { flex: none; width: 3em; } .g-carry img { width: 100%; } .g-carry b { display: block; font-weight: 600; word-break: keep-all; } .g-carry small { font-size: .88em; color: var(--ink2); }
+.g-foot { margin-top: .8em; font-size: .9em; color: var(--ink2); text-wrap: balance; }
+
+.g-h { font-size: 2.4em; } .g-text { margin: .5em 0 1em; line-height: 1.8; color: var(--ink2); text-wrap: balance; }
+.g-flame { width: 7em; margin: 0 auto; } .g-flame img { width: 100%; animation: g-breathe 2.2s ease-in-out infinite; } .g-say { margin-top: .3em; font: 400 1.7em/1.3 var(--brush); }
+
+/* 两局，选一局 */
+.g-slips { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; margin-bottom: .9em; }
+.g-slip { display: flex; flex-direction: column; align-items: center; gap: .15em; padding: .3em .3em .7em; line-height: 1.45; border: 1px solid rgba(27,22,19,.28); border-radius: .4em; background: rgba(255,250,236,.6); transition: transform .15s, box-shadow .15s, background .15s; }
+.g-slip img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .25em; margin-bottom: .3em; filter: saturate(.7) brightness(.9); } .g-slip small { font-size: .84em; color: var(--ink2); white-space: nowrap; } .g-slip b { font: 400 1.6em/1.2 var(--brush); }
+.g-nums { display: inline-flex; align-items: center; gap: .2em; font-size: .95em; } .g-nums .ic { width: 1.4em; height: 1.4em; }
+.g-slip:hover { transform: translateY(-.15em); } .g-slip[aria-checked="true"] { background: #fffaf0; border-color: var(--cin); box-shadow: 0 0 0 .14em var(--cin), 0 .4em .9em rgba(60,20,0,.28); } .g-slip[aria-checked="true"] img { filter: none; }
+
+/* 名帖上的账号 */
+.pf-acct { display: flex; align-items: center; justify-content: center; gap: .4em; margin-bottom: .5em; } .pf-acct b { font-weight: 600; } .pf-out { margin-left: .8em; padding: .1em .5em; color: var(--cin2); border-bottom: 1px solid rgba(140,29,22,.45); }
+
+@keyframes g-drop { from { transform: translateY(-46vh); opacity: 0; } }
+@keyframes g-brush { from { transform: scaleX(0); } }
+@keyframes g-swing { 28% { transform: rotate(.7deg); } 55% { transform: rotate(-.4deg); } 80% { transform: rotate(.15deg); } }
+@keyframes g-breathe { 50% { filter: brightness(.8); } }
+.gate.out { pointer-events: none; opacity: 0; transition: opacity .5s ease .08s; } .gate.out .g-hang { transform: translateY(-104%); animation: none; transition: transform .5s cubic-bezier(.6,0,.9,.5); }
+
+@media (max-aspect-ratio: 1/1) {
+  .gate { overflow-y: auto; background: linear-gradient(rgba(24,12,6,.7), rgba(24,12,6,.25) 45%, rgba(24,12,6,0)); } .app.gated .scene[data-id="title"] { background-position: 73% 50%; }
+  .g-name { left: 0; right: 0; margin: 0 auto; top: 5%; width: 46%; }
+  .g-hang { position: relative; left: auto; margin: 0 auto; width: min(25em, 90vw); min-height: 100%; padding: 0 0 5em; } .g-cord { flex: none; height: calc(5vh + 24vw); } .g-hang::after { flex: 1 1 0; }
+  .g-home { position: fixed; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .gate { overflow-y: auto; } .g-hang { position: relative; min-height: 100%; } .g-name, .g-home { position: fixed; } }
+@media (pointer: coarse) { .g-field input { font-size: max(16px, 1.15em); } }
+
+/* 名帖里改用户名的那一格 */
+.pf-acct .pf-user { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px solid currentColor; padding: .2em 0; }
+
+/* Consistent keyboard focus indicators */
+.gate :where(button, a, input):focus-visible { outline: 2px solid #f2b84a; outline-offset: 2px; }

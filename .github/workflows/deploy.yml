@@ -1,0 +1,89 @@
+name: 上线 bbarcade.fun
+
+# main 上有新提交就自动上线：拼整站 → 跑检查 → 发到 gh-pages → 等 bbarcade.fun 真的换成这一版。
+# 前面任何一步没过，线上不动。怎么看、怎么退回，见 README 的「自动上线」。
+# 不跑数据库脚本，也不需要任何密钥。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 要上线哪个提交（main 上的提交编号）。留空就是最新的；填以前的就是退回那一版
+        type: string
+        default: ''
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: 拼整站、检查、上线
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: write
+    # 一次只上一版，后来的排队，不打断正在上的。同步 FaceOff、刃影另排一队，免得把排着的提交挤掉
+    concurrency:
+      group: ${{ github.event_name == 'schedule' && 'live-faceoff' || 'live' }}
+      cancel-in-progress: false
+    steps:
+      - name: 取仓库
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 准备 Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: 定下要上线的提交
+        id: src
+        env:
+          WANT: ${{ inputs.version }}
+        run: |
+          want="${WANT:-$GITHUB_SHA}"
+          if ! [[ "$want" =~ ^[0-9a-f]{7,40}$ ]]; then echo "::error::提交编号只能是 7 到 40 位的数字和小写字母"; exit 1; fi
+          sha="$(git rev-parse --verify --quiet "$want^{commit}")" || { echo "::error::仓库里没有这个提交"; exit 1; }
+          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::这个提交不在 main 上，不能上线"; exit 1; }
+          git worktree add --quiet --detach "$RUNNER_TEMP/src" "$sha"
+          [ -f "$RUNNER_TEMP/src/tests/ci.mjs" ] || { echo "::error::这个提交比自动上线还早，拼不出整站。要退回那么早，看 README 的「自动上线」"; exit 1; }
+          git worktree add --quiet --detach "$RUNNER_TEMP/pages" origin/gh-pages
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          git log -1 --format='要上线：%h %s' "$sha"
+
+      - name: 取 FaceOff
+        id: fo
+        run: node tools/live.mjs faceoff --pages "$RUNNER_TEMP/pages" --to "$RUNNER_TEMP/faceoff"
+
+      - name: 取刃影
+        id: bs
+        run: node tools/live.mjs bladeshadow --pages "$RUNNER_TEMP/pages" --to "$RUNNER_TEMP/bladeshadow"
+
+      - name: 拼整站
+        run: node "$RUNNER_TEMP/src/tools/build.mjs" --faceoff "$RUNNER_TEMP/faceoff" --bladeshadow "$RUNNER_TEMP/bladeshadow" --out "$RUNNER_TEMP/site"
+
+      - name: 跑检查
+        run: node "$RUNNER_TEMP/src/tests/ci.mjs" "$RUNNER_TEMP/site"
+
+      - name: 发到 gh-pages
+        id: pub
+        env:
+          SOURCE: ${{ steps.src.outputs.sha }}
+          FACEOFF: ${{ steps.fo.outputs.faceoff }}
+          BLADESHADOW: ${{ steps.bs.outputs.bladeshadow }}
+          HOW: ${{ github.event_name == 'workflow_dispatch' && '--by-hand' || github.event_name == 'schedule' && '--once' || '' }}
+        run: node tools/live.mjs publish --site "$RUNNER_TEMP/site" --pages "$RUNNER_TEMP/pages" --source "$SOURCE" --faceoff "$FACEOFF" --bladeshadow "$BLADESHADOW" $HOW
+
+      - name: 等 bbarcade.fun 换成这一版
+        if: steps.pub.outputs.skipped != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/live.mjs check --site "$RUNNER_TEMP/site" --pages "$RUNNER_TEMP/pages"

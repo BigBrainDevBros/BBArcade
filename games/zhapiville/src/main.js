@@ -34,7 +34,7 @@ async function boot() {
 function setupHomeOverlay(game) {
   const overlay = document.getElementById('home-overlay');
   if (!overlay) return;
-  const skip = q.get('autoplay') === '1' || q.get('skiphome') === '1' || document.documentElement.classList.contains('tn-story-on');
+  const skip = q.get('autoplay') === '1' || q.get('skiphome') === '1' || document.documentElement.classList.contains('tn-story-on') || !!window.__czGateShown;
   if (skip) {
     overlay.remove();
     return;
@@ -47,15 +47,23 @@ function setupHomeOverlay(game) {
   const st = game.state || {};
   const townLabel = (game.content && game.content.townName && st.town) ? game.content.townName(st.town) : '扎啤小镇';
   const who = (st.name || '').trim() || '新镇民';
-  const isRemote = !!(game.backend && game.backend.mode === 'remote');
+  const isOnline = !!(game.backend && (game.backend.mode === 'remote' || game.backend.people === 'live')) || !!(typeof window !== 'undefined' && window.CZ);
   if (sub) sub.textContent = townLabel + ' · 欢迎回来，' + who;
-  if (meta) {
-    meta.textContent = '';
-    const left = document.createElement('span');
-    left.textContent = isRemote ? '已连接在线小镇' : '单机试玩模式';
-    const right = document.createElement('span');
-    right.textContent = '按 Enter 进入 · [ / ] 调视野';
-    meta.append(left, right);
+  if (meta) meta.textContent = isOnline ? '在线小镇' : '单机模式';
+  const arcadeLink = document.getElementById('home-arcade');
+  if (arcadeLink) {
+    const onBB = !!(typeof window !== 'undefined' && window.CZ) || /(^|\.)bbarcade\.fun$/i.test(location.hostname || '');
+    if (onBB) {
+      arcadeLink.href = '../';
+      arcadeLink.removeAttribute('target');
+      arcadeLink.removeAttribute('rel');
+      arcadeLink.textContent = '← 返回 Big Brain Arcade';
+    } else {
+      arcadeLink.href = 'https://bbarcade.fun/zhapiville/';
+      arcadeLink.target = '_blank';
+      arcadeLink.rel = 'noopener';
+      arcadeLink.textContent = '在 Big Brain Arcade 登录同步进度 →';
+    }
   }
 
   let closed = false;
@@ -73,6 +81,7 @@ function setupHomeOverlay(game) {
   };
   const onKey = (e) => {
     if (closed) return;
+    if (e.target && e.target.closest && e.target.closest('button, summary, details, a')) return;
     if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') {
       e.preventDefault();
       e.stopPropagation();

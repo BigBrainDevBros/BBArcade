@@ -1,0 +1,55 @@
+/* 「开始」点开的那一屏：几幅挂轴，一幅是一局。前缀 sv- */
+.sheet.sv { display: block; width: 100%; border: 0; padding: 0; background: none; box-shadow: none; overflow: visible; color: var(--ink); animation: none; }
+.sv > .x { display: grid; place-items: center; top: -.6em; right: .4em; background: var(--paper); border-radius: 50%; width: 2.8em; height: 2.8em; opacity: 1; }
+.sv-row { display: grid; grid-template-columns: repeat(3, 19em); justify-content: center; gap: 0 3em; list-style: none; }
+.sv-roll { position: relative; width: 19em; padding-top: 2.7em; transform-origin: 50% 0; animation: sv-hang calc(.55s * var(--spd)) calc(var(--n) * .07s * var(--spd)) cubic-bezier(.2, .9, .3, 1.15) backwards; }
+@keyframes sv-hang { 0% { opacity: 0; transform: translateY(-3em) rotate(calc((var(--n) - 2) * 2.4deg)); } }
+/* 挂绳和天杆、地杆 */
+.sv-cord { position: absolute; top: .35em; left: 50%; width: 9em; height: 2.6em; margin-left: -4.5em; }
+.sv-cord::before, .sv-cord::after { content: ''; position: absolute; top: 1.2em; width: 5em; height: .16em; background: #96301f; }
+.sv-cord::before { left: -.25em; transform: rotate(-28deg); } .sv-cord::after { right: -.25em; transform: rotate(28deg); }
+.sv-nail { position: absolute; top: -.05em; left: 50%; width: .75em; height: .75em; margin-left: -.37em; border-radius: 50%; background: #c79a52; box-shadow: inset -.12em -.12em 0 #7d521c; z-index: 1; }
+.sv-rod { position: relative; z-index: 2; display: block; width: 20.8em; height: 1.05em; margin: 0 -.9em; border: solid #1b1210; border-width: 0 .85em; border-radius: .4em; background: linear-gradient(#80563a, #4d2e18 45%, #2d1b10); box-shadow: 0 .25em .4em rgba(10, 5, 2, .5); }
+.sv-paper { position: relative; display: block; width: 19em; height: 31.6em; padding: .9em; background: url(img/ui/paper.webp) 50% / cover; box-shadow: inset 1.1em 0 1em -1em rgba(70, 42, 18, .6), inset -1.1em 0 1em -1em rgba(70, 42, 18, .6); }
+/* 有戏的那幅 */
+.sv-pic { position: relative; display: block; width: 17.2em; height: 13em; overflow: hidden; background: 50% 60% / cover no-repeat; border-radius: .2em; box-shadow: inset 0 0 0 .1em rgba(27, 22, 19, .55); }
+.sv-pic .sv-hero { position: absolute; left: 4.1em; bottom: -.4em; width: 9em; height: 11.4em; filter: drop-shadow(0 0 .5em rgba(255, 190, 90, .55)); transition: transform .3s; }
+.sv-pic .ascb { position: absolute; left: .4em; top: .3em; width: 2.6em; }
+.sv .sv-del { position: absolute; right: 1.3em; top: 1.3em; width: 2.3em; height: 2.3em; border-radius: 50%; background: rgba(243, 234, 214, .88); transition: transform .15s; } .sv-del .ic { width: 1.6em; height: 1.6em; }
+.sv-t { padding-top: .45em; text-align: center; } .sv-t b { display: block; font: 400 2.3em/1.15 var(--brush); letter-spacing: .08em; } .sv-t small { display: block; color: var(--ink2); white-space: nowrap; }
+.sv-act { display: block; height: 2.2em; margin: .15em 0 .2em; } .sv-act img { display: inline-block; width: 1.8em; height: 2.2em; } .sv-act img.on { filter: drop-shadow(0 0 .35em #ff9d2e); transform: scale(1.2); }
+.sv-hp { display: grid; grid-template-columns: 1.7em 1fr 1.9em; align-items: center; gap: .5em; margin-top: .5em; } .sv-hp .ic, .sv-n .ic { width: 1.6em; height: 1.6em; } .sv-hp > span { display: block; height: .62em; border-radius: .4em; background: rgba(27, 22, 19, .2); overflow: hidden; } .sv-hp > i { height: 1.6em; } .sv-hp span i { display: block; height: 100%; border-radius: .4em; background: linear-gradient(90deg, var(--cin2), #d1452f); } .sv-hp b { text-align: right; font-weight: 900; }
+.sv-n { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: .35em; text-align: center; font-weight: 900; white-space: nowrap; } .sv-n .ic { margin-right: .3em; }
+.sv-when, .sv-ask { position: absolute; left: 0; right: 0; bottom: 4.3em; text-align: center; font-size: .9em; color: var(--ink3); white-space: nowrap; } .sv-ask { color: var(--cin2); font-weight: 600; }
+.sv-b { position: absolute; left: .9em; right: .9em; bottom: .9em; display: grid; grid-template-columns: 1fr; gap: .5em; } .sv-b.two { grid-template-columns: 1fr 1fr; } .sv-b .btn { min-width: 0; width: 100%; padding: 0; white-space: nowrap; }
+/* 要撕：画褪了色，中间裂开一道 */
+.sv-asking .sv-pic { filter: grayscale(.9) brightness(.7); } .sv-asking .sv-del { visibility: hidden; }
+.sv-rip { position: absolute; left: 7.6em; top: .9em; width: 3.8em; height: 13em; z-index: 1; pointer-events: none; }
+/* 空的那幅：灯还没点 */
+.sv-new { position: relative; display: block; width: 17.2em; height: 29.8em; border-radius: .2em; box-shadow: inset 0 0 0 .08em rgba(27, 22, 19, .22); }
+.sv-new b { position: absolute; left: 50%; top: 8.2em; transform: translateX(-50%); white-space: nowrap; font: 400 2.1em/1.2 var(--brush); letter-spacing: .12em; padding: 0 .4em .3em; background: url(img/ui/swash.webp) 50% 100% / 0 .4em no-repeat; transition: background-size .3s; }
+.sv-lamp { position: absolute; left: 3.9em; top: 7.2em; width: 9.4em; height: 9em; } .sv-lamp img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: opacity .3s; } .sv-lamp .lit { opacity: 0; filter: drop-shadow(0 0 1em rgba(255, 160, 50, .8)); }
+.sv-new:focus-visible .lit, .sv-new:active .lit { opacity: 1; } .sv-new:focus-visible b { background-size: 100% .4em; }
+@media (hover: hover) { .sv-new:hover .lit { opacity: 1; } .sv-new:hover b { background-size: 100% .4em; } .sv-pic:hover .sv-hero { transform: scale(1.05); } .sv .sv-del:hover { transform: scale(1.12); } }
+.sv-full { width: max-content; max-width: 100%; margin: 1em auto 0; padding: .35em 1.2em .35em .6em; border-radius: 2em; background: rgba(14, 9, 6, .92); color: var(--cream); } .sv-full .ic { width: 1.8em; height: 1.8em; margin-right: .5em; background-color: var(--paper); border-radius: 50%; }
+/* 开场右上角：旧版那局的下落，说一次 */
+.sv-old { position: absolute; right: 2%; top: 4%; display: flex; align-items: center; gap: .6em; padding: .5em .7em .5em 1em; background: var(--paper); color: var(--ink); border-radius: .4em; } .sv-old .x { width: 2em; height: 2em; }
+/* 两台设备各开了好几局：多出来的往右排，能拖 */
+.many .sv-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 19em; justify-content: start; margin: 0 2em; padding: 0 1em 1em; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: rgba(243, 234, 214, .5) transparent; } .many .sv-roll { scroll-snap-align: center; }
+
+/* 竖屏：挂轴放倒，一条一局 */
+@media (max-aspect-ratio: 3/4) {
+  .sheet.sv { height: 100%; overflow-y: auto; padding: 3.8em 0 1em; }
+  .sv > .x { top: .3em; right: .6em; }
+  .sv-row, .many .sv-row { display: block; margin: 0; padding: 0 1em; overflow: visible; }
+  .sv-roll { width: auto; padding: 0 .9em; margin-bottom: 1.2em; } .sv-cord, .sv-nail { display: none; }
+  .sv-rod { position: absolute; top: -.35em; bottom: -.35em; left: 0; width: .95em; height: auto; margin: 0; border-width: .7em 0; background: linear-gradient(90deg, #80563a, #4d2e18 45%, #2d1b10); } .sv-rod ~ .sv-rod { left: auto; right: 0; }
+  .sv-paper { width: auto; height: 14em; padding: .6em; box-shadow: none; }
+  .sv-pic { position: absolute; left: .6em; top: .6em; width: 9em; height: 12.8em; } .sv-pic .sv-hero { left: .8em; width: 7.4em; height: 9.4em; }
+  .sv-on .sv-paper { padding-left: 10.4em; padding-right: .8em; } .sv .sv-del { right: .6em; top: .6em; }
+  .sv-t { padding: 0; text-align: left; } .sv-t b { font-size: 1.8em; } .sv-act { height: 1.7em; margin: .1em 0; } .sv-act img { width: 1.4em; height: 1.7em; }
+  .sv-hp { margin-top: .15em; } .sv-n { margin-top: .1em; text-align: left; } .sv-when { display: none; } .sv-ask { left: 11.6em; right: auto; bottom: 4em; } .sv-asking .sv-n { visibility: hidden; }
+  .sv-b { left: 10.4em; right: .8em; bottom: .6em; } .sv-b .btn { height: 2.6em; } .sv-rip { left: 3.2em; top: .6em; height: 12.8em; }
+  .sv-none .sv-paper { height: 8em; } .sv-new { width: 100%; height: 6.8em; } .sv-lamp { left: 1.4em; top: .7em; width: 5.6em; height: 5.4em; } .sv-new b { left: 60%; top: 1em; }
+}
+@media (prefers-reduced-motion: reduce) { .sv-roll { animation: none; } }

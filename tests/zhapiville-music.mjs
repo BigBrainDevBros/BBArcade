@@ -41,7 +41,7 @@ const NAMES = new Set(); let empty = 0; for (const place of ['town', 'plaza', 'h
 ok(!empty && NAMES.size === 14, '每个地方每个钟点都有曲子，没有重复，十四首都放得到：' + NAMES.size);
 const files = fs.readdirSync(path.join(GAME, 'assets/music')).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4));
 ok([...NAMES].every((n) => files.includes(n)) && files.length === NAMES.size, '每首都有文件，也没有多余的文件'); ok(files.every((f) => { const s = fs.statSync(path.join(GAME, 'assets/music', f + '.mp3')).size; return s > 5e5 && s < 3e6; }), '每首不到 3 MB');
-ok(fs.existsSync(path.join(GAME, 'assets/music/README.md')), '写了乐器录音从哪来');
+ok(fs.existsSync(path.join(GAME, 'assets/music/readme.md')), '写了乐器录音从哪来');
 
 section('接着放、换着放');
 { const { m, go, loud } = await start(); ok(m.variant === 'town' && loud().join() === 'town', '白天进镇先放主题曲'); await go({}, (LEN - 1) * 1000); ok(!loud().length, '放完一遍就停'); await go({}, 7000); ok(!loud().length, '安静一小会儿'); await go({}, 9000); ok(loud().join() === 'summer', '再放夏天那首：' + loud()); }

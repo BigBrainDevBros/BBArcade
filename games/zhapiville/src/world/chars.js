@@ -24,7 +24,7 @@ export function createCharFactory(atlas, extra = []) {
   const raw = meta && meta.image ? meta.raw || {} : {};
   const own = new Map(extra.filter((a) => a && !a.missing && a.image && Number.isInteger((a.raw || {}).hat)).map((a) => [a.raw.hat, a]));
   const hatOf = (look) => { const h = look && look.hat; return Number.isInteger(h) && h >= 0 && (h < (raw.hats || 0) || own.has(h)) ? h : -1; };
-  function lookKey(look) { look = look || {}; return [look.skin | 0, look.hair | 0, look.hairStyle | 0, look.shirt | 0, look.pants | 0, hatOf(look), look.shoe | 0].join('.'); }
+  function lookKey(look) { look = look || {}; return [look.skin | 0, look.hair | 0, look.hairStyle | 0, look.shirt | 0, look.pants | 0, hatOf(look), look.shoe | 0, look.acc | 0].join('.'); }
 
   /* 这个人的标记色各换成什么（24 位整数 → [r, g, b]）。骑车的那套图也用它（world/bike-art.js） */
   function swapOf(look) {
@@ -37,6 +37,46 @@ export function createCharFactory(atlas, extra = []) {
     const shoe = SHOE_TO[look && look.shoe | 0];
     if (shoe) SHOE_FROM.forEach((c, i) => { const a = hex(c); map.set((a[0] << 16) | (a[1] << 8) | a[2], hex(shoe[i])); });
     return map;
+  }
+
+  function drawAcc(g, f, acc, dir) {
+    const x = f.x, y = f.y, cx = x + Math.round(f.w / 2);
+    const ink = '#2B2228';
+    if (acc === 1) { // 圆框眼镜
+      if (dir === 'up') return;
+      if (dir === 'side') {
+        g.fillStyle = ink; g.fillRect(cx + 1, y + 10, 5, 4);
+        g.fillStyle = '#DDF2FA'; g.fillRect(cx + 2, y + 11, 3, 2);
+        g.fillStyle = ink; g.fillRect(cx - 2, y + 11, 3, 1);
+      } else {
+        g.fillStyle = ink; g.fillRect(cx - 5, y + 10, 4, 4); g.fillRect(cx + 1, y + 10, 4, 4); g.fillRect(cx - 1, y + 11, 2, 1);
+        g.fillStyle = '#DDF2FA'; g.fillRect(cx - 4, y + 11, 2, 2); g.fillRect(cx + 2, y + 11, 2, 2);
+      }
+    } else if (acc === 2) { // 暖红围巾
+      g.fillStyle = ink; g.fillRect(cx - 5, y + 15, 10, 4);
+      g.fillStyle = '#D9534F'; g.fillRect(cx - 4, y + 16, 8, 2);
+      if (dir !== 'up') {
+        g.fillStyle = ink; g.fillRect(cx + 1, y + 18, 4, 5);
+        g.fillStyle = '#B83C38'; g.fillRect(cx + 2, y + 18, 2, 4);
+      }
+    } else if (acc === 3) { // 绿叶领结
+      if (dir === 'up') return;
+      g.fillStyle = ink; g.fillRect(cx - 4, y + 16, 8, 4);
+      g.fillStyle = '#5BA362'; g.fillRect(cx - 3, y + 17, 2, 2); g.fillRect(cx + 1, y + 17, 2, 2);
+      g.fillStyle = '#8CD17D'; g.fillRect(cx - 1, y + 17, 2, 2);
+    } else if (acc === 4) { // 旅行背包
+      if (dir === 'down') return;
+      const bx = dir === 'side' ? cx - 8 : cx - 5;
+      g.fillStyle = ink; g.fillRect(bx, y + 17, dir === 'side' ? 6 : 10, 8);
+      g.fillStyle = '#A67242'; g.fillRect(bx + 1, y + 18, dir === 'side' ? 4 : 8, 6);
+      g.fillStyle = '#F0B24A'; g.fillRect(bx + (dir === 'side' ? 2 : 4), y + 20, 2, 2);
+    } else if (acc === 5) { // 金色星徽
+      if (dir === 'up') return;
+      const sx = dir === 'side' ? cx + 1 : cx + 2;
+      g.fillStyle = ink; g.fillRect(sx, y + 18, 4, 4);
+      g.fillStyle = '#FBD457'; g.fillRect(sx + 1, y + 19, 2, 2);
+      g.fillStyle = '#FFF4C2'; g.fillRect(sx + 1, y + 19, 1, 1);
+    }
   }
 
   function build(look) {
@@ -55,11 +95,19 @@ export function createCharFactory(atlas, extra = []) {
       for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const b = map.get((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); if (b) { d[i] = b[0]; d[i + 1] = b[1]; d[i + 2] = b[2]; } }
       g.putImageData(im, 0, 0);
     }
+    const hk = hatOf(look);
+    const prefix = 'h' + clampIdx(look && look.hairStyle, raw.styles || 1) + 't' + (hk < 0 ? 'n' : hk) + '/';
+    const acc = (look && look.acc | 0) || 0;
+    if (acc > 0) {
+      for (const name in src.frames) {
+        if (!name.startsWith(prefix)) continue;
+        const dir = name.includes('_up_') ? 'up' : name.includes('_side_') ? 'side' : 'down';
+        drawAcc(g, src.frames[name], acc, dir);
+      }
+    }
     const t = new THREE.CanvasTexture(cv);
     t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
     /* 底图里每种发型 × 每顶帽子一整套帧，帧名 h<发型>t<帽子>/<动作>_<方向>_<序号>（帽子 n = 不戴）；这里只留这个人的那一套，去掉前缀 */
-    const hk = hatOf(look);
-    const prefix = 'h' + clampIdx(look && look.hairStyle, raw.styles || 1) + 't' + (hk < 0 ? 'n' : hk) + '/';
     const mine = { name: 'chars#' + key, texture: t, image: cv, frames: {}, anims: meta.anims };
     for (const name in src.frames) if (name.startsWith(prefix)) mine.frames[name.slice(prefix.length)] = Object.assign({}, src.frames[name], { atlas: mine, key: name.slice(prefix.length) });
     cache.set(key, mine);

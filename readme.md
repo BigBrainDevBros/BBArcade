@@ -2,6 +2,22 @@
 
 2026-12-16 做的。BBArcade 的账号、《长明》的云存档、英雄榜和对台戏，后台都在 Supabase 的 **faceoff** 项目里。
 
+## 自动上线
+
+**推到 `main`，就会上线到 bbarcade.fun，所有玩家都会拿到。** 没做完、没点头的东西留在自己的分支上，不要合进 `main`。
+
+- **什么会触发**：`main` 上有新提交（直接推、合并 PR 都算）。FaceOff 和刃影（BladeShadow）的仓库出了新版也会自动带过来：每 10 分钟看一次，等它在自己的网址上线了才拿，GitHub 忙的时候会晚一些。
+- **做什么**：拼整站 → 跑检查 → 发到 `gh-pages` → 等 bbarcade.fun 真的换成这一版，再逐个文件核对。前面哪一步没过，线上都不动。
+- **怎么看过没过**：仓库的 **Actions** 页，「上线 bbarcade.fun」。绿勾就是玩家已经拿到了；红叉点进去，看是哪一步、哪一套检查没过。线上现在是哪一版：`bbarcade.fun/deploy.json`。
+- **怎么退回**：
+  1. 最快：Actions → 「上线 bbarcade.fun」 → Run workflow，填以前那个好的提交编号。这只管到下一次提交为止。
+  2. 彻底：在 `main` 上 `git revert` 坏的那个提交再推，它会照常上线。
+  3. 要回到 2026-12-28 有自动上线以前：`gh-pages` 上每一版都留着，把那一版的文件作为一个新提交推上去。
+- **不管的事**：数据库脚本（`supabase/*.sql`）从来不会自动跑。新页面要用新表的，先跑脚本，再合进 `main`。
+- **不要再手动往 `gh-pages` 推**。真推了，内容又和 `main` 拼出来的不一样，下一次自动上线会停下来提醒，免得把那一版悄悄盖掉；把源码补进 `main` 就好，或者手动跑一次盖过去。
+
+流程在 `.github/workflows/`（`deploy.yml` 上线，`faceoff.yml` 看 FaceOff 和刃影），用到的脚本是 `tools/build.mjs`、`tests/ci.mjs`、`tools/live.mjs`。不需要任何密钥。仓库 60 天没有动静时，GitHub 会停掉定时看新版的那个，在 Actions 里点一下就能再打开。
+
 ## 一句话说明
 
 - **账号**：BBArcade 账号就是 FaceOff 账号，同一个 Supabase 项目、同一套用户名规则。FaceOff 的老玩家用原来的用户名和密码直接登录；在 BBArcade 新注册的号也能登录 FaceOff。
@@ -17,45 +33,47 @@
 | `site-kit/bb-config.js` | 后台地址和公开钥匙（这把钥匙本来就是公开的，权限靠数据库规则管）。 |
 | `site-kit/bb-auth.js` | 账号：登录、注册、退出。首页和每个游戏共用。 |
 | `site-kit/hub/bb-account.js`、`bb-account.css` | 首页右上角的账号按钮（一枚游戏币）和登录面板。 |
+| `hub/` | 首页的源码。 |
+| `games/changming/` | 《长明》的源码（2026-12-27 上线的重做版，多个存档位）。 |
+| `site-kit/root/` | `CNAME`（域名）和 `.nojekyll`，少了网站就打不开。 |
 | `site-kit/changming/cloud-bb.js` | 《长明》的云：存档、榜、对台戏房间，接到 Supabase。 |
 | `site-kit/changming/net-bb.js` | 登录状态变了重新取存档；以前没登录时留下的进度，登录或注册后并进账号（局数、胜场相加，最高分取高的），云端收下了才删；每个账号在这台设备上各收各的，换号不会串；退出时先存再清。 |
 | `site-kit/changming/gate.js`、`gate.css` | 《长明》的登录页，**必须登录才能玩**（2026-12-25 起，没有游客入口）。没登录、账号文件没加载出来、云端存档没取到，游戏都不开始；玩的时候退出登录（在哪一页退都算）会回到这里。 |
 | `site-kit/changming/account-ui.js` | 《长明》戏牌里的账号和退出，用游戏自己的样式。登录和注册在 gate.js。 |
-| `site-kit/faceoff/index.html` | `/faceoff/` 现在的样子：一页转到 FaceOff 现在的地址。 |
+| `site-kit/changming/race-bb.js` | 对台戏走 BBArcade 的通道。 |
+| `site-kit/faceoff/hub-link.js` | `/faceoff/` 比 FaceOff 原样多出来的唯一一个文件：第一次来时把老网址上的进度搬过来，和首页共用一个登录。 |
+| `site-kit/hub/hub-faceoff.js`、`hub-faceoff.css`、`fo/` | 首页上《对枪 FACEOFF》那台机器和它的画。 |
+| `tools/add-faceoff.mjs` | 把 FaceOff 装进拼好的网站，用法见下面「《对枪 FACEOFF》」。 |
 | `site-kit/404.html` | 找不到页面时显示的页。 |
 | `site-kit/icon/` | 网站图标：一根摇杆，球头是一颗粉色的大脑。首页、《长明》、`/faceoff/` 和 404 页共用；《扎啤小镇》用它自己的。 |
-| `tools/build.mjs` | 把两个页面的文件和上面这些拼成整站。 |
+| `tools/build.mjs` | 从这个仓库拼出整站，每一块从哪来写在文件开头。 |
+| `tools/add-changming.mjs` | 把《长明》接上账号和登录页，放进网站。`build.mjs` 会带上它。 |
+| `tools/live.mjs` | 自动上线的后半段：取 FaceOff 和刃影、发到 `gh-pages`、核对线上。 |
+| `tests/ci.mjs` | 上线前要过的全部检查，不用装东西：`node tests/ci.mjs <拼好的文件夹>`。`tests/` 里新加的检查会自动算进来。 |
+| `tests/changming/` | 《长明》的检查：乱打、出牌建议（自动上线会跑），登录页和云存档 `gate.mjs`（要装 happy-dom）。 |
 | `tools/icon.mjs` | 画 `site-kit/icon/` 里的图标：`node tools/icon.mjs <装有 @resvg/resvg-js 的 node_modules>`。最小的 16 像素那张是一格一格点出来的，不是大图缩的。 |
-| `tests/run.mjs`、`tests/fake-supabase.js` | 用假后台把整站跑一遍的检查（80 项）。 |
+| `tests/run.mjs`、`tests/fake-supabase.js` | 用假后台把整站跑一遍的检查（要装 jsdom）。其中《长明》的几项是照旧版写的，重做版上线后还没跟着改。 |
 | `tests/icon.mjs` | 检查每一页写的图标都找得到、大小对得上：`node tests/icon.mjs <拼好的文件夹>`，不用装东西。 |
 
-## 怎么拼网站
+## 怎么在自己电脑上拼网站
 
 ```
-node tools/build.mjs --hub <首页文件夹> --changming <长明文件夹> --out <新的空文件夹>
-node tests/run.mjs <拼好的文件夹> <装有 jsdom 的 node_modules>
+git clone https://github.com/BigBrainDevBros/FaceOff faceoff
+git clone --depth 1 https://github.com/BigBrainDevBros/BladeShadow.git bladeshadow
+node tools/build.mjs --faceoff faceoff --bladeshadow bladeshadow --out <新的空文件夹>
+node tests/ci.mjs <拼好的文件夹>
 ```
 
-拼好的文件夹整个上传到网站托管就行，`index.html` 在最外层。
+和自动上线用的是同一套，拼出来的和线上一样（线上只多一个 `deploy.json`）。
 
-## 对两个页面的改动（都由 build.mjs 在拼好的那一份上做，原页面不动）
-
-改动很小，而且不在 BBArcade 上时不起作用，所以也可以直接并进页面本身：
-
-1. `changming/net.js` 一行：`const cl = root.claude;` → `const cl = (root.BB && root.BB.cloud) || root.claude;`
-2. `changming/ui.js` 五个小口子：`chipHTML`、`accountNote`、`showProfile` 开头各加一行“有 `UI.xxx` 就用它”；开场右下角的 Claude 分享按钮和对台戏大厅里“要登录 Claude”的提示，换成“有 `UI.footExtra` / `UI.raceNote` 就用它”。
-3. `changming/index.html`：多加载 7 个脚本和登录页的 `gate.css`；这几个文件的地址后面带 `?v=内容指纹`，换了新版浏览器不会拿旧的。`changming/main.js`：开锣前先等 `CM.gate()`，登录好、存档取到才往下走。
-4. 两个 `index.html` 各加几行网站图标。清单文件只放首页：放到《长明》里，加到主屏幕后会打开首页。
-5. 首页 `hub.js`、`index.html`：《长明》的入口从 claude.ai 的地址改成 `changming/`，在当前窗口打开；多加载账号按钮的样式和 4 个脚本。
-
-页面以后改了，build.mjs 找不到原文会停下来报是哪一处，不会改错地方。
+对《长明》和《扎啤小镇》页面的改动，都由 `tools/add-changming.mjs`、`tools/add-cozyville.mjs` 在拼好的那一份上做，源码不动；每一处按原文找，找不到就停下来报是哪一处，不会改错地方。
 
 ## 账号规则（和 FaceOff 的 `src/meta/account.js` 一致，测试里逐个对照过）
 
 - 用户名 1 到 24 个字：字母、数字、下划线、汉字，中间可以隔一个空格、点、间隔号或短横；不分大小写。只差这些间隔的名字（Big Brain Bro 和 BigBrainBro）算同一个，后来的人用不了。换成内部地址时，老写法超过 62 个字符的长名字改用指纹（见 `site-kit/bb-auth.js` 的 `local`），FaceOff 两处要一样。
 - 密码至少 6 位。**没有找回密码**（FaceOff 也没有）。
 - 玩家只看得到用户名。用户名在后台换成一个内部地址：`p-` + 小写用户名（其他字符写成 `_` + 4 位编码）+ `@bigbraindevbros.github.io`，这个域名被拒时换 `@users.noreply.github.com`。
-- 登录状态存在浏览器里，键名 `bb.auth`。FaceOff 用的是另一个键（`faceoff.auth.v1`），所以 FaceOff 里要再登录一次，账号是同一个。
+- 登录状态存在浏览器里，键名 `bb.auth`。FaceOff 用的是另一个键（`faceoff.auth.v1`），由 `hub-link.js` 让两边始终是同一个人。
 
 ## 《扎啤小镇》（Zhapiville，/zhapiville/，原名《小城》Cozyville，2026-12-22 改名）
 
@@ -119,10 +137,50 @@ node tests/run.mjs <拼好的文件夹> <装有 jsdom 的 node_modules>
 - 榜上的分数是玩家自己的浏览器报上来的，数据库只挡超范围的值，挡不住改分。要防作弊得把算分搬到服务器上，这次没做。
 - Supabase 是免费版：项目一周没人用会暂停，要手动恢复。
 
-## 以后把 FaceOff 真的搬到 /faceoff/
+## 《对枪 FACEOFF》（/faceoff/）
 
-FaceOff 是纯静态网站，文件可以原样放进来：`node tools/build.mjs … --faceoff <FaceOff 仓库文件夹>`。但搬之前要想清楚：
+游戏的源码在 FaceOff 仓库，这里只放装好的一份，游戏文件一个字不改。老网址 `bigbraindevbros.github.io/FaceOff/` 照常能玩，两边是同一个账号、同一批对手。
 
-- 没登录的玩家，段位、战绩、设置只存在旧地址（`bigbraindevbros.github.io`）的浏览器里，换了地址就看不到了。登录过的玩家，同步到账号里的进度会跟着账号走，设备上的设置不会。
-- 所以更稳的顺序是：先让存档进云端、给老玩家时间登录一次，再搬地址；旧地址留一页提示。
-- 这次没有改 FaceOff 的仓库和线上版本，`/faceoff/` 只是转过去。
+```
+node tools/add-faceoff.mjs --game <FaceOff 仓库文件夹> --site <拼好的网站>
+node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_modules> rules
+node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_modules> play
+```
+
+- FaceOff 发新版后，这里会自动跟上（见「自动上线」）。跟上之前的十几分钟里，两个网址的版本不一样，联机可能对不上。
+- 要先装过《扎啤小镇》（`tools/add-cozyville.mjs`），首页的机器排在它后面。
+- 老玩家的进度：浏览器按网址分开存东西。玩家第一次来时，`hub-link.js` 会带他去老网址的 `carry.html` 走一趟再回来，不到一秒，段位、战绩、僵尸纪录、设置都带过来。老网址那一份不删不改，登录凭证不带。老网址打不开就先正常玩，下次再搬。
+- 所以 FaceOff 仓库根目录的 `carry.html` 不能删，老网址的 GitHub Pages 也不能关。
+- FaceOff 改了存档的键名（`src/meta/account.js`、`cloudsave.js`、`cloudacct.js`），`hub-link.js` 要跟着改，再跑上面两套测试。
+
+## 《刃影 BladeShadow》（/bladeshadow/）
+
+游戏的源码在 BladeShadow 仓库，`build.mjs` 会用 `tools/add-bladeshadow.mjs` 把整个游戏放进 `/bladeshadow/`，自动上线也会跟着它的新版走。只放装好的一份（排除 `cloudflare/`、`renying-offline.html`、`src/`、`models/`、`tools/` 与 `docs/`）。独立站点 `bigbraindevbros.github.io/BladeShadow/` 照常游玩；在平台上打开时自动注入 `BB.auth` 与 `bb-link.js` 账号关联桥。
+
+```
+node tools/add-bladeshadow.mjs --game <BladeShadow 仓库文件夹> --site <拼好的网站>
+node tests/bladeshadow-link.mjs
+```
+
+- `site-kit/bladeshadow/bb-link.js`：在 `BB.auth` 与 `CloudSave` 同时登录时，把 BladeShadow 账号与精简战绩摘要写入 Supabase `public.bs_links` 表（建表脚本：`supabase/bladeshadow-link.sql`，撤销脚本：`supabase/bladeshadow-link-undo.sql`）。
+- `site-kit/hub/hub-bladeshadow.js`、`site-kit/hub/hub-bladeshadow.css`：首页游戏厅的《刃影》机柜与卡片样式。
+- 要先装过《扎啤小镇》（`tools/add-cozyville.mjs`），首页的机器排在它后面；如果只放游戏不改首页，传 `--no-hub`。
+
+## BBArcade 生态层（统一档案、跨游戏等级、挑战与社交）
+
+- `supabase/bb-ecosystem.sql`（撤销脚本：`supabase/bb-ecosystem-undo.sql`）：新增 `bb_profiles`、`bb_daily_xp`、`bb_achievements`、`bb_challenge_progress`、`bb_community_weekly`、`bb_friends`、`bb_activity` 及 RPC `bb_record_activity`、`bb_profile_card`、`bb_leaderboard`。仅奖励平台经验与外观装扮，不打通各游戏内货币。
+- `site-kit/bb-eco.js`：共享 SDK（`window.BB.eco`），离线或 SQL 未执行时自动回退至 `localStorage`（`bb.eco.v1`）。
+- `site-kit/hub/bb-eco-ui.js`、`site-kit/hub/bb-eco-ui.css`：首页紧凑等级栏、单行「继续游玩」条、机柜进度角标及三个按需弹窗（档案与奖励、每周挑战、好友与统一排行）。
+- `tests/bb-ecosystem.mjs`：零依赖单元测试。
+
+## 《长明 ChangMing》（/changming/）
+
+重做版源码已同步到 `games/changming/`，`site-kit/changming/` 保持一致。
+
+```
+node tools/add-changming.mjs --game games/changming --site <拼好的网站>
+node tests/changming-sync.mjs
+```
+
+- 用户名长度统一为 24 个字符（`supabase/schema.sql` `cm_board_name_len`、`hall.js` `#pf-name`、`account-ui.js`、`cloud-bb.js`）。
+- 已接入 `BB.eco`（开场记录 `play`、写榜记录 `run`/`daily`，并在名帖显示只读 `Lv N` 角标），独立打开时自动回退本地模式。

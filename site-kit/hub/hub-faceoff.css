@@ -1,0 +1,46 @@
+/* 首页游戏厅里《对枪》那台机器的样子。图在 bb/fo/ 里。 */
+.th-faceoff .m-title, .warp.w-faceoff .warp-title { font-size: 0; color: transparent; text-shadow: none; }
+.th-faceoff .m-title { width: 100%; height: 100%; margin: 0;
+  background: url(fo/word.svg) 50% 50% / auto 84% no-repeat, linear-gradient(104deg, rgba(47, 224, 207, .95) 0, rgba(47, 224, 207, .95) 13%, #F2EBDC 13.2%, #F2EBDC 14.4%, rgba(11, 18, 32, 0) 14.6%, rgba(11, 18, 32, 0) 85.4%, #F2EBDC 85.6%, #F2EBDC 86.8%, #E8553D 87%), radial-gradient(ellipse 70% 120% at 50% 50%, #2b3b66, #0f1830 75%); }
+.machine.lit.th-faceoff .cab-art { filter: drop-shadow(0 0 2.2rem rgba(47, 224, 207, .2)); }
+.th-faceoff .screen { background-color: #0B1220; }
+
+/* 屏幕：左边青，右边红，中间一道斜线；两个人从两边顶上来，隔几秒对开一枪 */
+.fo-back { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: url(fo/screen.webp) 50% 40% / cover no-repeat; }
+.fo-back::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(104deg, rgba(47, 224, 207, .82) 0, rgba(20, 140, 142, .68) 49.4%, rgba(96, 20, 22, .8) 49.6%, rgba(255, 176, 120, .78) 100%); }
+.fo-cut { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(104deg, rgba(242, 235, 220, 0) 49%, #F2EBDC 49.2%, #F2EBDC 50.6%, rgba(242, 235, 220, 0) 50.8%); }
+.fo-man { position: absolute; bottom: -7%; will-change: transform; }
+.fo-man img { display: block; width: 100%; height: auto; }
+.fo-blue { left: -8%; width: 59%; animation: fo-blue 6s ease-in-out infinite; }
+.fo-red { right: -13%; width: 67%; animation: fo-red 6s ease-in-out infinite; }
+/* 呼吸两下，到 80% 的时候一起开枪，往后一顿 */
+@keyframes fo-blue { 0%, 40%, 76%, 100% { transform: none; } 20%, 60% { transform: translateY(1.2%); } 80% { transform: translate(-4.5%, .6%) rotate(-1.6deg); } 84% { transform: translate(1.5%, 0) rotate(.4deg); } }
+@keyframes fo-red { 0%, 40%, 76%, 100% { transform: none; } 20%, 60% { transform: translateY(1.5%); } 80% { transform: translate(4.5%, .6%) rotate(1.6deg); } 84% { transform: translate(-1.5%, 0) rotate(-.4deg); } }
+.fo-hit { position: absolute; left: 50%; top: 46%; width: 34%; margin: -17% 0 0 -17%; opacity: 0; animation: fo-hit 6s linear infinite; will-change: transform, opacity; }
+.fo-hit svg { display: block; width: 100%; height: auto; }
+@keyframes fo-hit { 0%, 77.4% { opacity: 0; transform: scale(.2) rotate(-20deg); } 78.4% { opacity: 1; transform: scale(1) rotate(0deg); } 80.5% { opacity: 1; transform: scale(1.12) rotate(8deg); } 83.5%, 100% { opacity: 0; transform: scale(1.35) rotate(14deg); } }
+.fo-line { position: absolute; top: 45.4%; height: 1.4%; width: 34%; border-radius: 1cqw; opacity: 0; animation: 6s linear infinite; }
+.fo-l1 { left: 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #d8fffa); animation-name: fo-l1; }
+.fo-l2 { right: 0; background: linear-gradient(270deg, rgba(255, 255, 255, 0), #ffe1d8); animation-name: fo-l2; }
+@keyframes fo-l1 { 0%, 76% { opacity: 0; transform: translateX(-60%); } 76.6% { opacity: 1; } 78.2% { opacity: 1; transform: translateX(47%); } 78.8%, 100% { opacity: 0; transform: translateX(47%); } }
+@keyframes fo-l2 { 0%, 76% { opacity: 0; transform: translateX(60%); } 76.6% { opacity: 1; } 78.2% { opacity: 1; transform: translateX(-47%); } 78.8%, 100% { opacity: 0; transform: translateX(-47%); } }
+.machine.picked.th-faceoff .screen { filter: brightness(1.14) saturate(1.08); }
+
+/* 介绍：深蓝底，左青右红的边，跟游戏里的面板一个调子 */
+.th-faceoff .s-card { color: #F2EBDC; font-family: var(--f-body); background-color: rgba(9, 14, 26, .95); background-image: linear-gradient(90deg, #2FE0CF 0, #2FE0CF 1.4%, rgba(0, 0, 0, 0) 1.4%, rgba(0, 0, 0, 0) 98.6%, #E8553D 98.6%); }
+.th-faceoff .s-sub { font-family: var(--f-body); font-weight: 800; color: #F2EBDC; text-shadow: none; letter-spacing: .1em; font-size: .8rem; font-size: 4.7cqw; }
+.th-faceoff .s-art { border-radius: 0; background: #1b2744; box-shadow: 0 0 0 .5cqw #F2EBDC, 0 .8cqw 0 .5cqw rgba(0, 0, 0, .55); }
+.th-faceoff .s-art::after { box-shadow: none; }
+.th-faceoff .s-art:nth-child(1) { transform: rotate(-3deg) translateY(3%); }
+.th-faceoff .s-art:nth-child(3) { transform: rotate(3deg) translateY(3%); }
+.s-art img[src*="bb/fo/"] { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.th-faceoff .s-modes li { color: #b9c3dc; font-weight: 700; }
+.th-faceoff .s-modes svg { color: #2FE0CF; }
+.th-faceoff .s-modes li:nth-child(2) svg { color: #FFD166; }
+.th-faceoff .s-modes li:nth-child(3) svg { color: #F0684F; }
+
+/* 进游戏：左青右红从屏幕里冲出来，接上游戏自己的载入画面（深蓝底） */
+.warp.w-faceoff { background-color: #0B1220; background-image: radial-gradient(circle at 50% 50%, rgba(11, 18, 32, .96) 0, rgba(11, 18, 32, .8) 34%, rgba(11, 18, 32, 0) 72%), linear-gradient(104deg, #0f6f70 0, #2FE0CF 49.3%, #F2EBDC 49.4%, #F2EBDC 50.6%, #E8553D 50.7%, #7c2014 100%); }
+.warp.w-faceoff .warp-title { width: min(80vw, 640px); aspect-ratio: 300 / 132; background: url(fo/word.svg) 50% 50% / contain no-repeat; }
+.warp.w-faceoff .warp-go { color: #F2EBDC; }
+@media (prefers-reduced-motion: reduce) { .fo-man, .fo-hit, .fo-line { animation: none; } }
