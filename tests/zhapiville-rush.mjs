@@ -1,6 +1,8 @@
-/* 守家门的记账规则：头一夜给木剑、不给钱；太快、跳夜、怪输入都不认。node tests/zhapiville-rush.mjs <games/zhapiville> */
-import path from 'node:path'; import { pathToFileURL } from 'node:url';
-const R = await import(pathToFileURL(path.resolve(process.argv[2], 'src/rules/index.js')).href); let bad = 0;
+/* 守家门的记账规则：头一夜给木剑、不给钱；太快、跳夜、怪输入都不认。node tests/zhapiville-rush.mjs <拼好的网站文件夹，或者 games/zhapiville> */
+import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+// 自动上线只会给网站文件夹，游戏在它下面的 zhapiville/ 里
+const AT = path.resolve(process.argv[2]), GAME = fs.existsSync(path.join(AT, 'src/rules/index.js')) ? AT : path.join(AT, 'zhapiville');
+const R = await import(pathToFileURL(path.join(GAME, 'src/rules/index.js')).href); let bad = 0;
 const now=Date.UTC(2026,11,28,3);
 let s=R.newState({uid:'u',name:'a',town:'T1',slot:1,now});const t=(l,c)=>{if(!c)bad++;console.log(c?'  ✓':'  ✗',l)};
 const go=(st,a,n)=>R.apply(st,a,n); let r=go(s,{type:'rush',night:1},now); t('夜1 ok',r.ok);t('木剑',r.state.inv.sword_wood===1);t('钱不变',r.state.coins===s.coins);t('经验不变',(r.state.xp||0)===(s.xp||0));
