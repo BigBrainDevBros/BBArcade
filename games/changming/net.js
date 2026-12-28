@@ -23,20 +23,19 @@
 
   const SIGILS = ['影', '灯', '丝', '刀', '袖', '锣', '面', '火'];
   N.SIGILS = SIGILS;
-  const defProfile = () => ({ name: '', sigil: '影', runs: 0, wins: 0, best: 0, bestFloor: 0, bestWon: 0, asc: 0, bestAsc: -1, daily: null, tactics: null, at: 0, ed: 5, old: null });
-  const cleanName = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24);
+  const defProfile = () => ({ name: '', sigil: '影', runs: 0, wins: 0, best: 0, bestFloor: 0, bestWon: 0, asc: 0, bestAsc: -1, daily: null, tactics: null, at: 0 });
+  const cleanName = s => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 12);
   const cleanSigil = s => (SIGILS.indexOf(s) >= 0 ? s : '影');
   const num = (x, lo, hi) => { x = Number(x); return Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : lo; };
   const cleanDaily = d => (d && typeof d === 'object' && /^\d{8}$/.test(String(d.day)) ? { day: String(d.day), score: num(d.score, 0, 99999), floor: num(d.floor, 0, 99), won: d.won ? 1 : 0 } : null);
   /* 自己写的战术跟着名帖走：最多 12 套、8 KB；里面写了什么由 tactics.js 自己把关 */
   const cleanTactics = t => { if (!Array.isArray(t)) return null; const a = t.filter(x => x && typeof x === 'object').slice(0, 12); while (a.length && JSON.stringify(a).length > 8192) a.pop(); return a; };
   const cleanProfile = p => {
-    if (root.BB && root.BB.cloud) p = root.BB.cloud.upgrade(p);   // 旧版的戏牌先换成新的
     const o = defProfile(); if (!p || typeof p !== 'object') return o;
     o.name = cleanName(p.name); o.sigil = cleanSigil(p.sigil);
     o.runs = num(p.runs, 0, 1e6); o.wins = num(p.wins, 0, 1e6); o.best = num(p.best, 0, 99999); o.bestFloor = num(p.bestFloor, 0, 99); o.bestWon = p.bestWon ? 1 : 0;
     o.asc = num(p.asc, 0, 10); o.bestAsc = p.bestAsc == null ? -1 : num(p.bestAsc, -1, 10);
-    o.daily = cleanDaily(p.daily); if (root.BB && root.BB.cloud) o.old = root.BB.cloud.elder(p.old, null); o.tactics = cleanTactics(p.tactics); o.at = num(p.at, 0, 9e15);
+    o.daily = cleanDaily(p.daily); o.tactics = cleanTactics(p.tactics); o.at = num(p.at, 0, 9e15);
     return o;
   };
   N.cleanName = cleanName;
@@ -70,7 +69,7 @@
 
   N.init = async () => {
     N.profile = cleanProfile(CM.store.get('profile'));
-    const cl = (root.BB && root.BB.cloud) || root.claude;
+    const cl = root.claude;
     if (!cl || typeof cl.use !== 'function') { N.status = 'local'; emit(); return; }
     let user = null, db = null;
     try { [user, db] = await Promise.all([cl.use('user'), cl.use('db')]); } catch (e) { /* 当作没有 */ }
@@ -90,7 +89,6 @@
         if (c.best > l.best) { m.best = c.best; m.bestFloor = c.bestFloor; m.bestWon = c.bestWon; } else { m.best = l.best; m.bestFloor = l.bestFloor; m.bestWon = l.bestWon; }
         m.daily = [c.daily, l.daily].filter(Boolean).sort((a, b) => (b.day + String(b.score).padStart(6, '0')).localeCompare(a.day + String(a.score).padStart(6, '0')))[0] || null;
         m.tactics = CM.tactics && CM.tactics.join ? CM.tactics.join(c.tactics, l.tactics) : c.tactics || l.tactics;
-        if (root.BB && root.BB.cloud) m.old = root.BB.cloud.elder(c.old, l.old);
         N.profile = m; CM.store.set('profile', m);
       }
       if (rs.exists) { const d = rs.data(); if (d && typeof d.json === 'string' && d.json) { try { N.cloudRun = { run: JSON.parse(d.json), at: num(d.at, 0, 9e15) }; } catch (e) { N.cloudRun = null; } } }

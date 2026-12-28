@@ -165,8 +165,7 @@ begin
       'craftUp', public.bb_tree(public.bb_obj(x -> 'craftUp'), public.bb_obj(y -> 'craftUp'), 'max'),
       'learned', public.bb_union(x -> 'learned', public.bb_union(y -> 'learned', y -> 'crafts')),
       'perks', public.bb_union(x -> 'perks', y -> 'perks'),
-      'wardrobe', jsonb_build_object('shirt', public.bb_union(x #> '{wardrobe,shirt}', y #> '{wardrobe,shirt}'), 'pants', public.bb_union(x #> '{wardrobe,pants}', y #> '{wardrobe,pants}'), 'hat', public.bb_union(x #> '{wardrobe,hat}', y #> '{wardrobe,hat}'))
-        || case when jsonb_array_length(public.bb_union(x #> '{wardrobe,acc}', y #> '{wardrobe,acc}')) > 0 then jsonb_build_object('acc', public.bb_union(x #> '{wardrobe,acc}', y #> '{wardrobe,acc}')) else '{}'::jsonb end,
+      'wardrobe', jsonb_build_object('shirt', public.bb_union(x #> '{wardrobe,shirt}', y #> '{wardrobe,shirt}'), 'pants', public.bb_union(x #> '{wardrobe,pants}', y #> '{wardrobe,pants}'), 'hat', public.bb_union(x #> '{wardrobe,hat}', y #> '{wardrobe,hat}')),
       'story', public.bb_obj(x -> 'story') || jsonb_build_object('read', public.bb_union(x #> '{story,read}', y #> '{story,read}')));
     if jsonb_typeof(y -> 'createdAt') = 'number' then m := m || jsonb_build_object('createdAt', least(coalesce((x ->> 'createdAt')::numeric, 9e15), public.bb_num(y -> 'createdAt'))); end if;
     if x -> 'crafts' is null or jsonb_array_length(public.bb_arr(x -> 'crafts')) = 0 then m := m || jsonb_build_object('crafts', public.bb_arr(y -> 'crafts'), 'learned', public.bb_union(x -> 'learned', y -> 'learned')); end if;

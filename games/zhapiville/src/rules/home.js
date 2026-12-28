@@ -99,7 +99,7 @@ export function stationSell(st, a, now, ev) {
 export function wardrobeOf(st) {
   const w = st && st.wardrobe && typeof st.wardrobe === 'object' ? st.wardrobe : {};
   const out = {};
-  for (const k of ['shirt', 'pants', 'hat', 'acc']) out[k] = [...new Set(WARDROBE_FREE[k].concat(Array.isArray(w[k]) ? w[k].filter(Number.isInteger) : []))].sort((a, b) => a - b);
+  for (const k of ['shirt', 'pants', 'hat']) out[k] = [...new Set(WARDROBE_FREE[k].concat(Array.isArray(w[k]) ? w[k].filter(Number.isInteger) : []))].sort((a, b) => a - b);
   return out;
 }
 
@@ -113,16 +113,11 @@ export function setLook(st, a, now, ev) {
       // 帽子可以不传（老界面），不传就照旧；-1 = 不戴
       if (v === undefined) v = st.look && Number.isInteger(st.look.hat) ? st.look.hat : -1;
       if (!Number.isInteger(v) || v < -1 || v >= LOOK.hat) deny('bad_look');
-    } else if (k === 'acc') {
-      // 配饰可以不传（老界面），不传就照旧；0 = 不戴
-      if (v === undefined) v = st.look && Number.isInteger(st.look.acc) ? st.look.acc : 0;
-      if (!Number.isInteger(v) || v < 0 || v >= LOOK.acc) deny('bad_look');
     } else if (!Number.isInteger(v) || v < 0 || v >= LOOK[k]) deny('bad_look');
     out[k] = v;
   }
   const w = wardrobeOf(st);
-  if (!w.shirt.includes(out.shirt) || !w.pants.includes(out.pants) || (out.hat !== -1 && !w.hat.includes(out.hat)) || (out.acc !== 0 && !w.acc.includes(out.acc))) deny('locked_look', '这件还没解锁，先做出来穿上');
-  if (out.acc === 0) delete out.acc;
+  if (!w.shirt.includes(out.shirt) || !w.pants.includes(out.pants) || (out.hat !== -1 && !w.hat.includes(out.hat))) deny('locked_look', '这件还没解锁，先做出来穿上');
   st.look = out;
   ev.push({ type: 'look' });
 }

@@ -78,7 +78,7 @@
     if (UI.bbProfile) return UI.bbProfile();
     const p = N.profile; let g = p.sigil, name = p.name;
     const st = (i, v, l) => `<div>${ic(i)}<b>${v}</b><span>${l}</span></div>`;
-    const html = () => sheet({ cls: 'mid profile', title: '名帖', x: true, body: `<div class="pf-top">${sigil(g)}<label>艺名<input id="pf-name" maxlength="24" value="${esc(name)}" placeholder="无名氏" autocomplete="off"></label></div>
+    const html = () => sheet({ cls: 'mid profile', title: '名帖', x: true, body: `<div class="pf-top">${sigil(g)}<label>艺名<input id="pf-name" maxlength="12" value="${esc(name)}" placeholder="无名氏" autocomplete="off"></label></div>
       <div class="sigils" role="group" aria-label="印记">${N.SIGILS.map(x => `<button data-act="sig" data-g="${x}" class="${x === g ? 'on' : ''}" aria-pressed="${x === g}">${x}</button>`).join('')}</div>
       <div class="stats">${st('n_you', p.runs, '演过')}${st('n_boss', p.wins, '演到底')}${st('u_rank', p.best, '最高分')}${st('s_everlamp', p.bestAsc > 0 ? p.bestAsc : '无', '赢过的进阶')}</div>${accountNote()}`, foot: `<button class="btn enter" data-act="pf-save">${ic('u_check')}<span>记下</span></button>` });
     const el = openOv(html());
@@ -102,7 +102,7 @@
       const list = N.oldRows(rows); if (!list.length) return '<p class="empty">旧版没有留下成绩</p>';
       return `<table><thead><tr><th>名次</th><th class="l">艺名</th><th>得分</th><th>步数</th><th>演过</th><th>演到底</th></tr></thead><tbody>${list.map((r, i) => `<tr class="${r.id === N.uid ? 'me' : ''}${i < 3 ? ' top3' : ''}"><td class="n">${i + 1}</td><td class="l"><div>${sigil(r.sigil)}${esc(r.name)}</div></td><td class="s">${r.best}</td><td>${r.bestFloor}${r.bestWon ? ic('u_check') : ''}</td><td>${r.runs}</td><td>${r.wins}</td></tr>`).join('')}</tbody></table>`;
     };
-    const body = () => (load ? '<p class="empty">正在翻榜…</p>' : !rows ? `<p class="note warn">现在读不到榜。${N.db ? '可能是网络慢，过一会儿再来看。' : '云端暂时连不上，过一会儿再来看。'}</p>` : table() + (N.canCloud() ? '' : '<p class="note warn">你的成绩现在只存在这台设备上，不会上榜。</p>'));
+    const body = () => (load ? '<p class="empty">正在翻榜…</p>' : !rows ? `<p class="note warn">现在读不到榜。${N.db ? '可能是网络慢，过一会儿再来看。' : '榜存在云端，登录了 Claude 账号、又被请进这一页的人才看得到。'}</p>` : table() + (N.canCloud() ? '' : '<p class="note warn">你的成绩现在只存在这台设备上，不会上榜。</p>'));
     const html = () => sheet({ cls: 'wide board', title: '英雄榜', x: true, head: tabsHTML([['all', '总榜', 'u_rank'], ['day', '今日', 'u_daily']].concat(N.oldRows ? [['old', '旧版', 'u_codex']] : []), tab), body: body() }), el = openOv(html());
     el._acts = { tab(b) { tab = b.dataset.t; el.innerHTML = html(); sfx('click'); } };
     rows = await N.fetchBoard(); load = false; if (el.parentNode) el.innerHTML = html();

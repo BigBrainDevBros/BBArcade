@@ -8,7 +8,6 @@
    - 图集 JSON 运行时 fetch，坐标不抄进代码；图没到 / 缺帧时画带问号的纸色方块，不报错。 */
 
 import { pix } from './pix.js';
-import { hasExtraItemIcon, drawExtraItemIcon } from '../world/home-art.js';
 
 const ASSETS = new URL('../../assets/', import.meta.url);
 const ROOT_ID = 'ui';
@@ -148,11 +147,7 @@ function iconEl(key, frame, scale, extraClass) {
 }
 
 /** 物品图标（16×16 × scale；不传 scale 就跟着 --px）。id 是物品 id（'turnip'、'seed_corn'），'hand' 是空手 */
-export function itemIcon(id, scale) {
-  if (id === 'hand') return iconEl('icons', 'icon_hand', scale, 'tn-item');
-  if (hasExtraItemIcon(id)) return drawExtraItemIcon(id, scale);
-  return iconEl('items', 'item_' + id, scale, 'tn-item');
-}
+export function itemIcon(id, scale) { return id === 'hand' ? iconEl('icons', 'icon_hand', scale, 'tn-item') : iconEl('items', 'item_' + id, scale, 'tn-item'); }
 /** 界面图标：'bag' 'coin' 'close' …（帧名 icon_<名>）；'pix:dice' 这种是 pix.js 里就地画的 */
 export function uiIcon(name, scale) {
   if (typeof name === 'string' && name.startsWith('pix:')) { const p = pix(name.slice(4), 'tn-uiico'); if (scale) p.style.setProperty('--s', scale); return p; }

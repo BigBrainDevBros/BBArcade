@@ -1,4 +1,4 @@
-/* ZhapiVille · Shared Design Tokens & Cohesive Pixel Visual System */
+/* Zhapiville · Shared Design Tokens & Cohesive Pixel Visual System */
 :root {
   --px: 3;
   --u: calc(var(--px) * 1px);

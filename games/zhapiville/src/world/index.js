@@ -40,9 +40,6 @@ import { createBike } from './bike.js';
 import { BIKE } from '../data/bike.js';
 import { homeKey, plotOf, isHomes, sceneOf } from './homekey.js';
 import { applyYard } from './yard.js';
-import { registerExtraArt } from './home-art.js';
-import { themedRoomTexture } from './homeview.js';
-import { createGathering } from './gathering.js';
 import { paceAt, easePace } from './pace.js';
 import { streetOf, streetsFor, capacity, homeLabel, isHome, streetLookOf } from '../data/homes.js';
 import { cleanPlan } from '../data/townplan.js';
@@ -102,8 +99,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
   if (myTown() === 'T1' && Number.isInteger((game.state || {}).slot)) out.layOut({ streets: streetsFor([game.state.slot], atlas.townPlan()) });
   /* 去别的镇的野外要门票：亭子、杆子、在那边采和打算谁的 */
   const toll = createToll({ game, art, near: () => (cur && cur !== house ? out.near() : []), changed: (l) => { for (const r of l) { fill(r); syncNodes(r, true); } } });
-  registerExtraArt(art);
-  looks.on(() => { out.stale = true; for (const r of out.near()) if (r && r.touchProps) r.touchProps(); });
+  looks.on(() => { out.stale = true; });
   let cur = null;                       /* 我站着的地方：外头的一个地方，或者屋里 */
   const at = (kind) => out.load(atlas.keyOf(kind, view.town));
   /* 一样一个地方，按种类拿（拿的是我现在这个镇的）：给测试和老写法用 */
@@ -251,7 +247,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     }
     if (t.type === 'spot') {
       const k = t.spot.kind, home = ours(t), mine = home && t.spot.slot === s.slot, owner = burgOf(t.region).bySlot.get(t.spot.slot);
-      const plain = { station: '收购站', seedshop: '种子铺', market: '交易行', notice: '留言板', tram: '电车站', well: '水井', workbench: '锻造台', loom: '裁缝台', project: '小镇工程', guestbook: '留言本', lux: '无人小店', hall: '镇公所' }[k] || (k === 'pdecor' && gathering ? gathering.label(t.spot) : null);
+      const plain = { station: '收购站', seedshop: '种子铺', market: '交易行', notice: '留言板', tram: '电车站', well: '水井', workbench: '锻造台', loom: '裁缝台', project: '小镇工程', guestbook: '留言本', lux: '无人小店', hall: '镇公所' }[k];
       if (plain) return { text: plain, can: true };
       if (k === 'toll') return toll.hint(t.spot);
       if (k === 'xmas_tree') return { text: xm.hint(), can: true };
@@ -355,7 +351,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       let h;
       if (!mine && gateShut(here().members.find((x) => x.uid === uid)) && !inYard(uid)) { game.ui.toast('他家关着院门，写封信吧', 'info'); return false; }
       if (mine) h = { uid, mine: true, name: s.name, slot: s.slot, items: null };
-      else { const got = await ask(() => B().home.get(uid), null); if (!got) { game.ui.toast('进不去，主人不在', 'info'); return false; } const m = here().members.find((x) => x.uid === uid); h = { uid, mine: false, name: got.name, slot: m ? m.slot : 0, items: got.items || [], plot: got.plot || (m && m.plot) || null }; }
+      else { const got = await ask(() => B().home.get(uid), null); if (!got) { game.ui.toast('进不去，主人不在', 'info'); return false; } const m = here().members.find((x) => x.uid === uid); h = { uid, mine: false, name: got.name, slot: m ? m.slot : 0, items: got.items || [] }; }
       if (mine) { view.town = myTown(); view.visiting = false; }
       view.home = h; game.sfx.play('door');
       return switchScene('home', null, 'up');
@@ -392,7 +388,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
   /* 每家院子：主人挑的栅栏、院门开着还是关着（yard.js）。自己家的听自己的存档，别人家的听名单 */
   function setYards(p) {
     const s = game.state; let ch = false;
-    for (const q of p.region.map.plots) { const me = p.mine && s && s.slot === q.slot, m = p.bySlot.get(q.slot), y = me ? s.plot && s.plot.yard : m && m.plot && m.plot.yard; if (applyYard(p.region, q.slot, y, me, { wantLook: (k) => looks && looks.need && looks.need(k + 1) })) ch = true; }
+    for (const q of p.region.map.plots) { const me = p.mine && s && s.slot === q.slot, m = p.bySlot.get(q.slot), y = me ? s.plot && s.plot.yard : m && m.plot && m.plot.yard; if (applyYard(p.region, q.slot, y, me)) ch = true; }
     if (ch && p.region === cur) unstick();
   }
   /* 我是不是已经在这户的院子里（院门关上之前就进来的，照样能敲门） */
@@ -473,11 +469,6 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
   function furnMeta(id) { const F = game.content.FURNITURE || {}; return F[id] || { w: 1, h: 1 }; }
   function buildFurniture() {
     const home = house; if (!home) return;
-    if (home.setShellTexture && view.home) {
-      const ownerYard = view.home.mine ? (game.state && game.state.plot && game.state.plot.yard) : (view.home.plot && view.home.plot.yard);
-      const y = ownerYard || {};
-      home.setShellTexture(themedRoomTexture(art, y.wall || 'cream', y.floor || 'oak'));
-    }
     const { list, extra } = rooms.build(); furn = list;
     home.setExtra(extra);
     if (cur === home) unstick();
@@ -582,7 +573,6 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     for (const r of around()) {
       const x = wx - r.dx, y = wy - r.dy; if (x < -40 || y < -40 || x > r.pxW + 40 || y > r.pxH + 40) continue;
       for (const list of [r.map.spots, village.spots(r)]) for (const sp of list) { if ((sp.kind === 'nest' || sp.kind === 'bowl') && !petSpot(r, sp)) continue; const d = Math.hypot(sp.x - x, sp.y - y); if (d < sp.r + slack && d < bd) { bd = d; best = mark({ type: 'spot', spot: sp }, r, sp.x, sp.y); } }
-      for (const p of r.map.props) { if (p.kind !== 'pdecor' || p.hidden) continue; const d = Math.hypot(p.x - x, p.y - 4 - y); if (d < 20 + slack && d < bd) { bd = d; best = mark({ type: 'spot', spot: p }, r, p.x, p.y); } }
       for (const n of r.map.nodes) { const d = Math.hypot(n.x - x, n.y - 6 - y); if (d < 13 + slack && d < bd) { bd = d; best = mark({ type: 'node', node: n }, r, n.x, n.y - 2); } }
     }
     /* 别的真人玩家：能打招呼 */
@@ -703,7 +693,6 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       const k = t.spot.kind, home = ours(t), mine = home && s && t.spot.slot === s.slot, b = burgOf(t.region), owner = b.bySlot.get(t.spot.slot), project = b.project;
       if (k === 'station' || k === 'seedshop' || k === 'market' || k === 'notice' || k === 'tram' || k === 'project' || k === 'lux') return ui.open(k);
       if (k === 'hall') return ui.open('townhall');
-      if (k === 'pdecor') return gathering.use(t);
       if (k === 'toll') return ui.open('toll', { town: t.spot.town });
       if (k === 'xmas_tree') return ui.open('xmas');
       if (k === 'nest') return pets.use(t.spot, mine || homeMine(), owner);
@@ -725,7 +714,6 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       if (k === 'mailbox') return mine ? (ui.mail ? ui.mail() : ui.letter ? ui.letter() : ui.open('letter')) : owner ? (ui.post ? ui.post.write(owner, b.town) : ui.toast('这是' + owner.name + '家的信箱', 'info')) : vacant('这个信箱还空着');
     }
   }
-  const gathering = createGathering({ game, player, peers, spark, blocked: (x0, y0, x1, y1) => !!(cur && cur.blocked(x0, y0, x1, y1)), onEmote: () => { presenceT = 1; } });
   /* 向别的玩家打招呼：自己头顶冒个小图标；表情跟着位置一起报出去，对方那边也看得见 */
   function wave(t) {
     const p = peers.get(t.uid);
@@ -892,7 +880,6 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     }
     else if (bike.on()) { if (input.pressed('KeyR')) bike.ring(); }
     else if (homeMine() && input.pressed('KeyR')) { if (rooms.drop()) { game.sfx.play('plant'); buildFurniture(); } else if (target && target.type === 'furn') shiftFurn(target); }
-    else if (input.pressed('KeyQ') && !(game.ui && game.ui.isOpen && game.ui.isOpen())) gathering.quickEmote();
     /* 按住交互键对着怪：一刀接一刀 */
     else if ((input.held('KeyE') || input.held('Space')) && target && target.type === 'mob') combat.swing();
     /* 按住交互键一路走过去：换到新的一格、而且那格有活可干，就自动干（一排锄地、浇水不用连按） */

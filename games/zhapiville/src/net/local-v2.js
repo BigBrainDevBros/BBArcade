@@ -285,11 +285,11 @@ export function createLocalV2(ctx) {
   const home = {
     async get(uid) {
       const st = state();
-      if (!uid || uid === st.uid) return { uid: st.uid, name: st.name, look: st.look, items: (st.home && st.home.items || []).slice(), plot: st.plot || null, mine: true };
+      if (!uid || uid === st.uid) return { uid: st.uid, name: st.name, look: st.look, items: (st.home && st.home.items || []).slice(), mine: true };
       let h = null;
       try { h = await P.home(uid); } catch (x) { h = null; }
       if (!h) return null;
-      return { uid, name: h.name, look: h.look, items: Array.isArray(h.items) ? h.items : [], plot: h.plot || null, mine: false };
+      return { uid, name: h.name, look: h.look, items: Array.isArray(h.items) ? h.items : [], mine: false };
     },
     async guestbook(uid) {
       const st = state();

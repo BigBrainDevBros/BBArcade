@@ -106,10 +106,7 @@ function goodLook(l) {
   const out = {};
   for (const k of Object.keys(LOOK)) {
     if (k === 'hat') out.hat = Number.isInteger(l.hat) && l.hat >= -1 && l.hat < LOOK.hat ? l.hat : -1;
-    else if (k === 'acc') {
-      const v = Number.isInteger(l.acc) && l.acc >= 0 && l.acc < LOOK.acc ? l.acc : 0;
-      if (v > 0) out.acc = v;
-    } else out[k] = Number.isInteger(l[k]) && l[k] >= 0 && l[k] < LOOK[k] ? l[k] : 0;
+    else out[k] = Number.isInteger(l[k]) && l[k] >= 0 && l[k] < LOOK[k] ? l[k] : 0;
   }
   return out;
 }
@@ -219,9 +216,7 @@ export function normalize(st) {
   const w = wardrobeOf(out);
   for (const k of ['shirt', 'pants']) if (!w[k].includes(out.look[k])) w[k].push(out.look[k]);
   if (out.look.hat >= 0 && !w.hat.includes(out.look.hat)) w.hat.push(out.look.hat);
-  if (out.look.acc > 0 && !w.acc.includes(out.look.acc)) w.acc.push(out.look.acc);
-  for (const k of ['shirt', 'pants', 'hat', 'acc']) { w[k] = w[k].filter((v) => Number.isInteger(v) && v >= 0 && v < LOOK[k]); w[k].sort((a, b) => a - b); }
-  if (w.acc.every((v) => v === 0)) delete w.acc;
+  for (const k of ['shirt', 'pants', 'hat']) { w[k] = w[k].filter((v) => Number.isInteger(v) && v >= 0 && v < LOOK[k]); w[k].sort((a, b) => a - b); }
   out.wardrobe = w;
   if (!out.home || typeof out.home !== 'object' || !Array.isArray(out.home.items)) out.home = defaultHome();
   else out.home.items = out.home.items.filter((i) => i && typeof i === 'object' && typeof i.id === 'string' && Number.isInteger(i.x) && Number.isInteger(i.y));

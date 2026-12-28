@@ -47,7 +47,7 @@
         ${last ? big('continue', 'n_you', '继续', esc(UI.where(last))) + big('start', 'n_fight', '开始', '', 'more') : big('start', 'n_fight', '开始')}
         <div class="m-items">${UI.menu().map(m => `<button class="m-item" data-act="${m.act}">${ic(m.icon)}<span>${m.text}</span></button>`).join('')}</div>
       </nav>
-      <div class="t-foot"><span id="chipbox">${chipHTML()}</span><button class="ib" data-act="settings" aria-label="设置" data-tip="txt|设置">${ic('u_settings')}</button>${UI.bbFoot ? UI.bbFoot() : ''}</div>
+      <div class="t-foot"><span id="chipbox">${chipHTML()}</span><button class="ib" data-act="settings" aria-label="设置" data-tip="txt|设置">${ic('u_settings')}</button><span class="claude-row"><claude-people></claude-people><claude-share></claude-share></span></div>
     </section>`);
     UI.emit('title');
   };

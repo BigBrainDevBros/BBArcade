@@ -57,7 +57,7 @@ copyDir(path.join(GAME, 'assets'), path.join(OUT, 'assets'));
 fs.writeFileSync(path.join(OUT, 'hub-link.js'), link);
 console.log('faceoff/index.html');
 patch(path.join(OUT, 'index.html'), [
-  { name: '页面最前面：搬进度、同一个登录', find: '<meta charset="utf-8">', to: `<meta charset="utf-8">\n<script src="hub-link.js?v=${v}"></script>\n<script defer src="../bb/bb-eco.js"></script>` },
+  { name: '页面最前面：搬进度、同一个登录', find: '<meta charset="utf-8">', to: `<meta charset="utf-8">\n<script src="hub-link.js?v=${v}"></script>` },
   { name: '等进度和登录就位再启动', find: boot, to: '<script>FOHUB.start("assets/boot.js")</script>' },
 ]);
 if (args.noHub) console.log('首页：没动（--no-hub）');

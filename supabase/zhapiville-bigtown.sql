@@ -1,4 +1,4 @@
--- bbarcade /《扎啤小镇》(ZhapiVille)：所有人住一个大镇。
+-- bbarcade /《扎啤小镇》(Zhapiville)：所有人住一个大镇。
 -- 先跑过 cozyville-town.sql、cozyville-ops.sql、zhapiville-eve-shop.sql 再跑这份。整份在一个事务里，可以重复运行。
 -- 跑这份只是“放开门牌”，不搬任何人；搬家是另外一步，要站长自己叫 cz_merge_towns（见下面）。
 --

@@ -677,15 +677,3 @@ svg.tn-pix { background: none; overflow: visible; }
 .tn-f-m .tn-ico { --s: 1; }
 .tn-f-m.in { color: var(--good); }
 .tn-f-m.out { color: var(--muted); }
-
-/* ================================================================ 留言板与邻里互助（notice.js） */
-.tn-nt-tabs { display: flex; gap: calc(2 * var(--u)); margin-bottom: calc(3 * var(--u)); }
-.tn-nt-goal { display: flex; align-items: center; gap: calc(4 * var(--u)); margin-bottom: calc(3 * var(--u)); }
-.tn-nt-goalico { padding: calc(3 * var(--u)); }
-.tn-nt-grow { flex: 1; }
-.tn-nt-compose { display: flex; flex-direction: column; gap: calc(2 * var(--u)); margin-bottom: calc(3 * var(--u)); }
-.tn-nt-row { gap: calc(2 * var(--u)); align-items: center; }
-.tn-nt-sel { min-height: calc(14 * var(--u)); }
-.tn-nt-kind { width: auto; }
-.tn-nt-qty { width: calc(24 * var(--u)); }
-.tn-nt-item { margin-top: calc(1 * var(--u)); }

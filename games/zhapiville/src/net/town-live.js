@@ -285,8 +285,8 @@ export function createLive(opts) {
   /* ---------- 家、留言本 ---------- */
   async function home(id) {
     if (!UUID.test(String(id))) return null;
-    const r = await q(T('cz_players').select('uid,name,look,home,plot').eq('uid', id).maybeSingle());
-    return r ? { uid: String(r.uid), name: cleanName(r.name), look: cleanLook(r.look), items: cleanHome(r.home), plot: cleanPlot(r.plot) } : null;
+    const r = await q(T('cz_players').select('uid,name,look,home').eq('uid', id).maybeSingle());
+    return r ? { uid: String(r.uid), name: cleanName(r.name), look: cleanLook(r.look), items: cleanHome(r.home) } : null;
   }
   async function signs(id) {
     if (!UUID.test(String(id))) return [];

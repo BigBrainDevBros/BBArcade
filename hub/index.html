@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>Big Brain Arcade</title>
+<meta name="claude:search" content="Big Brain Arcade 是一个小游戏系列的首页，画成一间游戏厅：墙上挂着霓虹灯，地上站着一排游戏机，每台亮着的机器是一个小游戏，现在摆着皮影戏题材的爬塔卡牌游戏《长明》。把鼠标放到一台机器上，这台游戏的介绍会显示在它自己的屏幕里；按下机器上的红按钮，领路的小人会从左边跑过来跳进屏幕，然后进入游戏。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="icon/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+QingKe+HuangYou&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bb/bb-account.css">
+<link rel="stylesheet" href="bb/bb-credit.css">
+<link rel="stylesheet" href="bb/hub-cozyville.css">
+<link rel="stylesheet" href="bb/hub-faceoff.css">
+</head>
+<body id="top">
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs id="defs"></defs></svg>
+<a class="skip" href="#hall">跳到游戏</a>
+
+<header class="top">
+  <h1 class="mark"><span class="mark-brain" id="mark-brain" aria-hidden="true"></span><b>Big Brain</b> Arcade</h1>
+  <div class="bulbs" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+  <section class="hall" id="hall" aria-labelledby="hall-h">
+    <h2 id="hall-h" class="vh">游戏</h2>
+    <div class="wall" id="wall" aria-hidden="true"></div>
+    <div class="aisle">
+      <ul class="floor" id="floor">
+        <li class="machine plain"><a class="plain-go" href="changming/">长明</a></li>
+        <li class="machine plain"><a class="plain-go" href="zhapiville/">扎啤小镇</a></li>
+<li class="machine plain"><a class="plain-go" href="faceoff/">对枪</a></li>
+      </ul>
+    </div>
+    <div class="walk" id="walk" aria-hidden="true"></div>
+  </section>
+</main>
+
+<footer class="bb-credit">作者 <b>Luffy</b> · 与 Claude 协作</footer>
+
+<div class="warp" id="warp" hidden>
+  <p class="warp-title" id="warp-title" aria-hidden="true"></p>
+  <a class="warp-go" id="warp-go" href="#" target="_blank" rel="noopener" aria-label="进入游戏"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4.5 20 12 8 19.5Z" fill="currentColor"/></svg></a>
+</div>
+
+<script src="art.js"></script>
+<script src="cardart.js"></script>
+<script src="hubdata.js"></script>
+<script src="hubart.js"></script>
+<script src="bb/hub-cozyville.js"></script>
+<script src="bb/hub-faceoff.js"></script>
+<script src="hub.js"></script>
+<script src="bb/vendor/supabase.js"></script>
+<script src="bb/bb-config.js"></script>
+<script src="bb/bb-auth.js"></script>
+<script src="bb/bb-account.js"></script>
+</body>
+</html>

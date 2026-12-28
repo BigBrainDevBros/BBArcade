@@ -1,4 +1,4 @@
--- bbarcade /《扎啤小镇》(ZhapiVille)：去别的镇野外的门票。
+-- bbarcade /《扎啤小镇》(Zhapiville)：去别的镇野外的门票。
 -- 先跑过 cozyville.sql、cozyville-town.sql、cozyville-ops.sql 再跑这份。只新增：一张票据表、一个买票的函数、cz_wild 上多一条插入规矩。
 -- 不改旧表的列，不动旧规矩，没刷新的旧页面照常能玩。可以重复运行。
 --

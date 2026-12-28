@@ -152,13 +152,7 @@
       }
       if (CM.tactics) CM.tactics.pull();
       /* 榜上那一行每次进门都对一遍：别的设备、合并账号都可能改过戏牌 */
-      if (N.profile.best > 0 || N.profile.daily) {
-        N.db.doc('board/' + uid).set(boardData()).then(() => {
-          if (root.BB && root.BB.eco && typeof root.BB.eco.report === 'function') {
-            try { root.BB.eco.report('changming', N.profile.daily ? 'daily' : 'run', 1); } catch (e) {}
-          }
-        }).catch(() => {});
-      }
+      if (N.profile.best > 0 || N.profile.daily) N.db.doc('board/' + uid).set(boardData()).catch(() => {});
     } catch (e) { N.status = 'local'; }
   }).catch(e => { if (root.console) root.console.error(e); }));
   N.settled = () => chain;

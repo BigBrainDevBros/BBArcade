@@ -25,7 +25,7 @@
     const st = (i, v, l) => `<div>${ic(i)}<b>${v}</b><span>${l}</span></div>`;
     let naming = null; /* 正在改用户名时框里的字和提示 { v, err, busy } */
     const acct = () => naming ? `<div class="pf-acct">${ic('u_user')}<input id="pf-user" class="pf-user" maxlength="24" value="${esc(naming.v)}" aria-label="新的用户名" autocomplete="username" autocapitalize="off" spellcheck="false"><button class="pf-out" data-act="pf-rename"${naming.busy ? ' disabled' : ''}>${naming.busy ? '稍等…' : '改'}</button></div>
-      <p class="note" role="alert">${esc(naming.err || '以后用新名字登录，密码和名帖都不变。')}</p>` : `<div class="pf-acct">${ic('u_user')}<b>${esc(A.name)}</b>${root.BB && root.BB.eco ? `<span class="pf-lv">Lv ${root.BB.eco.levelFromXp(root.BB.eco.state().profile.xp || 0).level}</span>` : ''}${A.rename ? '<button class="pf-out" data-act="pf-name-edit">改名</button>' : ''}<button class="pf-out" data-act="pf-out">退出</button></div>`;
+      <p class="note" role="alert">${esc(naming.err || '以后用新名字登录，密码和名帖都不变。')}</p>` : `<div class="pf-acct">${ic('u_user')}<b>${esc(A.name)}</b>${A.rename ? '<button class="pf-out" data-act="pf-name-edit">改名</button>' : ''}<button class="pf-out" data-act="pf-out">退出</button></div>`;
     const html = () => { const p = N.profile; return UI.sheet({ cls: 'mid profile', title: '名帖', x: true, body: `${acct()}
       <div class="pf-top">${UI.sigil(g)}<label>艺名<input id="pf-name" maxlength="24" value="${esc(name)}" placeholder="${esc(N.cleanName(A.name) || '无名氏')}" autocomplete="off"></label></div>
       <div class="sigils" role="group" aria-label="印记">${N.SIGILS.map(x => `<button data-act="sig" data-g="${x}" class="${x === g ? 'on' : ''}" aria-pressed="${x === g}">${x}</button>`).join('')}</div>
@@ -61,9 +61,6 @@
   N.on(type => { if (type === 'net' && card && card.isConnected) card._again(); });
 
   /* ---------- 开场右下角：回首页；对台戏大厅里的那句提示 ---------- */
-  UI.bbFoot = () => {
-    const onBB = (root.BB && root.BB.auth) || /(^|\.)bbarcade\.fun$/i.test((root.location && root.location.hostname) || '');
-    return `<a class="ib" href="${onBB ? '../' : 'https://bbarcade.fun/changming/'}" aria-label="回 Big Brain Arcade 游戏厅" data-tip="txt|Big Brain Arcade|回游戏厅。">${ic('u_home')}</a>`;
-  };
+  UI.bbFoot = () => `<a class="ib" href="../" aria-label="回 Big Brain Arcade 游戏厅" data-tip="txt|Big Brain Arcade|回游戏厅。">${ic('u_home')}</a>`;
   UI.bbRaceNote = () => '<p class="note">把暗号发给朋友，对方打开这一页、登录以后填同一个暗号就能进班。</p>';
 })(typeof window !== 'undefined' ? window : globalThis);

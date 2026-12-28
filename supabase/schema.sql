@@ -29,7 +29,7 @@ create table if not exists public.cm_board (
   daily_floor integer not null default 0,
   daily_won   boolean not null default false,
   updated_at  timestamptz not null default now(),
-  constraint cm_board_name_len check (char_length(name) <= 24),
+  constraint cm_board_name_len check (char_length(name) <= 12),
   constraint cm_board_sigil_len check (char_length(sigil) <= 2),
   constraint cm_board_best_range check (best between 0 and 99999),
   constraint cm_board_floor_range check (best_floor between 0 and 99),
