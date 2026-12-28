@@ -66,7 +66,11 @@ export function createDevAuto(ctx) {
     schedule();
   }
 
-  if (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.mountAutoButton === 'function') {
+  let mounted = false;
+  function mountBtn() {
+    if (mounted) return;
+    if (!(globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.mountAutoButton === 'function')) return;
+    mounted = true;
     globalThis.BB.dev.mountAutoButton({
       game: 'zhapiville',
       label: 'Auto',
@@ -76,6 +80,8 @@ export function createDevAuto(ctx) {
     if (globalThis.BB.dev.isAutoActive('zhapiville')) sync(true);
     globalThis.BB.dev.onChange(() => sync(globalThis.BB.dev.isAutoActive('zhapiville')));
   }
+  mountBtn();
+  if (typeof window !== 'undefined') window.addEventListener('bb:dev-ready', mountBtn);
 
   // Listen for local sandbox-only test grants
   if (typeof window !== 'undefined') {
