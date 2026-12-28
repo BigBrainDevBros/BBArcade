@@ -68,6 +68,9 @@ jobs:
         run: node tools/live.mjs bladeshadow --pages "$RUNNER_TEMP/pages" --to "$RUNNER_TEMP/bladeshadow"
 
       - name: 拼整站
+        env:
+          BB_DEV_KEY: ${{ secrets.BB_DEV_KEY }}
+          BB_DEV_KEY_HASH: ${{ secrets.BB_DEV_KEY_HASH }}
         run: node "$RUNNER_TEMP/src/tools/build.mjs" --faceoff "$RUNNER_TEMP/faceoff" --bladeshadow "$RUNNER_TEMP/bladeshadow" --out "$RUNNER_TEMP/site"
 
       - name: 跑检查

@@ -17,6 +17,7 @@
      图标、404 页                               site-kit/icon/、site-kit/404.html
    同样的源码拼多少次都一模一样。哪一步对不上就停下来报错，退出码不是 0。 */
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,9 +56,23 @@ add('add-cozyville.mjs', path.join(ROOT, 'games', 'zhapiville'));
 add('add-faceoff.mjs', args.faceoff);
 add('add-bladeshadow.mjs', args.bladeshadow);
 
+const envHash = String(process.env.BB_DEV_KEY_HASH || '').trim().toLowerCase();
+const envKey = String(process.env.BB_DEV_KEY || '').trim();
+const resolvedHash = /^[0-9a-f]{64}$/.test(envHash)
+  ? envHash
+  : (envKey ? crypto.createHash('sha256').update(envKey, 'utf8').digest('hex') : '');
 const localKeySrc = path.join(KIT, 'bb-dev-local.js');
-if (args.devLocal && fs.existsSync(localKeySrc)) {
-  put('site-kit/bb-dev-local.js', 'bb/bb-dev-local.js');
+const useLocalFile = !resolvedHash && args.devLocal && fs.existsSync(localKeySrc);
+if (resolvedHash || useLocalFile) {
+  if (resolvedHash) {
+    fs.mkdirSync(path.join(OUT, 'bb'), { recursive: true });
+    fs.writeFileSync(
+      path.join(OUT, 'bb', 'bb-dev-local.js'),
+      `/* One-way SHA-256 developer key hash injected at build time (no raw key). */\nwindow.__BB_DEV_KEY_HASH__ = '${resolvedHash}';\n`
+    );
+  } else {
+    put('site-kit/bb-dev-local.js', 'bb/bb-dev-local.js');
+  }
   const targets = [
     ['index.html', 'bb/bb-dev.js', 'bb/bb-dev-local.js'],
     ['changming/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
@@ -74,7 +89,7 @@ if (args.devLocal && fs.existsSync(localKeySrc)) {
       fs.writeFileSync(p, next);
     }
   }
-  console.log('已注入本地开发密钥配置：bb/bb-dev-local.js（仅 --dev-local）');
+  console.log('已注入开发密钥哈希配置（未包含明文密钥）');
 }
 
 let n = 0, bytes = 0;
