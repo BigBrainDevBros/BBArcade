@@ -72,6 +72,17 @@ export function createBike(ctx) {
     hop = { t: 0, x0: player.x, y0: player.y, x1: stand ? b.x : player.x, y1: stand ? b.y : player.y, bx: b.x, by: b.y, f: b.f };
     player.dir = b.f ? 'left' : 'right'; game.sfx.play('step'); soon();
   }
+  function summon() {
+    if (!ok) return;
+    if (riding) return off();
+    if (!outdoors()) return game.ui.toast('屋里骑不了车，出门再骑', 'info');
+    if (party.playing()) return game.ui.toast('玩完这一局再骑', 'info');
+    if (away()) act({ type: 'bike_ride' });
+    const f = player.dir === 'left' ? 1 : 0;
+    local = null; slide = null; riding = true; pace = rode = 0; sinceT = time;
+    hop = { t: 0, x0: player.x, y0: player.y, x1: player.x, y1: player.y, bx: player.x, by: player.y, f };
+    game.sfx.play('bikebell'); soon();
+  }
   function off() {
     if (!riding) return;
     if (hop) { player.x = hop.x1; player.y = hop.y1; hop = null; }
@@ -210,7 +221,7 @@ export function createBike(ctx) {
     on: () => riding, busy: () => !!hop, lift: (a) => (a.ride ? LIFT : 0), through,
     /** 这一帧跑几倍速：蹬起来有个加速 */
     pace: (dt) => { pace = Math.min(1, pace + dt / BIKE.ramp); return 1.1 + (BIKE.ride - 1.1) * (1 - (1 - pace) * (1 - pace)); },
-    mount: safe(mount), off: safe(off), ring: safe(ring), tick: safe(tick), draw: safe(draw), rider: safe(rider, false), near: safe(near, null), hint: safe(hint), shift: safe(shift),
+    mount: safe(mount), summon: safe(summon), off: safe(off), ring: safe(ring), tick: safe(tick), draw: safe(draw), rider: safe(rider, false), near: safe(near, null), hint: safe(hint), shift: safe(shift),
     /** 传送到了别处：地上的印子不要了 */
     enter: safe(() => { tracks.length = 0; slide = null; close = false; }),
     /** 报给别人的那一小截 */

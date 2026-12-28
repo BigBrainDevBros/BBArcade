@@ -383,7 +383,9 @@ export function bumpContest(st, theme, n, now) {
 /** 加经验。events.rate = 这一下经验几倍（动作开头由 xpRate 算好）；经验都是一两点的小数目，零头攒在 st.xpBit 里，凑够 1 再给 */
 export function addXp(st, n, events) {
   if (!n) return;
-  const rate = events && events.rate > 0 ? events.rate : 1;
+  const devMult = (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.xpMultiplier === 'function')
+    ? globalThis.BB.dev.xpMultiplier() : 1;
+  const rate = (events && events.rate > 0 ? events.rate : 1) * (devMult > 1 ? Math.min(500, devMult) : 1);
   if (rate !== 1) {
     const v = n * rate + (st.xpBit || 0);
     n = Math.floor(v + 1e-6);
