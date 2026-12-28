@@ -10,6 +10,8 @@ export function createTopbar(ui, game) {
   const cap = (t) => h('b', { class: 'tn-v-cap', 'aria-hidden': 'true' }, t);      /* 按哪个键：和快捷栏格子上的数字一个样子 */
   const btn = (page, icon, title, cls) => { const b = iconButton({ icon, title, class: cls, onClick: () => { b.classList.remove('nag'); ui.book.toggle(page); } }); return b; };
   const bagB = btn('bag', 'bag', '背包（B）', 'f-bag'), nearB = btn('near', 'friends', '邻居'), moreB = btn('set', 'pix:menu', '菜单（Esc）', 'tn-v-moreb f-keep');
+  const bikeB = iconButton({ icon: 'pix:bike', title: '单车（V）', class: 'f-bike', onClick: () => { if (game.summonBike) game.summonBike(); else if (game.world && game.world.summonBike) game.world.summonBike(); } });
+  bikeB.appendChild(cap('V'));
   /* f-keep / f-bag：刚来的号先只看得见菜单，背包第二个出来（panels-lessons.css 的 tn-fresh） */
   bagB.appendChild(cap('B'));
   const dot = h('i', { class: 'tn-bk-dot', hidden: true }); nearB.appendChild(dot);
@@ -17,8 +19,9 @@ export function createTopbar(ui, game) {
   const at = { bag: bagB, near: nearB, set: moreB };
   onPanelChange((name) => { const p = name && ui.book.pageOf(name); for (const k in at) at[k].classList.toggle('on', k === p); });
 
-  // B：背包开关（Tab 留给键盘用户在按钮之间走）。Esc：先关开着的（面板在 core.js 里关，聊天框自己关），什么都没开着就是菜单
+  // B：背包开关（Tab 留给键盘用户在按钮之间走）。V：随时召唤/收起单车。Esc：先关开着的
   bindKey('KeyB', () => { if (isOpen() && ui.book.pageOf(currentPanel().name) !== 'bag') return false; ui.book.toggle('bag'); return true; });
+  bindKey('KeyV', () => { if (isOpen() || (ui.chat && ui.chat.isOpen())) return false; if (game.summonBike) game.summonBike(); else if (game.world && game.world.summonBike) game.world.summonBike(); return true; });
   bindKey('Escape', (e) => {
     if (e.repeat || isOpen() || document.documentElement.classList.contains('tn-story-on') || uiRoot().classList.contains('tn-z-play') || (ui.chat && ui.chat.isOpen())) return false;
     ui.book.open('set'); return true;
@@ -42,5 +45,5 @@ export function createTopbar(ui, game) {
     moreB.classList.add('nag');
     setTimeout(() => toast('按钮收拾过了，全都在右上角的菜单里', 'info', 6000), 2600);
   }
-  return { el: h('div', { class: 'tn-topright' }, bagB, nearB, moreB), lookAround, movedOnce };
+  return { el: h('div', { class: 'tn-topright' }, bikeB, bagB, nearB, moreB), lookAround, movedOnce };
 }

@@ -30,6 +30,7 @@ export function goodPet(p) {
   out.own = Array.isArray(p.own) ? p.own.filter((o) => o && typeof o === 'object' && typeof o.id === 'string' && has(PETS, o.id) && Number.isInteger(o.c) && o.c >= 0 && o.c < PETS[o.id].c)
     .filter((o, i, a) => a.findIndex((x) => x.id === o.id && x.c === o.c) === i).map((o) => ({ id: o.id, c: o.c, day: int(o.day, -1, 1e7, -1) })) : [];
   out.out = int(p.out, -1, out.own.length - 1, out.own.length ? 0 : -1);
+  if (out.own.length >= 2 && out.out < 0) out.out = 0;
   for (const k of ['patDay', 'giftDay', 'hatchDay', 'fedDay']) out[k] = int(p[k], -1, 1e7, -1);
   out.bank = int(p.bank, 0, 99, 0);
   return out;

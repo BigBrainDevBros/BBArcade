@@ -24,7 +24,7 @@ function read() { try { const v = JSON.parse(localStorage.getItem(KEY)); return 
 function write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 隐私模式：这一局记得就行 */ } }
 
 export default function register(ui, game) {
-  useCss('tn-way-css', new URL('./panels-way.css?v=3c4232997246', import.meta.url).href);
+  useCss('tn-way-css', new URL('./panels-way.css?v=5293033e7a68', import.meta.url).href);
   const R = game.rules, C = game.content;
   const save = read(); save.skip = save.skip || {}; save.sword = save.sword || {};
   const guide = () => (game.world && game.world.guide) || null;
