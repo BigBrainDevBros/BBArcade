@@ -30,6 +30,8 @@ const get = async (u) => { const r = await fetch(u + (u.includes('?') ? '&' : '?
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const files = (dir) => { const l = []; (function walk(d, rel) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (!rel && e.name === '.git') continue; const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else l.push(r); } })(dir, ''); return l.sort(); };
 const record = (pages) => { try { return JSON.parse(fs.readFileSync(path.join(pages, 'deploy.json'), 'utf8')); } catch { return {}; } };
+/* 手动发到 gh-pages、而且源码已经逐个文件核对过、都在 main 里的版本：接着它往下发，不会盖掉谁的东西 */
+const IN_MAIN = ['b190923b35b722fca950e400bc1e1d9f70823d93'];
 const isSha = (s) => /^[0-9a-f]{40}$/.test(s || '');
 
 async function faceoff() {
@@ -72,7 +74,7 @@ function publish() {
   for (let turn = 1; ; turn++) {
     net('fetch', '-q', 'origin', '+refs/heads/gh-pages:refs/remotes/origin/gh-pages'); git(pages, 'checkout', '-q', '-f', '--detach', 'origin/gh-pages'); git(pages, 'clean', '-fdxq');
     if (cname(site) !== 'bbarcade.fun') stop('拼好的网站里 CNAME 不对，没有发。');
-    const was = files(pages).filter((f) => f !== 'deploy.json'), will = files(site), byBot = /^上线来源：/m.test(git(pages, 'log', '-1', '--format=%B'));
+    const was = files(pages).filter((f) => f !== 'deploy.json'), will = files(site), byBot = /^上线来源：/m.test(git(pages, 'log', '-1', '--format=%B')) || IN_MAIN.includes(git(pages, 'rev-parse', 'HEAD'));
     const old = new Set(was), fresh = new Set(will);
     const changed = [...was.filter((f) => !fresh.has(f)).map((f) => '删 ' + f), ...will.filter((f) => !old.has(f)).map((f) => '新 ' + f),
       ...will.filter((f) => old.has(f) && !fs.readFileSync(path.join(site, f)).equals(fs.readFileSync(path.join(pages, f)))).map((f) => '改 ' + f)];
