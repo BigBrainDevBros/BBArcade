@@ -22,8 +22,8 @@ check('BBArcade site.webmanifest uses standalone display and theme_color', () =>
   assert.equal(m.theme_color, '#0b0c1a');
 });
 
-check('BBArcade build.mjs injects viewport-fit=cover and Apple PWA meta tags', () => {
-  const s = read(path.join(ROOT, 'tools/build.mjs'));
+check('BBArcade hub index.html has viewport-fit=cover and Apple PWA meta tags', () => {
+  const s = read(path.join(ROOT, 'hub/index.html'));
   assert.ok(s.includes('viewport-fit=cover'));
   assert.ok(s.includes('apple-mobile-web-app-capable'));
   assert.ok(s.includes('apple-mobile-web-app-status-bar-style'));
@@ -111,9 +111,23 @@ check('BBArcade includes lightweight PWA Service Worker and BB.eco toast helpers
   const eco = read(path.join(ROOT, 'site-kit/bb-eco.js'));
   assert.ok(eco.includes('showToast'));
   assert.ok(eco.includes('getTitleLabel'));
-  const build = read(path.join(ROOT, 'tools/build.mjs'));
-  assert.ok(build.includes("done: 'apple-mobile-web-app-capable'"));
-  assert.ok(build.includes("done: 'serviceWorker'"));
+  assert.ok(read(path.join(ROOT, 'hub/index.html')).includes('serviceWorker'));
+});
+
+check('iOS Safari crash-prevention guards are present across hub and all games', () => {
+  const art = read(path.join(ROOT, 'hub/art.js'));
+  assert.ok(art.includes('bb-ios-safe-defs'));
+  assert.ok(art.includes('bb-ios-safe-tex'));
+  assert.ok(read(path.join(ROOT, 'site-kit/hub/bb-account.css')).includes('-webkit-touch-callout: none'));
+  const zvGfx = read(path.join(ROOT, 'games/zhapiville/src/engine/gfx.js'));
+  assert.ok(zvGfx.includes('Math.min(2, window.devicePixelRatio'));
+  assert.ok(zvGfx.includes('webglcontextlost'));
+  assert.ok(read(path.join(ROOT, 'games/zhapiville/src/ui/map.js')).includes('Math.min(2, window.devicePixelRatio'));
+  assert.ok(!read(path.join(ROOT, 'games/changming/assets.js')).includes('got[u] = im'));
+  const foRen = read(path.join(REPOS, 'FaceOff/next/src/render/renderer.js'));
+  assert.ok(foRen.includes('antialias: !mobile'));
+  assert.ok(read(path.join(REPOS, 'FaceOff/next/src/viewmodel/icons.js')).includes('setTimeout(releaseIconRenderer'));
+  assert.ok(read(path.join(REPOS, 'BladeShadow/src/style.css')).includes('-webkit-touch-callout: none'));
 });
 
 console.log(`mobile-compat: ${passed}/${passed} passed`);

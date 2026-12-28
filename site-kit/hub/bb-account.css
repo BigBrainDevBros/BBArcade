@@ -137,4 +137,12 @@
   .bb-token, .bb-pen { min-width: 44px; min-height: 44px; }
   .bb-tabs button, .bb-panel .btn, .bb-pick { min-height: 44px; }
   .bb-field input { font-size: max(16px, 1rem); }
+  .machine.lit .cab-art, .sign svg, .mark-brain svg, .cab-start { filter: none; }
+  .cab-start, .warp-go { animation: none; }
+  .screen .puppet, .buddy { will-change: auto; }
+}
+@supports (-webkit-touch-callout: none) {
+  .machine.lit .cab-art, .sign svg, .mark-brain svg, .cab-start { filter: none; }
+  .cab-start, .warp-go, .screen .puppet { animation: none; }
+  .screen .puppet, .buddy { will-change: auto; }
 }

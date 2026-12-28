@@ -35,7 +35,7 @@ if (!args.noHub && !fs.existsSync(path.join(SITE, 'bb', 'hub-cozyville.js'))) {
   process.exit(2);
 }
 
-const SKIP = new Set(['.git', '.github', 'node_modules', 'cloudflare', 'renying-offline.html', 'tools', 'docs']);
+const SKIP = new Set(['.git', '.github', 'node_modules', 'cloudflare', 'renying-offline.html', 'tools', 'docs', 'src', 'models']); /* src、models 是打包前的碎片，页面不加载，刃影自己的网站也不发 */
 const copyDir = (from, to) => {
   fs.mkdirSync(to, { recursive: true });
   for (const e of fs.readdirSync(from, { withFileTypes: true })) {

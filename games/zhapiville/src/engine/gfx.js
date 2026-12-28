@@ -37,7 +37,7 @@ export function createGfx(canvas) {
 
   function resize() {
     const vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const targetTiles = ZOOM_PRESETS[preset] || VIEW_TILES;
     const minHoriz = preset === 'wide' ? 16 : 12;
     let zoom = Math.min(Math.round((vh * dpr) / (TILE * targetTiles)), Math.floor((vw * dpr) / (TILE * minHoriz)));
@@ -82,6 +82,8 @@ export function createGfx(canvas) {
     view.x = x; view.y = y;
     applyCamera();
   }
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+  canvas.addEventListener('webglcontextrestored', () => { resize(); }, false);
   window.addEventListener('resize', resize);
   resize();
   return {

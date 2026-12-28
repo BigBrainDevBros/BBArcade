@@ -2,7 +2,7 @@
 /* 从这个仓库拼出整个 bbarcade.fun。自动上线用的就是它（.github/workflows/deploy.yml），在自己电脑上也能跑，不用装任何东西。
 
    用法：
-     node tools/build.mjs --faceoff <FaceOff 仓库的文件夹> --out <新的空文件夹>
+     node tools/build.mjs --faceoff <FaceOff 仓库的文件夹> --bladeshadow <BladeShadow 仓库的文件夹> --out <新的空文件夹>
 
    网站的样子，和每一块从哪里来：
      /                首页                    hub/，加上 site-kit/hub/ 里的机器和账号按钮
@@ -12,7 +12,7 @@
      /zhapiville/     《扎啤小镇》               games/zhapiville/ + site-kit/cozyville/（tools/add-cozyville.mjs）
      /cozyville/      《扎啤小镇》的旧地址         site-kit/cozyville/old/ 和 moved.html
      /faceoff/        《对枪》                  FaceOff 仓库 + site-kit/faceoff/（tools/add-faceoff.mjs）
-     /bladeshadow/    《刃影》的入口页            site-kit/bladeshadow/index.html（整个游戏搬进来用 tools/add-bladeshadow.mjs，还没有接上）
+     /bladeshadow/    《刃影》                  BladeShadow 仓库 + site-kit/bladeshadow/bb-link.js（tools/add-bladeshadow.mjs）
      /sw.js           离线缓存                  site-kit/sw.js
      图标、404 页                               site-kit/icon/、site-kit/404.html
    同样的源码拼多少次都一模一样。哪一步对不上就停下来报错，退出码不是 0。 */
@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), KIT = path.join(ROOT, 'site-kit');
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-for (const k of ['faceoff', 'out']) if (!args[k]) { console.error('缺少 --' + k + '。用法见文件开头。'); process.exit(2); }
+for (const k of ['faceoff', 'bladeshadow', 'out']) if (!args[k]) { console.error('缺少 --' + k + '。用法见文件开头。'); process.exit(2); }
 const OUT = path.resolve(args.out);
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) { console.error('输出文件夹不是空的：' + OUT + '。换一个新的文件夹。'); process.exit(2); }
 
@@ -40,7 +40,6 @@ put('hub', '.');
 put('site-kit/root', '.');
 put('site-kit/404.html', '404.html');
 put('site-kit/sw.js', 'sw.js');
-put('site-kit/bladeshadow/index.html', 'bladeshadow/index.html');
 for (const f of ['favicon.ico', 'apple-touch-icon.png', 'site.webmanifest']) put('site-kit/icon/' + f, f);
 for (const f of fs.readdirSync(path.join(KIT, 'icon')).filter((f) => /^icon-.*\.png$/.test(f))) put('site-kit/icon/' + f, 'icon/' + f);
 put('site-kit/vendor/supabase.js', 'bb/vendor/supabase.js');
@@ -50,6 +49,7 @@ put('site-kit/cozyville/old', 'cozyville');
 add('add-changming.mjs', path.join(ROOT, 'games', 'changming'));
 add('add-cozyville.mjs', path.join(ROOT, 'games', 'zhapiville'));
 add('add-faceoff.mjs', args.faceoff);
+add('add-bladeshadow.mjs', args.bladeshadow);
 
 let n = 0, bytes = 0;
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(OUT);

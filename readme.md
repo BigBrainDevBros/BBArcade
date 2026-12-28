@@ -6,7 +6,7 @@
 
 **推到 `main`，就会上线到 bbarcade.fun，所有玩家都会拿到。** 没做完、没点头的东西留在自己的分支上，不要合进 `main`。
 
-- **什么会触发**：`main` 上有新提交（直接推、合并 PR 都算）。FaceOff 仓库出了新版也会自动带过来：每 10 分钟看一次，等它在老网址上线了才拿，GitHub 忙的时候会晚一些。
+- **什么会触发**：`main` 上有新提交（直接推、合并 PR 都算）。FaceOff 和刃影（BladeShadow）的仓库出了新版也会自动带过来：每 10 分钟看一次，等它在自己的网址上线了才拿，GitHub 忙的时候会晚一些。
 - **做什么**：拼整站 → 跑检查 → 发到 `gh-pages` → 等 bbarcade.fun 真的换成这一版，再逐个文件核对。前面哪一步没过，线上都不动。
 - **怎么看过没过**：仓库的 **Actions** 页，「上线 bbarcade.fun」。绿勾就是玩家已经拿到了；红叉点进去，看是哪一步、哪一套检查没过。线上现在是哪一版：`bbarcade.fun/deploy.json`。
 - **怎么退回**：
@@ -16,7 +16,7 @@
 - **不管的事**：数据库脚本（`supabase/*.sql`）从来不会自动跑。新页面要用新表的，先跑脚本，再合进 `main`。
 - **不要再手动往 `gh-pages` 推**。真推了，内容又和 `main` 拼出来的不一样，下一次自动上线会停下来提醒，免得把那一版悄悄盖掉；把源码补进 `main` 就好，或者手动跑一次盖过去。
 
-流程在 `.github/workflows/`（`deploy.yml` 上线，`faceoff.yml` 看 FaceOff），用到的脚本是 `tools/build.mjs`、`tests/ci.mjs`、`tools/live.mjs`。不需要任何密钥。仓库 60 天没有动静时，GitHub 会停掉定时看 FaceOff 的那个，在 Actions 里点一下就能再打开。
+流程在 `.github/workflows/`（`deploy.yml` 上线，`faceoff.yml` 看 FaceOff 和刃影），用到的脚本是 `tools/build.mjs`、`tests/ci.mjs`、`tools/live.mjs`。不需要任何密钥。仓库 60 天没有动静时，GitHub 会停掉定时看新版的那个，在 Actions 里点一下就能再打开。
 
 ## 一句话说明
 
@@ -48,7 +48,7 @@
 | `site-kit/icon/` | 网站图标：一根摇杆，球头是一颗粉色的大脑。首页、《长明》、`/faceoff/` 和 404 页共用；《扎啤小镇》用它自己的。 |
 | `tools/build.mjs` | 从这个仓库拼出整站，每一块从哪来写在文件开头。 |
 | `tools/add-changming.mjs` | 把《长明》接上账号和登录页，放进网站。`build.mjs` 会带上它。 |
-| `tools/live.mjs` | 自动上线的后半段：取 FaceOff、发到 `gh-pages`、核对线上。 |
+| `tools/live.mjs` | 自动上线的后半段：取 FaceOff 和刃影、发到 `gh-pages`、核对线上。 |
 | `tests/ci.mjs` | 上线前要过的全部检查，不用装东西：`node tests/ci.mjs <拼好的文件夹>`。`tests/` 里新加的检查会自动算进来。 |
 | `tests/changming/` | 《长明》的检查：乱打、出牌建议（自动上线会跑），登录页和云存档 `gate.mjs`（要装 happy-dom）。 |
 | `tools/icon.mjs` | 画 `site-kit/icon/` 里的图标：`node tools/icon.mjs <装有 @resvg/resvg-js 的 node_modules>`。最小的 16 像素那张是一格一格点出来的，不是大图缩的。 |
@@ -59,7 +59,8 @@
 
 ```
 git clone https://github.com/BigBrainDevBros/FaceOff faceoff
-node tools/build.mjs --faceoff faceoff --out <新的空文件夹>
+git clone --depth 1 https://github.com/BigBrainDevBros/BladeShadow.git bladeshadow
+node tools/build.mjs --faceoff faceoff --bladeshadow bladeshadow --out <新的空文件夹>
 node tests/ci.mjs <拼好的文件夹>
 ```
 
@@ -154,7 +155,7 @@ node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_mo
 
 ## 《刃影 BladeShadow》（/bladeshadow/）
 
-游戏的源码在 BladeShadow 仓库，现在 `/bladeshadow/` 只是一页入口，`build.mjs` 还没有把整个游戏接进来。接进来时只放装好的一份（排除 `cloudflare/`、`renying-offline.html`、`tools/` 与 `docs/`）。独立站点 `bigbraindevbros.github.io/BladeShadow/` 照常游玩；在平台上打开时自动注入 `BB.auth` 与 `bb-link.js` 账号关联桥。
+游戏的源码在 BladeShadow 仓库，`build.mjs` 会用 `tools/add-bladeshadow.mjs` 把整个游戏放进 `/bladeshadow/`，自动上线也会跟着它的新版走。只放装好的一份（排除 `cloudflare/`、`renying-offline.html`、`src/`、`models/`、`tools/` 与 `docs/`）。独立站点 `bigbraindevbros.github.io/BladeShadow/` 照常游玩；在平台上打开时自动注入 `BB.auth` 与 `bb-link.js` 账号关联桥。
 
 ```
 node tools/add-bladeshadow.mjs --game <BladeShadow 仓库文件夹> --site <拼好的网站>

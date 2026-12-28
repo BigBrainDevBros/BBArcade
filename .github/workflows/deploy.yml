@@ -29,7 +29,7 @@ jobs:
     permissions:
       contents: write
       pages: write
-    # 一次只上一版，后来的排队，不打断正在上的。同步 FaceOff 另排一队，免得把排着的提交挤掉
+    # 一次只上一版，后来的排队，不打断正在上的。同步 FaceOff、刃影另排一队，免得把排着的提交挤掉
     concurrency:
       group: ${{ github.event_name == 'schedule' && 'live-faceoff' || 'live' }}
       cancel-in-progress: false
@@ -63,8 +63,12 @@ jobs:
         id: fo
         run: node tools/live.mjs faceoff --pages "$RUNNER_TEMP/pages" --to "$RUNNER_TEMP/faceoff"
 
+      - name: 取刃影
+        id: bs
+        run: node tools/live.mjs bladeshadow --pages "$RUNNER_TEMP/pages" --to "$RUNNER_TEMP/bladeshadow"
+
       - name: 拼整站
-        run: node "$RUNNER_TEMP/src/tools/build.mjs" --faceoff "$RUNNER_TEMP/faceoff" --out "$RUNNER_TEMP/site"
+        run: node "$RUNNER_TEMP/src/tools/build.mjs" --faceoff "$RUNNER_TEMP/faceoff" --bladeshadow "$RUNNER_TEMP/bladeshadow" --out "$RUNNER_TEMP/site"
 
       - name: 跑检查
         run: node "$RUNNER_TEMP/src/tests/ci.mjs" "$RUNNER_TEMP/site"
@@ -74,8 +78,9 @@ jobs:
         env:
           SOURCE: ${{ steps.src.outputs.sha }}
           FACEOFF: ${{ steps.fo.outputs.faceoff }}
+          BLADESHADOW: ${{ steps.bs.outputs.bladeshadow }}
           HOW: ${{ github.event_name == 'workflow_dispatch' && '--by-hand' || github.event_name == 'schedule' && '--once' || '' }}
-        run: node tools/live.mjs publish --site "$RUNNER_TEMP/site" --pages "$RUNNER_TEMP/pages" --source "$SOURCE" --faceoff "$FACEOFF" $HOW
+        run: node tools/live.mjs publish --site "$RUNNER_TEMP/site" --pages "$RUNNER_TEMP/pages" --source "$SOURCE" --faceoff "$FACEOFF" --bladeshadow "$BLADESHADOW" $HOW
 
       - name: 等 bbarcade.fun 换成这一版
         if: steps.pub.outputs.skipped != 'true'

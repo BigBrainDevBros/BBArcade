@@ -29,8 +29,9 @@
      每个角色身上只染一种矿物色。身子侧向对手，脸转过来对着看戏的人（亮相）。 */
   Object.assign(COL, { cinnabar: ['#b23a2a', '#862a20'], malachite: ['#3b7c68', '#285848'], indigo: ['#3a5686', '#27395e'], ochre: ['#a9662b', '#7c4a22'], violet: ['#72527f', '#4e365a'], bone: ['#cdbb94', '#948058'], ink: ['#2b2420', '#17120e'] });
   const INK = '#17120e', INK2 = 'rgba(23,18,14,.5)', INK3 = 'rgba(23,18,14,.3)', WASH = 'rgba(23,18,14,.66)', PALE = 'rgba(23,18,14,.36)', FADE = 'url(#pp-fade)', GLOW = '#f3e9cf', HOT = '#cf5226', PAPER = '#f5edd8', SKIN = '#f1e6cd', SKIN2 = '#e2d2b1';
+  const _bbTouch = () => typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches));
   const _defs0 = A.defs;
-  A.defs = () => _defs0() + `
+  A.defs = () => _bbTouch() ? '<!-- bb-ios-safe-defs --><filter id="pp-ink"></filter><filter id="pp-rough"></filter><filter id="ink-bleed"></filter>' : _defs0() + `
 <filter id="pp-ink" x="-14%" y="-12%" width="128%" height="124%" color-interpolation-filters="sRGB">
 <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="11" result="nE"/>
 <feDisplacementMap in="SourceGraphic" in2="nE" scale="4.2" xChannelSelector="R" yChannelSelector="G" result="S"/>
@@ -513,7 +514,7 @@
   };
 
   /* ---- 幕布：一张图当整个戏台的底 ---- */
-  A.screenTexture = () => {
+  A.screenTexture = () => { /* bb-ios-safe-tex */ if (_bbTouch()) return 'none';
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .6" numOctaves="3" seed="11"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .2  0 0 0 0 .05  0 0 0 .22 0"/></filter><filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".7 .015" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .2  0 0 0 0 .05  0 0 0 .16 0"/></filter><rect width="400" height="400" filter="url(#f)"/><rect width="400" height="400" filter="url(#g)"/></svg>`;
     return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
   };
