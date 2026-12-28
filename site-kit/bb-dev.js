@@ -85,8 +85,8 @@
 
   function getClient() {
     var bb = window.BB;
-    if (bb && bb.auth && typeof bb.auth.client === 'function') {
-      try { return bb.auth.client(); } catch (e) { return null; }
+    if (bb && bb.auth && bb.auth.client) {
+      try { return typeof bb.auth.client === 'function' ? bb.auth.client() : bb.auth.client; } catch (e) { return null; }
     }
     return null;
   }
@@ -398,9 +398,13 @@
     onChange: onChange
   };
 
-  // Auto-refresh when auth initializes
-  if (window.BB && window.BB.auth && typeof window.BB.auth.onChange === 'function') {
-    window.BB.auth.onChange(function () { refresh(); });
+  // Auto-refresh when auth initializes or changes
+  if (window.BB && window.BB.auth) {
+    if (typeof window.BB.auth.on === 'function') window.BB.auth.on(function () { refresh(); });
+    else if (typeof window.BB.auth.onChange === 'function') window.BB.auth.onChange(function () { refresh(); });
+    if (window.BB.auth.ready && typeof window.BB.auth.ready.then === 'function') {
+      window.BB.auth.ready.then(function () { refresh(); });
+    }
   }
   setTimeout(refresh, 0);
 })();
