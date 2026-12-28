@@ -1,6 +1,8 @@
-/* ChangMing Developer Auto Mode (Optimal Card Selection & Sequencing).
- * Drives the real ChangMing combat engine (CM.G.combat, CM.CARDS, CM.ui.devPlay / devEndTurn).
- * Also remains unit-testable with mock combat states via CMDevAuto.chooseBestPlay().
+/* ChangMing Developer Auto Mode (Full-Match Autonomous AI & Native Auto Button).
+ * - Syncs the native #cm-dev-auto header button inside active match interfaces whenever Developer Mode is unlocked.
+ * - Combat uses CM.tactics.suggest() (multi-step lookahead simulating draws, debuffs, buffs, and lethal lines).
+ * - Automatically navigates rewards, rests, shops, events, chests, card pickers, and map nodes until run completion.
+ * - Toggleable on or off at any time; stops cleanly when the run finishes (victory or defeat).
  */
 (function (root) {
   'use strict';
@@ -97,7 +99,7 @@
     }
     if (!playable.length) return { action: 'endTurn' };
 
-    // 1. Lethal check: kill a living enemy immediately if possible
+    // 1. Lethal check
     for (var p = 0; p < playable.length; p++) {
       if (playable[p].dmg <= 0) continue;
       for (var j = 0; j < enemies.length; j++) {
@@ -107,7 +109,7 @@
       }
     }
 
-    // 2. Defense check: play highest-value block card when incoming damage exceeds current block
+    // 2. Defense check
     var needBlock = incomingDamage(enemies) - ((c.player && c.player.block) || 0);
     if (needBlock > 0) {
       var bestBlk = null;
@@ -117,7 +119,7 @@
       if (bestBlk) return { action: 'play', index: bestBlk.i, card: bestBlk.card, target: bestBlk.needsTarget ? enemies[0] : null };
     }
 
-    // 3. Powers / buffs / draw early for optimal turn sequencing
+    // 3. Powers / buffs / draw early
     for (var q = 0; q < playable.length; q++) {
       var t = playable[q].type;
       if (t === 'pow' || t === 'power' || t === 'buff' || (playable[q].card.draw && playable[q].card.draw > 0)) {
@@ -141,30 +143,158 @@
     return { action: 'endTurn' };
   }
 
-  var timer = null;
-  var mounted = false;
-
-  function step() {
+  function syncNativeButton() {
+    if (typeof document === 'undefined') return;
+    var btn = document.getElementById('cm-dev-auto');
+    if (!btn) return;
     var dev = root.BB && root.BB.dev;
-    if (!dev || !dev.isAutoActive('changming')) return;
-    var CM = root.CM;
-    if (!CM || !CM.G || CM.G.busy) return;
+    var allowed = !!(dev && typeof dev.isAutoEnabled === 'function' && dev.isAutoEnabled('changming'));
+    var active = allowed && dev.isAutoActive('changming');
+    btn.hidden = !allowed;
+    btn.classList.toggle('on', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    var span = btn.querySelector('span');
+    if (span) span.textContent = active ? 'Auto ON' : 'Auto';
+  }
+
+  function stepCombat(CM) {
     var cm = CM.G.combat;
-    if (!cm || cm.over || cm.phase !== 'player') return;
+    if (!cm || cm.over || cm.phase !== 'player' || CM.G.busy) return false;
+
+    if (CM.tactics && typeof CM.tactics.suggest === 'function') {
+      try {
+        var plan = CM.tactics.suggest(cm, CM.G.run);
+        if (Array.isArray(plan) && plan.length > 0) {
+          var mv = plan[0];
+          var card = cm.hand.find(function (k) { return k && k.uid === mv.uid; });
+          var target = mv.target ? cm.enemies.find(function (e) { return e && e.uid === mv.target; }) : null;
+          if (card && cm.canPlay(card, target) && CM.ui && typeof CM.ui.devPlay === 'function') {
+            CM.ui.devPlay(card, target || null);
+            return true;
+          }
+        } else if (CM.ui && typeof CM.ui.devEndTurn === 'function') {
+          CM.ui.devEndTurn();
+          return true;
+        }
+      } catch (e) { /* fall through to heuristic */ }
+    }
+
     var move = chooseBestPlay(cm, CM.CARDS, CM.cardCost);
     if (move.action === 'play' && CM.ui && typeof CM.ui.devPlay === 'function') {
       CM.ui.devPlay(move.card, move.target || null);
     } else if (CM.ui && typeof CM.ui.devEndTurn === 'function') {
       CM.ui.devEndTurn();
     }
+    return true;
+  }
+
+  function stepNonCombat(CM) {
+    if (typeof document === 'undefined' || !CM || !CM.G || !CM.G.run) return;
+    var run = CM.G.run;
+    if (run.over) {
+      if (root.BB && root.BB.dev) root.BB.dev.setAutoActive('changming', false);
+      syncNativeButton();
+      return;
+    }
+
+    var hpRatio = run.maxHp > 0 ? run.hp / run.maxHp : 1;
+    var ov = document.getElementById('overlays');
+    if (ov && ov.children.length > 0) {
+      var confirmBtn = ov.querySelector('[data-act="ok"]:not([disabled]), [data-act="confirm"]:not([disabled])');
+      if (confirmBtn) { confirmBtn.click(); return; }
+
+      var brel = ov.querySelector('[data-act="brel"]');
+      if (brel) { brel.click(); return; }
+
+      var rcards = ov.querySelectorAll('[data-act="rcard"]');
+      if (rcards.length) { rcards[0].click(); return; }
+
+      var rnext = ov.querySelector('[data-act="rnext"]:not([disabled])');
+      if (rnext) { rnext.click(); return; }
+
+      var tea = ov.querySelector('[data-act="tea"]:not([disabled])');
+      var hone = ov.querySelector('[data-act="hone"]:not([disabled])');
+      if (tea || hone) {
+        if (hpRatio < 0.72 && tea) tea.click();
+        else if (hone) hone.click();
+        else if (tea) tea.click();
+        return;
+      }
+
+      var buyr = ov.querySelector('[data-act="buyr"]:not([aria-disabled="true"])');
+      if (buyr) { buyr.click(); return; }
+      var buyx = ov.querySelector('[data-act="buyx"]:not([aria-disabled="true"])');
+      if (buyx) { buyx.click(); return; }
+
+      var evo = ov.querySelector('[data-act="evo"]:not([disabled])');
+      if (evo) { evo.click(); return; }
+
+      var pickCard = ov.querySelector('.card:not(.no):not([aria-disabled="true"])');
+      if (pickCard && ov.querySelector('.pick, .picker')) { pickCard.click(); return; }
+
+      var go = ov.querySelector('[data-act="go"]:not([disabled])');
+      if (go) { go.click(); return; }
+
+      var rskip = ov.querySelector('[data-act="rskip"]:not([disabled])');
+      if (rskip) { rskip.click(); return; }
+      return;
+    }
+
+    var nodes = Array.prototype.slice.call(document.querySelectorAll('.mapv .node.open[data-act="node"]'));
+    if (nodes.length) {
+      var order = hpRatio < 0.6
+        ? ['rest', 'chest', 'fight', 'event', 'shop', 'elite', 'boss']
+        : (hpRatio >= 0.72
+          ? ['chest', 'elite', 'fight', 'event', 'rest', 'shop', 'boss']
+          : ['chest', 'fight', 'event', 'rest', 'shop', 'elite', 'boss']);
+      for (var i = 0; i < order.length; i++) {
+        var found = nodes.find(function (n) { return n.classList.contains(order[i]); });
+        if (found) { found.click(); return; }
+      }
+      nodes[0].click();
+    }
+  }
+
+  var timer = null;
+  var mounted = false;
+
+  function step() {
+    syncNativeButton();
+    var dev = root.BB && root.BB.dev;
+    if (!dev || !dev.isAutoActive('changming')) return;
+    var CM = root.CM;
+    if (!CM || !CM.G || CM.G.busy) return;
+    if (CM.G.combat) stepCombat(CM);
+    else stepNonCombat(CM);
   }
 
   function sync(active) {
-    if (active && !timer) timer = setInterval(step, 380);
+    syncNativeButton();
+    if (active && !timer) timer = setInterval(step, 420);
     else if (!active && timer) { clearInterval(timer); timer = null; }
   }
 
+  function wireUI() {
+    var CM = root.CM;
+    if (!CM || !CM.ui || !CM.ui.ACT) return;
+    if (!CM.ui.ACT.devauto) {
+      CM.ui.ACT.devauto = function () {
+        var dev = root.BB && root.BB.dev;
+        if (!dev || !dev.isAutoEnabled('changming')) return;
+        var next = dev.setAutoActive('changming', !dev.isAutoActive('changming'));
+        sync(next);
+      };
+    }
+    if (typeof CM.ui.on === 'function' && !CM.ui._devAutoHooked) {
+      CM.ui._devAutoHooked = true;
+      CM.ui.on('combat', syncNativeButton);
+      CM.ui.on('turn', syncNativeButton);
+    }
+  }
+
   function mountBtn() {
+    wireUI();
+    syncNativeButton();
     if (mounted) return;
     if (!(root.BB && root.BB.dev && typeof root.BB.dev.mountAutoButton === 'function')) return;
     mounted = true;
@@ -175,14 +305,23 @@
       onToggle: sync
     });
     if (root.BB.dev.isAutoActive('changming')) sync(true);
-    root.BB.dev.onChange(function () { sync(root.BB.dev.isAutoActive('changming')); });
+    root.BB.dev.onChange(function () {
+      syncNativeButton();
+      sync(root.BB.dev.isAutoActive('changming'));
+    });
   }
 
-  root.CMDevAuto = { chooseBestPlay: chooseBestPlay, step: step, mount: mountBtn };
+  root.CMDevAuto = { chooseBestPlay: chooseBestPlay, step: step, mount: mountBtn, syncButton: syncNativeButton };
 
   mountBtn();
   if (typeof root.addEventListener === 'function') {
     root.addEventListener('bb:dev-ready', mountBtn);
     root.addEventListener('DOMContentLoaded', mountBtn);
+  }
+  if (typeof MutationObserver === 'function' && typeof document !== 'undefined') {
+    var mo = new MutationObserver(syncNativeButton);
+    var startObs = function () { if (document.getElementById('view')) mo.observe(document.getElementById('view'), { childList: true }); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObs, { once: true });
+    else startObs();
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

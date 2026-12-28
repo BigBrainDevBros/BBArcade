@@ -54,5 +54,6 @@ jobs:
       contents: write
       pages: write
     uses: ./.github/workflows/deploy.yml
+    secrets: inherit
     with:
       version: ${{ needs.look.outputs.source }}
