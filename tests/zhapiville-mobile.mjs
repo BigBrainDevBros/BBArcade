@@ -5,7 +5,7 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 
 const petSrc = fs.readFileSync(path.join(ROOT, 'games/zhapiville/src/rules/pet.js'), 'utf8');
-assert.match(petSrc, /if \(out\.own\.length >= 2 && out\.out < 0\) out\.out = 0;/, 'default pet must follow when owning multiple pets');
+assert.match(petSrc, /if \(out\.own\.length >= 2 && out\.out < 0 && !out\.stay\) out\.out = 0;/, 'default pet must follow when owning multiple pets');
 
 const bikeSrc = fs.readFileSync(path.join(ROOT, 'games/zhapiville/src/world/bike.js'), 'utf8');
 assert.match(bikeSrc, /function summon\(\)/, 'bike.summon() must exist');

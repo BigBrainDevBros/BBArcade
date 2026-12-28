@@ -30,7 +30,8 @@ export function goodPet(p) {
   out.own = Array.isArray(p.own) ? p.own.filter((o) => o && typeof o === 'object' && typeof o.id === 'string' && has(PETS, o.id) && Number.isInteger(o.c) && o.c >= 0 && o.c < PETS[o.id].c)
     .filter((o, i, a) => a.findIndex((x) => x.id === o.id && x.c === o.c) === i).map((o) => ({ id: o.id, c: o.c, day: int(o.day, -1, 1e7, -1) })) : [];
   out.out = int(p.out, -1, out.own.length - 1, out.own.length ? 0 : -1);
-  if (out.own.length >= 2 && out.out < 0) out.out = 0;
+  if (p.stay === true) out.stay = true;
+  if (out.own.length >= 2 && out.out < 0 && !out.stay) out.out = 0;
   for (const k of ['patDay', 'giftDay', 'hatchDay', 'fedDay']) out[k] = int(p[k], -1, 1e7, -1);
   out.bank = int(p.bank, 0, 99, 0);
   return out;
@@ -124,6 +125,7 @@ export function petOut(st, a, now, ev) {
   const p = open(st, now);
   if (!Number.isInteger(a.i) || a.i < -1 || a.i >= p.own.length) deny('bad_pet');
   p.out = a.i;
+  if (a.i === -1) p.stay = true; else delete p.stay;
   ev.push({ type: 'pet_out', i: a.i });
 }
 

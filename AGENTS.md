@@ -1,0 +1,25 @@
+# Agent Guidelines For BBArcade
+
+Follow the canonical organization rules in `BigBrainDevBros/.github` (`template.md` and `check.md`).
+
+## Core Invariants
+
+- **Four-Game Ecosystem**: BBArcade integrates **ZhapiVille**, **FaceOff**, **BladeShadow**, and **ChangMing** while keeping standalone game repositories self-contained.
+- **Project Separation**: **VANTAGE** is an independent project and must remain excluded from BBArcade integration and branding changes.
+- **Developer Key Security**: Never commit raw developer access keys or `site-kit/bb-dev-local.js`. Configure `BB_DEV_KEY` or `BB_DEV_KEY_HASH` via GitHub Actions Secrets or `node tools/set-dev-key.mjs`.
+- **Commit And Naming Rules**: Use `type: word1 word2 word3` commits, lowercase paths (`CNAME`, `AGENTS.md`, `.github/CODEOWNERS` exempt), Title Case headings, and zero emojis.
+
+## GitHub Actions Workflows
+
+- `Deploy BBArcade` (`.github/workflows/deploy.yml`): Builds the full site, runs `tests/ci.mjs`, publishes to `gh-pages`, and verifies `bbarcade.fun`.
+- `Sync Integrated Games` (`.github/workflows/faceoff.yml`): Checks every 10 minutes for new live releases of FaceOff and BladeShadow and redeploys through `Deploy BBArcade`.
+
+## Local Verification Commands
+
+```bash
+node tools/build.mjs --faceoff ../FaceOff --bladeshadow ../BladeShadow --out /tmp/bb-site
+node tests/ci.mjs /tmp/bb-site
+node tests/dev-portal.mjs
+node tests/zhapiville-mobile.mjs
+node tests/mobile-compat.mjs
+```
