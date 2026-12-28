@@ -256,6 +256,7 @@
     state.role = 'local-owner';
     state.enabled = true;
     state.auto_mode_enabled = true;
+    state.auto_games = { zhapiville: true, bladeshadow: true, faceoff: true, changming: true };
     state.sandbox_isolated = true;
     state.updated_at = new Date().toISOString();
     saveMobileState();
