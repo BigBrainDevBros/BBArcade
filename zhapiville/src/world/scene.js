@@ -11,6 +11,19 @@ export class Scene extends Ground {
     this.props = new Layer(this.group, 600, 'blend');
     this.buildProps(); this.buildCollision();
   }
+  setShellTexture(tex) {
+    if (!this.terrain || !this.terrain.mesh || !this.terrain.mesh.material) return;
+    const base = this.map.shell && this.art.has(this.map.shell) ? this.art.frame(this.map.shell).atlas.texture : null;
+    const next = tex || base;
+    if (next && this.terrain.mesh.material.map !== next) {
+      if (!this._shellOwnMat) {
+        this.terrain.mesh.material = this.terrain.mesh.material.clone();
+        this._shellOwnMat = true;
+      }
+      this.terrain.mesh.material.map = next;
+      this.terrain.mesh.material.needsUpdate = true;
+    }
+  }
   buildFloor() {
     const { map, art } = this;
     /* 整间画成一张的：直接贴那一张 */

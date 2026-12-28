@@ -1,0 +1,118 @@
+# ==============================================================================
+# SECTION 1: WORKING & PRESERVED FILES (Explicit Whitelists)
+# ==============================================================================
+# Whitelist active project sources, configuration definitions, and docs.
+!src/
+!assets/
+!cloudflare/
+!tools/
+!docs/
+!src/models/
+!index.html
+!renying-offline.html
+!renying.html
+!readme*.md
+!license
+!security.md
+!.gitignore
+!.github/
+
+# ==============================================================================
+# SECTION 2: HIDDEN & IGNORED ARTIFACTS
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 2.1 macOS System & Volume Metadata
+# ------------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+.ds_store
+._*
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+.fseventsd
+Icon?
+Thumbs.db
+desktop.ini
+
+# ------------------------------------------------------------------------------
+# 2.2 Editors & User Workspace State
+# ------------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.xcuserdatad/
+xcuserdata/
+*.xcuserstate
+.claude/
+.gemini/
+.cursor/
+.windsurf/
+.codex/
+antigravity.json
+.nodeterm/
+
+# ------------------------------------------------------------------------------
+# 2.3 Build Products, Caches & Output Directories
+# ------------------------------------------------------------------------------
+build/
+dist/
+DerivedData/
+.build/
+_site/
+node_modules/
+.npm/
+*.pyc
+__pycache__/
+*.egg-info/
+.wrangler/
+cloudflare/.wrangler/
+*.zip
+*.tar.gz
+tools/music/out/
+
+# ------------------------------------------------------------------------------
+# 2.4 Test And Audit Output
+# ------------------------------------------------------------------------------
+ci-ui/
+ci-hud/
+ci-hud-ov/
+ci-touch/
+ci-net/
+ci-perf/
+ci-firstload/
+ci-kb/
+ci-*/
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+
+# ------------------------------------------------------------------------------
+# 2.5 Secrets, Local Data, Models & Logs
+# ------------------------------------------------------------------------------
+.env
+.env.*
+.dev.vars
+*service-account*.json
+*serviceAccount*.json
+*.pem
+*.key
+*.p12
+backup-*.sql
+*.db
+*.sqlite
+*.sqlite3
+*.log
+src/models/*.txt
+src/models/*.log
+data/
+!src/data/
+logs/
+scratch/
+tmp/
+.local/

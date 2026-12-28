@@ -86,6 +86,7 @@ function registerFriends(ui, game) {
         h('span', { class: 'tn-muted tn-small tn-row' }, uiIcon(same ? 'home' : 'tram'), same ? (m.slot >= 0 ? (game.world && game.world.homeLabel ? game.world.homeLabel(m.slot, m.town || game.state.town) : (m.slot + 1) + ' 号') : '同镇') : C.townName ? C.townName(m.town) : m.town,
           n.length ? h('span', { class: 'tn-b-crops' }, itemIcon(mainCrop(n)), n.length + ' 格') : null)),
       h('span', { class: ['tn-b-on', m.online && 'yes'] }, h('i'), m.online ? '在线' : '不在'),
+      iconButton({ icon: 'market', title: '看 ' + m.name + ' 的摊位', class: 'tn-v-visit', onClick: () => ui.open('market', { seller: m.uid, sellerName: m.name }) }),
       iconButton({ icon: 'home', title: '去 ' + m.name + ' 家串门', class: 'tn-v-visit', onClick: () => visit(game, m) }),
       m.friend ? iconButton({ icon: 'close', title: '不再关注', class: 'tn-v-del', onClick: () => remove(m) })
         : iconButton({ icon: 'plus', title: '加 ' + m.name + ' 为好友', class: 'tn-v-visit tn-v-addp', onClick: () => add(m.name) }));

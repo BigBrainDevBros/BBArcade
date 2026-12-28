@@ -10,7 +10,7 @@ import { textField } from './social.js';
 import { visit } from './folk.js';
 import { drawTown, hits, widthOf, blockX, skinOf, BW, BH } from './townmap.js';
 import { mergePlan, trimPatch, townInfo, livedIn, STREET_NAME_MAX } from '../net/townplan.js';
-import { FENCES, cleanYard } from '../data/yards.js';
+import { FENCES, HOUSE_COLORS, HOUSE_ARCHS, WALL_THEMES, FLOOR_THEMES, archLookOf, cleanYard, yardView } from '../data/yards.js';
 import { DECOR, SPOTS, defaultPlan, decorAt } from '../data/townplan.js';
 import { LOOKS } from '../data/looks.js';
 import { KINDS } from '../data/districts.js';
@@ -23,7 +23,7 @@ const nameOf = (l, id) => (l.find((x) => x.id === id) || l[0]).name;
 const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 export default function register(ui, game) {
-  useCss('tn-townhall-css', new URL('./panels-townhall.css?v=a004a2952751', import.meta.url).href);
+  useCss('tn-townhall-css', new URL('./panels-townhall.css?v=3c4232997246', import.meta.url).href);
   const TP = () => (game.backend && game.backend.townplan) || null;
   const real = () => (TP() ? TP().plan() : defaultPlan());
   let draft = null, tab = 'home', sel = { home: null, area: 1, public: SPOTS[0].id }, people = null, scroll = null;       // 改到一半关了面板，下次接着改
@@ -152,29 +152,45 @@ export default function register(ui, game) {
     // ------------------------------------------------------------ 房子
     /** 这一户的样子：真的那座房子（assets/looks 里那张皮）、门前一整排栅栏。自己换栅栏，这儿跟着变 */
     function scene(k, sk, y, free) {
-      const VW = 84, VH = 60, c = h('canvas', { width: VW, height: VH, class: 'tn-th-scene', 'aria-hidden': 'true' }), g = c.getContext('2d'), G = LOOKS[k].ground; g.imageSmoothingEnabled = false;
-      g.fillStyle = '#BFE4F2'; g.fillRect(0, 0, VW, 14); g.fillStyle = '#DDF2F0'; g.fillRect(0, 14, VW, 8); g.fillStyle = G.forest; for (let x = 0; x < VW; x++) g.fillRect(x, 19 - Math.round(2 * Math.sin(x * .45) + 1.6 * Math.sin(x * .17 + k)), 1, 12);
+      const yv = yardView(y);
+      const al = yv.arch !== 'auto' ? archLookOf(yv.arch) : -1;
+      const hk = al >= 0 ? al : k;
+      const hs = yv.house !== 'auto' ? yv.house : sk.skin;
+      const VW = 84, VH = 60, c = h('canvas', { width: VW, height: VH, class: 'tn-th-scene', 'aria-hidden': 'true' }), g = c.getContext('2d'), G = LOOKS[hk].ground; g.imageSmoothingEnabled = false;
+      g.fillStyle = '#BFE4F2'; g.fillRect(0, 0, VW, 14); g.fillStyle = '#DDF2F0'; g.fillRect(0, 14, VW, 8); g.fillStyle = G.forest; for (let x = 0; x < VW; x++) g.fillRect(x, 19 - Math.round(2 * Math.sin(x * .45) + 1.6 * Math.sin(x * .17 + hk)), 1, 12);
       g.fillStyle = G.grass; g.fillRect(0, 24, VW, VH - 24); g.fillStyle = 'rgba(43,34,40,.10)'; for (let i = 0; i < 46; i++) g.fillRect((i * 37) % VW, 26 + (i * 23) % 34, 2, 1); g.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 40; i++) g.fillRect((i * 53 + 7) % VW, 25 + (i * 29) % 35, 1, 1);
       g.fillStyle = G.dirt; g.fillRect(36, 48, 12, 12);
-      Promise.all([sheet2d('looks/' + k), sheet2d('hall')]).then(([L, H]) => {
-        for (const [f, x, by] of [['tree_oak_a~' + k, -8, 42], ['tree_pine~' + k, 62, 42]]) { const r = L.frames[f]; if (r) L.draw(g, f, x, by - r.h); }
-        g.fillStyle = 'rgba(43,34,40,.22)'; g.fillRect(21, 50, 43, 2); L.draw(g, 'house_' + sk.skin + (sk.side ? '_' + sk.side : '') + '~' + k, 18, -4); H.draw(g, 'front_' + y.fence + '_' + (y.shut ? 'shut' : 'open'), 0, 43); if (free) H.draw(g, 'pin_free', 66, 34);
+      Promise.all([sheet2d('looks/' + hk), sheet2d('hall')]).then(([L, H]) => {
+        for (const [f, x, by] of [['tree_oak_a~' + hk, -8, 42], ['tree_pine~' + hk, 62, 42]]) { const r = L.frames[f]; if (r) L.draw(g, f, x, by - r.h); }
+        g.fillStyle = 'rgba(43,34,40,.22)'; g.fillRect(21, 50, 43, 2); L.draw(g, 'house_' + hs + (sk.side ? '_' + sk.side : '') + '~' + hk, 18, -4); H.draw(g, 'front_' + yv.fence + '_' + (yv.shut ? 'shut' : 'open'), 0, 43); if (free) H.draw(g, 'pin_free', 66, 34);
       });
       return c;
     }
+    function swatchBtn(key, label, on, bg, fn) {
+      const b = h('button', { type: 'button', class: ['tn-th-sw', on && 'on'], 'aria-label': label, 'aria-pressed': on ? 'true' : 'false', dataset: { key } }, h('i', { style: { background: bg } }));
+      tooltip(b, label); b.addEventListener('click', () => { if (on) return; sfx('click'); fn(); }); return b;
+    }
     function home(T) {
-      const slot = sel.home, s = streetOf(slot), lay = s < 1 ? 'mix' : layoutOf(T.plan, s), k = s < 1 ? 0 : streetLookOf(T.plan, s), who = T.members.find((m) => m.slot === slot), me = who && who.me, y = cleanYard(me ? game.state.plot && game.state.plot.yard : who && who.plot && who.plot.yard);
+      const slot = sel.home, s = streetOf(slot), lay = s < 1 ? 'mix' : layoutOf(T.plan, s), k = s < 1 ? 0 : streetLookOf(T.plan, s), who = T.members.find((m) => m.slot === slot), me = who && who.me, y = yardView(me ? game.state.plot && game.state.plot.yard : who && who.plot && who.plot.yard);
       const id = h('div', { class: 'tn-th-who' }, h('span', { class: 'tn-th-face' }, who ? avatar(who.look) : null, h('b', { class: 'big' }, who ? who.name : '空着')), h('small', null, homeLabel(slot, T.plan), who && who.online && !me ? h('i', { class: 'tn-th-on' }) : null));
       if (me) { const g = button({ label: y.shut ? '开院门' : '关院门', title: y.shut ? '现在别人进不来' : '现在谁都能进', small: true, onClick: () => setYard({ shut: !y.shut }) }); g.dataset.key = 'gate'; id.append(g); }
       else if (who) id.append(button({ label: '去看看', small: true, onClick: () => visit(game, who) }));
-      return h('div', { class: ['tn-th-row home', me && 'me'] }, scene(k, skinOf(slot, s, lay), y, !who), id, me ? h('div', { class: 'tn-th-fences' }, FENCES.map((f) => pick('f:' + f.id, f.name, y.fence === f.id, pic('yard_' + f.id + '_' + (y.shut ? 'shut' : 'open'), '', 'calc(var(--px) - 1)'), () => setYard({ fence: f.id })))) : along(T, s));
+      const base = h('div', { class: ['tn-th-row home', me && 'me'] }, scene(k, skinOf(slot, s, lay), y, !who), id, me ? h('div', { class: 'tn-th-fences' }, FENCES.map((f) => pick('f:' + f.id, f.name, y.fence === f.id, pic('yard_' + f.id + '_' + (y.shut ? 'shut' : 'open'), '', 'calc(var(--px) - 1)'), () => setYard({ fence: f.id })))) : along(T, s));
+      if (!me) return base;
+      const custom = h('div', { class: 'tn-th-custom' },
+        h('div', { class: 'tn-th-crow' }, h('span', { class: 'tn-th-clab' }, '屋色'), HOUSE_COLORS.map((c) => swatchBtn('hc:' + c.id, c.name, y.house === c.id, c.swatch, () => setYard({ house: c.id })))),
+        h('div', { class: 'tn-th-crow' }, h('span', { class: 'tn-th-clab' }, '风格'), HOUSE_ARCHS.map((a) => { const b = h('button', { type: 'button', class: ['tn-th-pill', y.arch === a.id && 'on'], 'aria-pressed': y.arch === a.id ? 'true' : 'false', dataset: { key: 'ha:' + a.id } }, a.name.slice(0, 2)); tooltip(b, a.name); b.addEventListener('click', () => { if (y.arch === a.id) return; sfx('click'); setYard({ arch: a.id }); }); return b; })),
+        h('div', { class: 'tn-th-crow' }, h('span', { class: 'tn-th-clab' }, '墙纸'), WALL_THEMES.map((w) => swatchBtn('hw:' + w.id, w.name, y.wall === w.id, w.swatch, () => setYard({ wall: w.id })))),
+        h('div', { class: 'tn-th-crow' }, h('span', { class: 'tn-th-clab' }, '地板'), FLOOR_THEMES.map((f) => swatchBtn('hf:' + f.id, f.name, y.floor === f.id, f.swatch, () => setYard({ floor: f.id })))),
+      );
+      return h('div', { class: 'tn-th-homewrap' }, base, custom);
     }
     /** 这条街上都有谁：一排脸，点谁看谁家 */
     function along(T, s) {
       const l = T.members.filter((m) => streetOf(m.slot) === s).sort((a, b) => a.slot - b.slot); if (l.length < 2) return null;
       return h('div', { class: 'tn-th-faces' }, l.map((m) => pick('w:' + m.slot, m.name, m.slot === sel.home, avatar(m.look), () => { sel.home = m.slot; panel.rerender(); })));
     }
-    /* 自己家：六种栅栏、一扇门。点了就换，外面院子也跟着换 */
+    /* 自己家：栅栏、院门、外观和室内主题。点了就换，外面院子和屋里跟着换 */
     async function setYard(o) { const r = await game.backend.act({ type: 'yard', ...o }); if (r.ok) sfx(o.shut === undefined ? 'plank' : 'click'); else { sfx('bad'); toast(errText(r), 'bad'); } }
     /** 一张能点的小图；不能点的时候只是一张图 */
     function pick(key, label, on, img, fn, off) {

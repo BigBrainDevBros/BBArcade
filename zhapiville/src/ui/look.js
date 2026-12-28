@@ -7,7 +7,7 @@ import { h, openPanel, uiIcon, itemIcon, button, tooltip, sfx, currentPanel, ite
 
 function useCss() {
   if (document.getElementById('tn-b-css')) return;
-  document.head.appendChild(h('link', { id: 'tn-b-css', rel: 'stylesheet', href: new URL('./panels-b.css?v=a004a2952751', import.meta.url).href }));
+  document.head.appendChild(h('link', { id: 'tn-b-css', rel: 'stylesheet', href: new URL('./panels-b.css?v=3c4232997246', import.meta.url).href }));
 }
 
 const ROWS = [
@@ -17,8 +17,9 @@ const ROWS = [
   { key: 'shirt', label: '上衣', pal: 'shirt' },
   { key: 'pants', label: '裤子', pal: 'pants' },
   { key: 'hat', label: '帽子', pal: null, hat: true },
+  { key: 'acc', label: '配饰', pal: null, acc: true },
 ];
-const LOCK_TIP = { shirt: '要穿上对应的衣服才有，找裁缝买', pants: '要穿上对应的裤子才有，找裁缝买', hat: '要戴过这顶帽子才有，找裁缝买' };
+const LOCK_TIP = { shirt: '要穿上对应的衣服才有，找裁缝买', pants: '要穿上对应的裤子才有，找裁缝买', hat: '要戴过这顶帽子才有，找裁缝买', acc: '要戴过这件配饰才有，找裁缝买' };
 const DIRS = ['down', 'left', 'up', 'right'];
 const INK = '#2B2228', ORANGE = '#F0A04B', ORANGE2 = '#C46F2A', CREAM = '#FFF4DF';
 const NAMES = ['小满', '阿福', '豆包', '芝麻', '小橘', '团子', '阿树', '米饭', '小鹿', '青青', '阿木', '糖糖'];
@@ -34,12 +35,13 @@ function loadPal() {
 export default function register(ui, game) {
   useCss();
   loadPal();
-  const LOOK = () => game.content.LOOK || { skin: 4, hair: 8, hairStyle: 4, shirt: 8, pants: 6, hat: 4 };
+  const LOOK = () => game.content.LOOK || { skin: 4, hair: 8, hairStyle: 4, shirt: 12, pants: 9, hat: 4, acc: 6 };
   // 某一行能选的值：帽子多一个 -1（不戴）
   const valuesOf = (row) => { const n = LOOK()[row.key] || 1; const out = []; if (row.hat) out.push(-1); for (let i = 0; i < n; i++) out.push(i); return out; };
   // 没解锁的：上衣、裤子、帽子看衣柜
   const isLocked = (row, v) => {
-    if (!['shirt', 'pants', 'hat'].includes(row.key) || v < 0) return false;
+    if (!['shirt', 'pants', 'hat', 'acc'].includes(row.key) || v < 0) return false;
+    if (row.key === 'acc' && v === 0) return false;
     const w = game.rules.wardrobeOf ? game.rules.wardrobeOf(game.state) : null;
     return !!(w && w[row.key] && !w[row.key].includes(v));
   };
@@ -51,7 +53,7 @@ export default function register(ui, game) {
   ui.registerPanel('look', (params = {}) => {
     const first = !!params.first;
     const s = game.state;
-    const draft = { look: { hat: -1, ...s.look }, name: s.name, dir: 0, saving: false, wearing: false };
+    const draft = { look: { hat: -1, acc: 0, ...s.look }, name: s.name, dir: 0, saving: false, wearing: false };
     const remote = game.backend && game.backend.mode === 'remote';
     let locked = remote;
     let raf = 0, stopped = false;
@@ -117,8 +119,9 @@ export default function register(ui, game) {
         for (const row of ROWS) { const vals = valuesOf(row).filter((v) => !isLocked(row, v)); draft.look[row.key] = vals[Math.floor(Math.random() * vals.length)]; }
         panel.rerender();
       } });
+      const decorBtn = !first ? button({ label: '装潢我家', kind: 'plain', icon: 'home', onClick: () => { panel.close(); ui.open('townhall', { tab: 'home' }); } }) : null;
       const ok = button({ label: draft.saving ? '正在换…' : first ? '就这样，进镇！' : '就这样', icon: 'check', class: 'tn-b-ok', onClick: save, disabled: draft.saving });
-      body.appendChild(h('div', { class: 'tn-b-lookfoot' }, rnd, h('span', { class: 'tn-gap' }), ok));
+      body.appendChild(h('div', { class: 'tn-b-lookfoot' }, rnd, decorBtn, h('span', { class: 'tn-gap' }), ok));
 
       // ---------------- 动起来
       let t0 = performance.now();
@@ -156,22 +159,41 @@ export default function register(ui, game) {
       const strip = h('span', { class: 'tn-b-sws', role: 'radiogroup', 'aria-label': row.label });
       for (const i of vals) {
         const on = i === cur, lock = isLocked(row, i);
-        const label = row.hat ? (i < 0 ? '不戴帽子' : clothName('hat', i) || '帽子 ' + (i + 1)) : row.label + ' ' + (i + 1);
+        const label = row.hat ? (i < 0 ? '不戴帽子' : clothName('hat', i) || '帽子 ' + (i + 1)) : row.acc ? (i === 0 ? '无配饰' : clothName('acc', i) || '配饰 ' + i) : row.label + ' ' + (i + 1);
         const b = h('button', { type: 'button', class: ['tn-b-sw', on && 'on', !row.pal && 'style', lock && 'tn-v-swlock'], role: 'radio', 'aria-checked': on ? 'true' : 'false', 'aria-label': label + (lock ? '（没解锁）' : ''), dataset: { key: row.key + ':' + i } },
           chip(row, i, on, lock), lock ? h('span', { class: 'tn-v-swlockico' }, uiIcon('lock')) : null);
-        if (lock) tooltip(b, (row.key === 'hat' ? '' : (clothName(row.key, i) || '') + ' · ') + lockTip(row, i));
-        else if (row.hat || row.key === 'shirt' || row.key === 'pants') { const nm = row.hat ? label : clothName(row.key, i); if (nm) tooltip(b, nm); }
+        if (lock) tooltip(b, (row.key === 'hat' || row.key === 'acc' ? '' : (clothName(row.key, i) || '') + ' · ') + lockTip(row, i));
+        else if (row.hat || row.acc || row.key === 'shirt' || row.key === 'pants') { const nm = (row.hat || row.acc) ? label : clothName(row.key, i); if (nm) tooltip(b, nm); }
         b.addEventListener('click', () => { if (lock) { sfx('bad'); ui.toast(lockTip(row, i), 'info'); return; } if (!on) set(i); });
         strip.appendChild(b);
       }
-      return h('div', { class: ['tn-b-lrow', row.hat && 'tn-v-hatrow'] },
+      return h('div', { class: ['tn-b-lrow', (row.hat || row.acc) && 'tn-v-hatrow'] },
         h('span', { class: 'tn-b-lab' }, row.label),
         strip,
       );
     }
 
-    // 色块：12×12 的像素小圆角方块（主色 + 底下两行暗色 + 左上一点高光）；发型是 18×16 的小脑袋
+    // 色块：12×12 的像素小圆角方块（主色 + 底下两行暗色 + 左上一点高光）；发型是 18×16 的小脑袋；配饰用 16×16 图标
     function chip(row, i, on, lock) {
+      if (row.acc) {
+        const W = 16, H = 16;
+        const c = h('canvas', { width: W, height: H, style: { width: 'calc(' + W + ' * var(--u))', height: 'calc(' + H + ' * var(--u))' } });
+        const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+        plate(g, W, H, on ? CREAM : lock ? '#E8D7B0' : '#F1DDB9', null, on);
+        if (i === 0) {
+          g.fillStyle = '#D9483B'; for (let k = 0; k < 5; k++) g.fillRect(W - 4 - k, 3 + k, 2, 1);
+        } else {
+          const aid = Object.keys(game.content.CLOTHES || {}).find((id) => game.content.CLOTHES[id].slot === 'acc' && game.content.CLOTHES[id].idx === i);
+          if (aid) {
+            const ic = itemIcon(aid, 1);
+            if (ic && ic.tagName === 'CANVAS') {
+              g.save(); if (lock) g.globalAlpha = 0.45; g.drawImage(ic, 0, 0, 16, 16); g.restore();
+            }
+          }
+        }
+        if (on) ring(g, W, H);
+        return c;
+      }
       if (!row.pal) {
         const W = row.hat ? 16 : 18, H = 16;
         const c = h('canvas', { width: W, height: H, style: { width: 'calc(' + W + ' * var(--u))', height: 'calc(' + H + ' * var(--u))' } });

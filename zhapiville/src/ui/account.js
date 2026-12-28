@@ -2,16 +2,10 @@
    game.backend.account：{ status: 'guest'|'in', name, signIn, signUp, signOut, canRename, rename }。
    没有 BB.auth（单独打开游戏文件夹）时登录不了，只写一句“在 bbarcade.fun 上才能登录”。
    游客在本地模式下登录成功：配了 window.TOWN_SERVER 就 reload，按新身份重新进城；没配就提示联网存档还没开通。 */
-import { h, openPanel, uiIcon, button, sfx, currentPanel } from './core.js';
-
-function useCss() {
-  if (document.getElementById('tn-b-css')) return;
-  document.head.appendChild(h('link', { id: 'tn-b-css', rel: 'stylesheet', href: new URL('./panels-b.css?v=a004a2952751', import.meta.url).href }));
-}
-const errText = (r, fb) => (r && r.error ? (typeof r.error === 'string' ? r.error : r.error.msg) : '') || fb;
+import { h, openPanel, uiIcon, button, sfx, currentPanel, useCss, errText, avatar as faceAvatar } from './core.js';
 
 export default function register(ui, game) {
-  useCss();
+  useCss('tn-b-css', new URL('./panels-b.css?v=3c4232997246', import.meta.url).href);
   const st = { user: '', err: '', busy: '', done: false, naming: false, neu: '' };
 
   ui.registerPanel('account', () => {
@@ -21,14 +15,7 @@ export default function register(ui, game) {
   function rerender() { const p = currentPanel(); if (p && p.name === 'account') p.rerender(); }
 
   // 自己的小脑袋（和留言板名单一样，从人物图里裁上半截）；没图就用账号图标
-  function avatar() {
-    const sp = game.world && game.world.charSprite ? game.world.charSprite(game.state.look, 'idle_down_0') : null;
-    if (!sp) return uiIcon('user');
-    const cv = h('canvas', { class: 'tn-b-ava', width: 20, height: 18, style: { width: 'calc(20 * var(--u))', height: 'calc(18 * var(--u))' }, 'aria-hidden': 'true' });
-    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.drawImage(sp.canvas, sp.x + 2, sp.y + (sp.h > 32 ? sp.h - 34 : 1), 20, 18, 0, 0, 20, 18);
-    return cv;
-  }
+  const avatar = () => (game.state && game.state.look ? faceAvatar(game.state.look, { class: 'tn-b-ava' }) : uiIcon('user'));
 
   function canLogin() {
     const auth = typeof window !== 'undefined' && window.BB && window.BB.auth;
@@ -63,10 +50,13 @@ export default function register(ui, game) {
         h('div', { class: 'tn-col' }, h('span', { class: 'tn-name' }, '现在是游客'), h('span', { class: 'tn-muted tn-small' }, B.persistent === false ? '隐私模式：关掉页面进度就没了' : '进度只存在这台设备上')),
       ));
       if (!canLogin()) {
-        body.appendChild(h('p', { class: 'tn-b-nologin tn-muted' }, uiIcon('lock'), '在 bbarcade.fun 上才能登录'));
+        body.appendChild(h('p', { class: 'tn-b-nologin tn-muted' }, uiIcon('lock'), '在 Big Brain Arcade 登录同步进度'));
       } else body.appendChild(form());
     }
-    body.appendChild(h('a', { class: 'tn-b-home', href: '../' }, uiIcon('home'), h('span', null, '回游戏厅')));
+    const onBB = !!window.CZ || /(^|\.)bbarcade\.fun$/i.test(location.hostname);
+    body.appendChild(onBB
+      ? h('a', { class: 'tn-b-home', href: '../' }, uiIcon('home'), h('span', null, '回游戏厅'))
+      : h('a', { class: 'tn-b-home', href: 'https://bbarcade.fun/zhapiville/', target: '_blank', rel: 'noopener' }, uiIcon('home'), h('span', null, '前往 Big Brain Arcade')));
     body.appendChild(h('p', { class: 'cz-by' }, '作者 Luffy · 与 Claude 协作'));
   }
 

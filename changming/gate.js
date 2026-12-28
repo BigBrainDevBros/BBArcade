@@ -36,7 +36,7 @@
         <svg class="g-cord" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M9 0C12 34 6 66 9 100M91 0C88 30 94 70 91 100"/></svg>
         <div class="g-sheet"><div class="g-paper" id="g-paper"></div></div>
       </div>
-      <a class="ib g-home" href="../" aria-label="回 Big Brain Arcade 游戏厅" title="Big Brain Arcade">${IC.home}</a>`;
+      <a class="ib g-home" href="${((root.BB && root.BB.auth) || /(^|\.)bbarcade\.fun$/i.test((root.location && root.location.hostname) || '')) ? '../' : 'https://bbarcade.fun/changming/'}" aria-label="回 Big Brain Arcade 游戏厅" title="Big Brain Arcade">${IC.home}</a>`;
     app.appendChild(gate);
     paper = gate.querySelector('#g-paper');
     app.classList.add('gated');

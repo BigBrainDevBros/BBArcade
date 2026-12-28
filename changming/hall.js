@@ -78,7 +78,7 @@
     if (UI.bbProfile) return UI.bbProfile();
     const p = N.profile; let g = p.sigil, name = p.name;
     const st = (i, v, l) => `<div>${ic(i)}<b>${v}</b><span>${l}</span></div>`;
-    const html = () => sheet({ cls: 'mid profile', title: '名帖', x: true, body: `<div class="pf-top">${sigil(g)}<label>艺名<input id="pf-name" maxlength="12" value="${esc(name)}" placeholder="无名氏" autocomplete="off"></label></div>
+    const html = () => sheet({ cls: 'mid profile', title: '名帖', x: true, body: `<div class="pf-top">${sigil(g)}<label>艺名<input id="pf-name" maxlength="24" value="${esc(name)}" placeholder="无名氏" autocomplete="off"></label></div>
       <div class="sigils" role="group" aria-label="印记">${N.SIGILS.map(x => `<button data-act="sig" data-g="${x}" class="${x === g ? 'on' : ''}" aria-pressed="${x === g}">${x}</button>`).join('')}</div>
       <div class="stats">${st('n_you', p.runs, '演过')}${st('n_boss', p.wins, '演到底')}${st('u_rank', p.best, '最高分')}${st('s_everlamp', p.bestAsc > 0 ? p.bestAsc : '无', '赢过的进阶')}</div>${accountNote()}`, foot: `<button class="btn enter" data-act="pf-save">${ic('u_check')}<span>记下</span></button>` });
     const el = openOv(html());

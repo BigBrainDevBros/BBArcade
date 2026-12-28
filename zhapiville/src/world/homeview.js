@@ -2,11 +2,65 @@
    - 拿着家具（或者正挪着一件）对着地板：先看得见它摆下去的样子，占哪几格、能不能放，一眼就清楚；
    - 床、衣柜收不回背包，可以整件挪：对着按 R，走到新地方按 E 放下，再按 R 就不挪了。
    屋子本身是一整张画（maps.js 的 house_room），宠物在 pets.js / petroom.js。画没加载出来就只是不画这些。 */
-import { TILE, Z, zOf } from '../engine/gfx.js';
+import { THREE, TILE, Z, zOf } from '../engine/gfx.js';
 import { HOME_W, HOME_H, HOME_ORIGIN as O, HEARTH } from './maps.js';
 import { HOME, FURNITURE } from '../data/content.js';
+import { WALL_THEMES, FLOOR_THEMES } from '../data/yards.js';
 
 const WALL_Y = O.y * TILE - 15;                         /* 挂墙的东西，底边在哪儿（护墙板上头一点） */
+
+const _roomTexCache = new Map();
+/** 根据墙纸和地板主题生成缓存的屋子贴图（不修改原图集） */
+export function themedRoomTexture(art, wallId = 'cream', floorId = 'oak') {
+  if ((wallId === 'cream' || !wallId) && (floorId === 'oak' || !floorId)) return null;
+  if (typeof document === 'undefined' || !art || !art.has || !art.has('house_room')) return null;
+  const key = wallId + '|' + floorId;
+  if (_roomTexCache.has(key)) return _roomTexCache.get(key);
+  const f = art.frame('house_room'), img = f && f.atlas && f.atlas.image;
+  if (!img) return null;
+  const wall = WALL_THEMES.find((t) => t.id === wallId) || WALL_THEMES[0];
+  const floor = FLOOR_THEMES.find((t) => t.id === floorId) || FLOOR_THEMES[0];
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, cv.width, cv.height), d = id.data;
+  const x0 = f.x, y0 = f.y, x1 = f.x + f.w, y1 = f.y + f.h;
+  const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+  for (let py = y0; py < y1; py++) {
+    const ry = py - y0;
+    for (let px = x0; px < x1; px++) {
+      const rx = px - x0, i = (py * cv.width + px) * 4;
+      if (d[i + 3] < 128) continue;
+      let r = d[i], gr = d[i + 1], b = d[i + 2];
+      const lum = (r + gr + b) / 3;
+      if (lum < 58) continue; // 保留深色描边
+      if (ry < 48 && wall.tint) {
+        // 跳过窗玻璃蓝与壁炉石头/火光
+        if (b > r + 24 && b > 140) continue;
+        if (r > 190 && gr < 140 && b < 90) continue;
+        const [tr, tg, tb] = wall.tint;
+        d[i] = clamp(r * tr); d[i + 1] = clamp(gr * tg); d[i + 2] = clamp(b * tb);
+      } else if (ry >= 48 && (floor.tint || floor.desat || floor.pattern)) {
+        if (floor.desat) {
+          const avg = lum;
+          r = r + (avg - r) * floor.desat; gr = gr + (avg - gr) * floor.desat; b = b + (avg - b) * floor.desat;
+        }
+        if (floor.tint) {
+          const [tr, tg, tb] = floor.tint;
+          r *= tr; gr *= tg; b *= tb;
+        }
+        if (floor.pattern === 'tatami' && (rx % 32 === 0 || ry % 16 === 0)) { r *= 0.84; gr *= 0.86; b *= 0.82; }
+        if (floor.pattern === 'tile' && ((Math.floor(rx / 16) + Math.floor(ry / 16)) & 1)) { r *= 0.88; gr *= 0.90; b *= 0.92; }
+        d[i] = clamp(r); d[i + 1] = clamp(gr); d[i + 2] = clamp(b);
+      }
+    }
+  }
+  g.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  _roomTexCache.set(key, t);
+  return t;
+}
 
 export function createHomeView({ game, art, player, inside, mine, items, hour, snow }) {
   const ok = !(art.byName.house || { missing: true }).missing, a1 = { alpha: 1 }, NOANCHOR = { noAnchor: true, alpha: 1 };
