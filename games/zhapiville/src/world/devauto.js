@@ -1,9 +1,12 @@
-/* ZhapiVille Developer Auto Mode (Internal QA & Progression Testing).
- * Visible and active ONLY when authorized server-side via BBArcade Developer Portal.
+/* ZhapiVille Developer Auto Mode (Internal QA & 500x Gameplay Testing).
+ * Visible and active ONLY when local developer access is active for the current page session.
  */
 export function createDevAuto(ctx) {
   const { game, player, cur, rules, plotOf, homeMap, view, out, use } = ctx;
   let timer = null;
+  let active = false;
+
+  const devSpd = () => (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.speedMultiplier === 'function' ? globalThis.BB.dev.speedMultiplier() : 1);
 
   function step() {
     const dev = globalThis.BB && globalThis.BB.dev;
@@ -16,7 +19,8 @@ export function createDevAuto(ctx) {
     if (c && !c.map.indoor && view && view.town) {
       const plot = plotOf(homeMap(view.town, s.slot), s.slot);
       if (plot && plot.farm) {
-        const seeds = Object.keys(s.bag || {}).filter((k) => k.startsWith('seed_') && s.bag[k] > 0);
+        const inv = s.inv || {};
+        const seeds = Object.keys(inv).filter((k) => k.startsWith('seed_') && inv[k] > 0);
         for (let y = 0; y < 6; y++) {
           for (let x = 0; x < 6; x++) {
             let v;
@@ -50,9 +54,16 @@ export function createDevAuto(ctx) {
     }
   }
 
-  function sync(active) {
-    if (active && !timer) timer = setInterval(step, 450);
-    else if (!active && timer) { clearInterval(timer); timer = null; }
+  function schedule() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (!active) return;
+    const ms = Math.max(40, Math.round(450 / Math.min(12, devSpd())));
+    timer = setInterval(step, ms);
+  }
+
+  function sync(next) {
+    active = !!next;
+    schedule();
   }
 
   if (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.mountAutoButton === 'function') {
@@ -66,7 +77,7 @@ export function createDevAuto(ctx) {
     globalThis.BB.dev.onChange(() => sync(globalThis.BB.dev.isAutoActive('zhapiville')));
   }
 
-  // Listen for sandbox-only test grants from Developer Portal
+  // Listen for local sandbox-only test grants
   if (typeof window !== 'undefined') {
     window.addEventListener('bb:dev-grant', (ev) => {
       const g = ev && ev.detail;
@@ -76,8 +87,8 @@ export function createDevAuto(ctx) {
       if (g.kind === 'coins') s.coins = (s.coins || 0) + (g.amount || 0);
       else if (g.kind === 'xp') s.xp = (s.xp || 0) + (g.amount || 0);
       else if (g.kind === 'item' && g.item) {
-        s.bag = s.bag || {};
-        s.bag[g.item] = (s.bag[g.item] || 0) + (g.amount || 1);
+        s.inv = s.inv || {};
+        s.inv[g.item] = (s.inv[g.item] || 0) + (g.amount || 1);
       }
       if (typeof game.emit === 'function') game.emit('state', s);
     });

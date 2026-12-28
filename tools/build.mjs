@@ -23,7 +23,11 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), KIT = path.join(ROOT, 'site-kit');
 const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+for (let i = 2; i < process.argv.length; i++) {
+  const k = process.argv[i];
+  if (k === '--dev-local') { args.devLocal = true; continue; }
+  if (k.startsWith('--')) args[k.slice(2)] = process.argv[++i];
+}
 for (const k of ['faceoff', 'bladeshadow', 'out']) if (!args[k]) { console.error('缺少 --' + k + '。用法见文件开头。'); process.exit(2); }
 const OUT = path.resolve(args.out);
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) { console.error('输出文件夹不是空的：' + OUT + '。换一个新的文件夹。'); process.exit(2); }
@@ -50,6 +54,28 @@ add('add-changming.mjs', path.join(ROOT, 'games', 'changming'));
 add('add-cozyville.mjs', path.join(ROOT, 'games', 'zhapiville'));
 add('add-faceoff.mjs', args.faceoff);
 add('add-bladeshadow.mjs', args.bladeshadow);
+
+const localKeySrc = path.join(KIT, 'bb-dev-local.js');
+if (args.devLocal && fs.existsSync(localKeySrc)) {
+  put('site-kit/bb-dev-local.js', 'bb/bb-dev-local.js');
+  const targets = [
+    ['index.html', 'bb/bb-dev.js', 'bb/bb-dev-local.js'],
+    ['changming/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
+    ['zhapiville/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
+    ['faceoff/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
+    ['bladeshadow/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
+  ];
+  for (const [rel, devSrc, localSrc] of targets) {
+    const p = path.join(OUT, rel);
+    if (!fs.existsSync(p)) continue;
+    const h = fs.readFileSync(p, 'utf8');
+    if (h.includes(devSrc) && !h.includes(localSrc)) {
+      const next = h.replace(new RegExp(`(<script[^>]*src="${devSrc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>)`), `<script src="${localSrc}"></script>\n$1`);
+      fs.writeFileSync(p, next);
+    }
+  }
+  console.log('已注入本地开发密钥配置：bb/bb-dev-local.js（仅 --dev-local）');
+}
 
 let n = 0, bytes = 0;
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(OUT);

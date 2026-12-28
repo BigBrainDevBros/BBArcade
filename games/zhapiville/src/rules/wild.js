@@ -96,8 +96,9 @@ export function fishStart(st, a, now, ev) {
   // 上一竿还在“有效期”里就不让重新甩；过期了（比如掉线）就当没这回事
   if (f && now <= f.biteAt + FISHING.windowMs) deny('fishing_busy');
   // 好鱼竿、渔船、钓鱼升级：咬钩更快（最短不少于 1 秒）
+  const devSpd = (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.speedMultiplier === 'function') ? globalThis.BB.dev.speedMultiplier() : 1;
   const k = (hasGear(st, 'rod2') ? GEAR.rod2.bite : 1) * perkMul(st, 'bite') * (1 - craftStars(st, 'fish') * CRAFT_UP.fishBite);
-  const biteAt = now + Math.max(1000, Math.round(nextInt(st, FISHING.biteMin, FISHING.biteMax) * k));
+  const biteAt = now + (devSpd > 1 ? Math.max(50, Math.round(nextInt(st, FISHING.biteMin, FISHING.biteMax) * k / devSpd)) : Math.max(1000, Math.round(nextInt(st, FISHING.biteMin, FISHING.biteMax) * k)));
   st.fishing = { token: token(st), spot: a.spot, startedAt: now, biteAt };
   ev.push({ type: 'fish_start', spot: a.spot, biteAt });
 }
@@ -136,7 +137,9 @@ export function fishFinish(st, a, now, ev) {
   // 小游戏要时间：咬钩后不到 minGameMs 就交上来的“高分”打折（挡住咬钩瞬间直接交满分的脚本）。
   // 正常玩家咬钩后要先反应、再打几秒小游戏，碰不到这条。
   // 好鱼竿：quality 额外 +0.1（打折之后再加，脚本秒收照样吃亏）
-  const qe = Math.min(1, Math.min(q, Math.max(0, now - f.biteAt) / FISHING.minGameMs) + (hasGear(st, 'rod2') ? GEAR.rod2.quality : 0));
+  const devSpd = (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.speedMultiplier === 'function') ? globalThis.BB.dev.speedMultiplier() : 1;
+  const minMs = devSpd > 1 ? Math.max(40, Math.round(FISHING.minGameMs / devSpd)) : FISHING.minGameMs;
+  const qe = Math.min(1, Math.min(q, Math.max(0, now - f.biteAt) / minMs) + (hasGear(st, 'rod2') ? GEAR.rod2.quality : 0));
   if (next(st) >= FISHING.catchBase + FISHING.catchK * qe) {
     ev.push({ type: 'fish_escaped', why: 'lost' });
     return;

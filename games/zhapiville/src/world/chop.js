@@ -108,8 +108,9 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
     const id = keyOf(t), same = job && job.id === id;
     if (job && job.hit && !same) land();
     if (same) { job.auto = job.auto || auto; if (!auto) job.want = Math.min(1, job.want + 1); return; }
+    const devSpd = (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.speedMultiplier === 'function') ? globalThis.BB.dev.speedMultiplier() : 1;
     /* 一下就好的、还没长出来的、这会儿采不了的（没力气、手艺不够、背包满）：照旧直接去采，该说什么规则来说 */
-    if (hitsOf(t.node.kind) < 2 || t.node.ready === false || !allowed(t)) { job = null; if (player.lock <= 0) reap(t); if (press && mode === 'chop') mode = ''; return; }
+    if (devSpd > 1 || hitsOf(t.node.kind) < 2 || t.node.ready === false || !allowed(t)) { job = null; if (player.lock <= 0 || devSpd > 1) reap(t); if (press && mode === 'chop') mode = ''; return; }
     job = { t, id, auto, want: 1, hit: false };
   }
   const allowed = (t) => { try { return game.rules.apply(game.state, { type: 'gather', node: t.node.id }, game.now()).ok; } catch (e) { return false; } };
