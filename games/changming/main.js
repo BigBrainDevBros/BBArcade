@@ -5,7 +5,10 @@
   async function start() {
     const app = doc.getElementById('app');
     const hasAuth = !!(root.BB && root.BB.auth && root.BB.auth.status !== 'off');
-    if (hasAuth && CM.gate) await CM.gate();
+    /* 在 bbarcade.fun 上必须登录才能玩：登录页没加载出来就不开锣，不会漏成“不登录也能玩” */
+    const onBB = /(^|\.)bbarcade\.fun$/i.test((root.location && root.location.hostname) || '');
+    if (onBB && !CM.gate) { doc.getElementById('view').innerHTML = '<p style="position:absolute;inset:0;display:grid;place-items:center;font-size:1.3em;color:#efe4cb">登录页没加载出来，刷新一下再试。</p>'; return; }
+    if ((hasAuth || onBB) && CM.gate) await CM.gate();
     CM.boot(); UI.mountKit(app); UI.bindCombat(app); UI.showTitle();
     if (root.BB && root.BB.eco && typeof root.BB.eco.report === 'function') {
       try { root.BB.eco.report('changming', 'play', 1); } catch (e) {}
