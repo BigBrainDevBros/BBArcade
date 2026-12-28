@@ -2,6 +2,22 @@
 
 2026-12-16 做的。BBArcade 的账号、《长明》的云存档、英雄榜和对台戏，后台都在 Supabase 的 **faceoff** 项目里。
 
+## 自动上线
+
+**推到 `main`，就会上线到 bbarcade.fun，所有玩家都会拿到。** 没做完、没点头的东西留在自己的分支上，不要合进 `main`。
+
+- **什么会触发**：`main` 上有新提交（直接推、合并 PR 都算）。FaceOff 仓库出了新版也会自动带过来：每 10 分钟看一次，等它在老网址上线了才拿，GitHub 忙的时候会晚一些。
+- **做什么**：拼整站 → 跑检查 → 发到 `gh-pages` → 等 bbarcade.fun 真的换成这一版，再逐个文件核对。前面哪一步没过，线上都不动。
+- **怎么看过没过**：仓库的 **Actions** 页，「上线 bbarcade.fun」。绿勾就是玩家已经拿到了；红叉点进去，看是哪一步、哪一套检查没过。线上现在是哪一版：`bbarcade.fun/deploy.json`。
+- **怎么退回**：
+  1. 最快：Actions → 「上线 bbarcade.fun」 → Run workflow，填以前那个好的提交编号。这只管到下一次提交为止。
+  2. 彻底：在 `main` 上 `git revert` 坏的那个提交再推，它会照常上线。
+  3. 要回到 2026-12-28 有自动上线以前：`gh-pages` 上每一版都留着，把那一版的文件作为一个新提交推上去。
+- **不管的事**：数据库脚本（`supabase/*.sql`）从来不会自动跑。新页面要用新表的，先跑脚本，再合进 `main`。
+- **不要再手动往 `gh-pages` 推**。真推了，内容又和 `main` 拼出来的不一样，下一次自动上线会停下来提醒，免得把那一版悄悄盖掉；把源码补进 `main` 就好，或者手动跑一次盖过去。
+
+流程在 `.github/workflows/`（`deploy.yml` 上线，`faceoff.yml` 看 FaceOff），用到的脚本是 `tools/build.mjs`、`tests/ci.mjs`、`tools/live.mjs`。不需要任何密钥。仓库 60 天没有动静时，GitHub 会停掉定时看 FaceOff 的那个，在 Actions 里点一下就能再打开。
+
 ## 一句话说明
 
 - **账号**：BBArcade 账号就是 FaceOff 账号，同一个 Supabase 项目、同一套用户名规则。FaceOff 的老玩家用原来的用户名和密码直接登录；在 BBArcade 新注册的号也能登录 FaceOff。
@@ -17,41 +33,39 @@
 | `site-kit/bb-config.js` | 后台地址和公开钥匙（这把钥匙本来就是公开的，权限靠数据库规则管）。 |
 | `site-kit/bb-auth.js` | 账号：登录、注册、退出。首页和每个游戏共用。 |
 | `site-kit/hub/bb-account.js`、`bb-account.css` | 首页右上角的账号按钮（一枚游戏币）和登录面板。 |
+| `hub/` | 首页的源码。 |
+| `games/changming/` | 《长明》的源码（2026-12-27 上线的重做版，多个存档位）。 |
+| `site-kit/root/` | `CNAME`（域名）和 `.nojekyll`，少了网站就打不开。 |
 | `site-kit/changming/cloud-bb.js` | 《长明》的云：存档、榜、对台戏房间，接到 Supabase。 |
 | `site-kit/changming/net-bb.js` | 登录状态变了重新取存档；以前没登录时留下的进度，登录或注册后并进账号（局数、胜场相加，最高分取高的），云端收下了才删；每个账号在这台设备上各收各的，换号不会串；退出时先存再清。 |
 | `site-kit/changming/gate.js`、`gate.css` | 《长明》的登录页，**必须登录才能玩**（2026-12-25 起，没有游客入口）。没登录、账号文件没加载出来、云端存档没取到，游戏都不开始；玩的时候退出登录（在哪一页退都算）会回到这里。 |
 | `site-kit/changming/account-ui.js` | 《长明》戏牌里的账号和退出，用游戏自己的样式。登录和注册在 gate.js。 |
+| `site-kit/changming/race-bb.js` | 对台戏走 BBArcade 的通道。 |
 | `site-kit/faceoff/hub-link.js` | `/faceoff/` 比 FaceOff 原样多出来的唯一一个文件：第一次来时把老网址上的进度搬过来，和首页共用一个登录。 |
-| `site-kit/faceoff/index.html` | 搬家以前的 `/faceoff/`：一页转到老网址。已经不用了，`build.mjs` 不带 `--faceoff` 时还会放它。 |
 | `site-kit/hub/hub-faceoff.js`、`hub-faceoff.css`、`fo/` | 首页上《对枪 FACEOFF》那台机器和它的画。 |
 | `tools/add-faceoff.mjs` | 把 FaceOff 装进拼好的网站，用法见下面「《对枪 FACEOFF》」。 |
 | `site-kit/404.html` | 找不到页面时显示的页。 |
 | `site-kit/icon/` | 网站图标：一根摇杆，球头是一颗粉色的大脑。首页、《长明》、`/faceoff/` 和 404 页共用；《扎啤小镇》用它自己的。 |
-| `tools/build.mjs` | 把两个页面的文件和上面这些拼成整站。 |
+| `tools/build.mjs` | 从这个仓库拼出整站，每一块从哪来写在文件开头。 |
+| `tools/add-changming.mjs` | 把《长明》接上账号和登录页，放进网站。`build.mjs` 会带上它。 |
+| `tools/live.mjs` | 自动上线的后半段：取 FaceOff、发到 `gh-pages`、核对线上。 |
+| `tests/ci.mjs` | 上线前要过的全部检查，不用装东西：`node tests/ci.mjs <拼好的文件夹>`。`tests/` 里新加的检查会自动算进来。 |
+| `tests/changming/` | 《长明》的检查：乱打、出牌建议（自动上线会跑），登录页和云存档 `gate.mjs`（要装 happy-dom）。 |
 | `tools/icon.mjs` | 画 `site-kit/icon/` 里的图标：`node tools/icon.mjs <装有 @resvg/resvg-js 的 node_modules>`。最小的 16 像素那张是一格一格点出来的，不是大图缩的。 |
-| `tests/run.mjs`、`tests/fake-supabase.js` | 用假后台把整站跑一遍的检查（80 项）。 |
+| `tests/run.mjs`、`tests/fake-supabase.js` | 用假后台把整站跑一遍的检查（要装 jsdom）。其中《长明》的几项是照旧版写的，重做版上线后还没跟着改。 |
 | `tests/icon.mjs` | 检查每一页写的图标都找得到、大小对得上：`node tests/icon.mjs <拼好的文件夹>`，不用装东西。 |
 
-## 怎么拼网站
+## 怎么在自己电脑上拼网站
 
 ```
-node tools/build.mjs --hub <首页文件夹> --changming <长明文件夹> --out <新的空文件夹> [--zhapiville games/zhapiville] [--faceoff <FaceOff 文件夹>] [--bladeshadow <BladeShadow 文件夹>]
-node tests/run.mjs <拼好的文件夹> <装有 jsdom 的 node_modules>
+git clone https://github.com/BigBrainDevBros/FaceOff faceoff
+node tools/build.mjs --faceoff faceoff --out <新的空文件夹>
+node tests/ci.mjs <拼好的文件夹>
 ```
 
-传了 `--zhapiville`、`--faceoff`、`--bladeshadow` 时会依次调用 `tools/add-cozyville.mjs`、`tools/add-faceoff.mjs`、`tools/add-bladeshadow.mjs` 把游戏装进对应路径并挂到首页。拼好的文件夹整个上传到网站托管就行，`index.html` 在最外层。
+和自动上线用的是同一套，拼出来的和线上一样（线上只多一个 `deploy.json`）。
 
-## 对两个页面的改动（都由 build.mjs 在拼好的那一份上做，原页面不动）
-
-改动很小，而且不在 BBArcade 上时不起作用，所以也可以直接并进页面本身：
-
-1. `changming/net.js` 一行：`const cl = root.claude;` → `const cl = (root.BB && root.BB.cloud) || root.claude;`
-2. `changming/ui.js` 五个小口子：`chipHTML`、`accountNote`、`showProfile` 开头各加一行“有 `UI.xxx` 就用它”；开场右下角的 Claude 分享按钮和对台戏大厅里“要登录 Claude”的提示，换成“有 `UI.footExtra` / `UI.raceNote` 就用它”。
-3. `changming/index.html`：多加载 7 个脚本和登录页的 `gate.css`；这几个文件的地址后面带 `?v=内容指纹`，换了新版浏览器不会拿旧的。`changming/main.js`：开锣前先等 `CM.gate()`，登录好、存档取到才往下走。
-4. 两个 `index.html` 各加几行网站图标。清单文件只放首页：放到《长明》里，加到主屏幕后会打开首页。
-5. 首页 `hub.js`、`index.html`：《长明》的入口从 claude.ai 的地址改成 `changming/`，在当前窗口打开；多加载账号按钮的样式和 4 个脚本。
-
-页面以后改了，build.mjs 找不到原文会停下来报是哪一处，不会改错地方。
+对《长明》和《扎啤小镇》页面的改动，都由 `tools/add-changming.mjs`、`tools/add-cozyville.mjs` 在拼好的那一份上做，源码不动；每一处按原文找，找不到就停下来报是哪一处，不会改错地方。
 
 ## 账号规则（和 FaceOff 的 `src/meta/account.js` 一致，测试里逐个对照过）
 
@@ -132,7 +146,7 @@ node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_mo
 node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_modules> play
 ```
 
-- **FaceOff 每次发新版，这里要再装一次**（重跑上面第一行，再发 gh-pages），不然两个网址的版本不一样，联机可能对不上。
+- FaceOff 发新版后，这里会自动跟上（见「自动上线」）。跟上之前的十几分钟里，两个网址的版本不一样，联机可能对不上。
 - 要先装过《扎啤小镇》（`tools/add-cozyville.mjs`），首页的机器排在它后面。
 - 老玩家的进度：浏览器按网址分开存东西。玩家第一次来时，`hub-link.js` 会带他去老网址的 `carry.html` 走一趟再回来，不到一秒，段位、战绩、僵尸纪录、设置都带过来。老网址那一份不删不改，登录凭证不带。老网址打不开就先正常玩，下次再搬。
 - 所以 FaceOff 仓库根目录的 `carry.html` 不能删，老网址的 GitHub Pages 也不能关。
@@ -140,7 +154,7 @@ node tests/faceoff-link.mjs <拼好的网站> <FaceOff 仓库文件夹> <node_mo
 
 ## 《刃影 BladeShadow》（/bladeshadow/）
 
-游戏的源码在 BladeShadow 仓库，这里只放装好的一份（排除 `cloudflare/`、`renying-offline.html`、`tools/` 与 `docs/`）。独立站点 `bigbraindevbros.github.io/RenYing/` 照常游玩；在平台上打开时自动注入 `BB.auth` 与 `bb-link.js` 账号关联桥。
+游戏的源码在 BladeShadow 仓库，现在 `/bladeshadow/` 只是一页入口，`build.mjs` 还没有把整个游戏接进来。接进来时只放装好的一份（排除 `cloudflare/`、`renying-offline.html`、`tools/` 与 `docs/`）。独立站点 `bigbraindevbros.github.io/BladeShadow/` 照常游玩；在平台上打开时自动注入 `BB.auth` 与 `bb-link.js` 账号关联桥。
 
 ```
 node tools/add-bladeshadow.mjs --game <BladeShadow 仓库文件夹> --site <拼好的网站>
