@@ -564,15 +564,52 @@
         openUnlock();
       }
     });
-    var taps = [];
+    var holdTimer = null, startX = 0, startY = 0;
+    var clearHold = function () { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+    var isUnlockTarget = function (ev) {
+      var t = ev && ev.target;
+      if (t && typeof t.closest === 'function' && (t.closest('#mark-brain') || t.closest('.mark-brain') || t.closest('.mark'))) return true;
+      var hasBrain = typeof document !== 'undefined' && !!document.getElementById('mark-brain');
+      return !hasBrain && ev && ev.clientX <= 80 && ev.clientY <= 80;
+    };
     window.addEventListener('pointerdown', function (ev) {
-      if (ev.clientX <= 80 && ev.clientY <= 80) {
-        var now = Date.now();
-        taps = taps.filter(function (t) { return now - t < 2000; });
-        taps.push(now);
-        if (taps.length >= 5) { taps = []; openUnlock(); }
-      }
+      if (!isUnlockTarget(ev)) return;
+      clearHold();
+      startX = ev.clientX || 0;
+      startY = ev.clientY || 0;
+      holdTimer = setTimeout(function () { holdTimer = null; openUnlock(); }, 3000);
     });
+    window.addEventListener('pointermove', function (ev) {
+      if (!holdTimer) return;
+      if (Math.hypot((ev.clientX || 0) - startX, (ev.clientY || 0) - startY) > 14) clearHold();
+    });
+    window.addEventListener('pointerup', clearHold);
+    window.addEventListener('pointercancel', clearHold);
+    window.addEventListener('pointerleave', clearHold);
+
+    var bindBrainGuards = function () {
+      if (typeof document === 'undefined') return;
+      var targets = document.querySelectorAll('#mark-brain, .mark-brain, .mark');
+      for (var i = 0; i < targets.length; i++) {
+        var el = targets[i];
+        if (el._bbDevGuarded) continue;
+        el._bbDevGuarded = true;
+        var stop = function (ev) { ev.preventDefault(); };
+        el.addEventListener('contextmenu', stop);
+        el.addEventListener('selectstart', stop);
+        el.addEventListener('dblclick', stop);
+        var lastTapAt = 0;
+        el.addEventListener('touchend', function (ev) {
+          var now = Date.now();
+          if (now - lastTapAt < 400) ev.preventDefault();
+          lastTapAt = now;
+        }, { passive: false });
+      }
+    };
+    if (typeof document !== 'undefined') {
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindBrainGuards, { once: true });
+      else bindBrainGuards();
+    }
     if (typeof location !== 'undefined' && (/(?:^|[?&])dev=1(?:&|$)/.test(location.search || '') || location.hash === '#dev')) {
       setTimeout(openUnlock, 150);
     }
