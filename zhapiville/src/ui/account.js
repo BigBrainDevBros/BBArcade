@@ -5,7 +5,7 @@
 import { h, openPanel, uiIcon, button, sfx, currentPanel, useCss, errText, avatar as faceAvatar } from './core.js';
 
 export default function register(ui, game) {
-  useCss('tn-b-css', new URL('./panels-b.css?v=67aeea384565', import.meta.url).href);
+  useCss('tn-b-css', new URL('./panels-b.css?v=696df22408c7', import.meta.url).href);
   const st = { user: '', err: '', busy: '', done: false, naming: false, neu: '' };
 
   ui.registerPanel('account', () => {
@@ -28,7 +28,7 @@ export default function register(ui, game) {
     if (acc.status === 'in') {
       body.appendChild(h('div', { class: 'tn-card tn-b-who' },
         h('div', { class: 'tn-inset tn-b-uico' }, avatar()),
-        h('div', { class: 'tn-col' }, h('span', { class: 'tn-muted tn-small' }, '已登录'), h('span', { class: 'tn-name' }, acc.name || game.state.name)),
+        h('div', { class: 'tn-col' }, h('span', { class: 'tn-muted tn-small' }, '已登录'), h('span', { class: 'tn-name tn-acct-name' }, acc.name || game.state.name)),
         acc.canRename && !st.naming ? h('button', { type: 'button', class: 'tn-b-pen', 'aria-label': '改用户名', title: '改用户名', onClick: () => { st.naming = true; st.neu = acc.name; st.err = ''; sfx('pencil'); rerender(); const i = document.querySelector('.tn-b-account [data-key="neu"]'); if (i) { i.focus(); i.select(); } } }) : null,
       ));
       if (st.naming) { body.appendChild(rename(acc)); return; }

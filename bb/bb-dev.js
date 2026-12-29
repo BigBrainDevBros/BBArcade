@@ -1,9 +1,8 @@
-/* BBArcade Local Developer Runtime SDK (Internal QA, Diagnostics & 500x Gameplay Testing).
- * - Zero Supabase / cloud authentication required.
- * - Desktop: strictly in-memory for the current page session (refresh revokes access).
- * - Mobile / iPhone: persists authorized hash match & settings in localStorage (manual Revoke clears it).
- * - Raw access key is never stored, logged, or shipped.
- * - Controls and Auto Mode buttons remain hidden until developer access is active.
+/* BBArcade Developer Runtime SDK (Keyless Sandbox Testing + Retained BB_DEV_KEY Privileged Mode).
+ * - 3-second long press on the brain icon activates keyless isolated Developer Mode silently (no popup).
+ * - A subtle DEV tag appears next to the player's name on the homepage and inside all four games.
+ * - Retains BB_DEV_KEY / BB_DEV_KEY_HASH verification (verifyKey / isPrivileged) for future privileged features.
+ * - Keyless mode only enables isolated testing features (never affects live economy or multiplayer rankings).
  */
 (function () {
   'use strict';
@@ -11,6 +10,7 @@
   var MAX_DIAG = 100;
   var MAX_AUDIT = 100;
   var MOBILE_KEY = 'bb_dev_mobile_v1';
+  var SESSION_KEY = 'bb_dev_session_v1';
   var GAMES = ['zhapiville', 'bladeshadow', 'faceoff', 'changming'];
 
   function isMobileDevice() {
@@ -21,16 +21,20 @@
     return false;
   }
 
-  function getStorage() {
-    try {
-      if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
-    } catch (e) { /* storage unavailable */ }
+  function getMobileStorage() {
+    try { if (typeof localStorage !== 'undefined' && localStorage) return localStorage; } catch (e) {}
+    return null;
+  }
+
+  function getSessionStorage() {
+    try { if (typeof sessionStorage !== 'undefined' && sessionStorage) return sessionStorage; } catch (e) {}
     return null;
   }
 
   var state = {
     checked: true,
     authorized: false,
+    privileged: false,
     role: null,
     enabled: false,
     auto_mode_enabled: true,
@@ -47,6 +51,7 @@
   var gateEl = null;
 
   function emit() {
+    syncDevTags();
     var snap = getState();
     for (var i = 0; i < listeners.length; i++) {
       try { listeners[i](snap); } catch (e) { /* isolate listener errors */ }
@@ -73,7 +78,7 @@
     if (!isAuthorized()) return;
     auditLog.push({
       id: auditLog.length + 1,
-      actor_name: 'local-dev',
+      actor_name: state.privileged ? 'privileged-dev' : 'sandbox-dev',
       action: String(action || 'event').slice(0, 64),
       game: String(game || 'hub').slice(0, 32),
       detail: detail || {},
@@ -166,57 +171,70 @@
     return /^[0-9a-f]{64}$/.test(h) ? h : '';
   }
 
-  function saveMobileState() {
-    if (!isMobileDevice() || !state.authorized) return;
-    var ls = getStorage(), hash = getConfiguredHash();
-    if (!ls || !hash) return;
-    try {
-      ls.setItem(MOBILE_KEY, JSON.stringify({
-        hash: hash,
-        auto_mode_enabled: state.auto_mode_enabled,
-        auto_games: Object.assign({}, state.auto_games),
-        speed_multiplier: state.speed_multiplier,
-        ts: Date.now()
-      }));
-    } catch (e) { /* ignore storage errors */ }
+  function saveState() {
+    if (!state.authorized) return;
+    var payload = {
+      mode: state.privileged ? 'privileged' : 'sandbox',
+      hash: state.privileged ? getConfiguredHash() : '',
+      auto_mode_enabled: state.auto_mode_enabled,
+      auto_games: Object.assign({}, state.auto_games),
+      speed_multiplier: state.speed_multiplier,
+      ts: Date.now()
+    };
+    var json = JSON.stringify(payload);
+    var store = isMobileDevice() ? getMobileStorage() : getSessionStorage();
+    var key = isMobileDevice() ? MOBILE_KEY : SESSION_KEY;
+    if (!store) return;
+    try { store.setItem(key, json); } catch (e) { /* ignore storage errors */ }
   }
 
-  function clearMobileState() {
-    var ls = getStorage();
-    if (!ls) return;
-    try { ls.removeItem(MOBILE_KEY); } catch (e) { /* ignore */ }
+  function clearStoredState() {
+    var ls = getMobileStorage();
+    var ss = getSessionStorage();
+    try { if (ls) ls.removeItem(MOBILE_KEY); } catch (e) {}
+    try { if (ss) ss.removeItem(SESSION_KEY); } catch (e) {}
   }
 
-  function restoreMobileState() {
-    if (!isMobileDevice()) return;
-    var ls = getStorage(), expected = getConfiguredHash();
-    if (!ls || !expected) return;
+  function applySaved(saved) {
+    var expected = getConfiguredHash();
+    var isPriv = saved.mode === 'privileged';
+    if (isPriv) {
+      if (!expected || typeof saved.hash !== 'string' || !constTimeEq(saved.hash.toLowerCase(), expected)) {
+        clearStoredState();
+        return false;
+      }
+    }
+    state.authorized = true;
+    state.privileged = isPriv;
+    state.role = isPriv ? 'local-owner' : 'sandbox';
+    state.enabled = true;
+    state.auto_mode_enabled = saved.auto_mode_enabled !== false;
+    if (saved.auto_games && typeof saved.auto_games === 'object') {
+      state.auto_games = {
+        zhapiville: saved.auto_games.zhapiville !== false,
+        bladeshadow: saved.auto_games.bladeshadow !== false,
+        faceoff: saved.auto_games.faceoff !== false,
+        changming: saved.auto_games.changming !== false
+      };
+    }
+    var mult = parseInt(saved.speed_multiplier, 10);
+    state.speed_multiplier = isFinite(mult) ? Math.max(1, Math.min(500, mult)) : 1;
+    state.sandbox_isolated = true;
+    state.updated_at = new Date().toISOString();
+    return true;
+  }
+
+  function restoreState() {
+    var store = isMobileDevice() ? getMobileStorage() : getSessionStorage();
+    var key = isMobileDevice() ? MOBILE_KEY : SESSION_KEY;
+    if (!store) return;
     try {
-      var raw = ls.getItem(MOBILE_KEY);
+      var raw = store.getItem(key);
       if (!raw) return;
       var saved = JSON.parse(raw);
-      if (!saved || typeof saved.hash !== 'string' || !constTimeEq(saved.hash.toLowerCase(), expected)) {
-        clearMobileState();
-        return;
-      }
-      state.authorized = true;
-      state.role = 'local-owner';
-      state.enabled = true;
-      state.auto_mode_enabled = saved.auto_mode_enabled !== false;
-      if (saved.auto_games && typeof saved.auto_games === 'object') {
-        state.auto_games = {
-          zhapiville: saved.auto_games.zhapiville !== false,
-          bladeshadow: saved.auto_games.bladeshadow !== false,
-          faceoff: saved.auto_games.faceoff !== false,
-          changming: saved.auto_games.changming !== false
-        };
-      }
-      var mult = parseInt(saved.speed_multiplier, 10);
-      state.speed_multiplier = isFinite(mult) ? Math.max(1, Math.min(500, mult)) : 1;
-      state.sandbox_isolated = true;
-      state.updated_at = new Date().toISOString();
+      if (saved && typeof saved === 'object') applySaved(saved);
     } catch (e) {
-      clearMobileState();
+      clearStoredState();
     }
   }
 
@@ -224,6 +242,7 @@
     return {
       checked: true,
       authorized: state.authorized,
+      privileged: state.privileged,
       role: state.role,
       enabled: state.enabled,
       auto_mode_enabled: state.auto_mode_enabled,
@@ -240,51 +259,66 @@
     };
   }
 
+  /** Keyless activation for isolated sandbox testing (no popup, no notification). */
+  function activateSandbox() {
+    state.authorized = true;
+    state.privileged = false;
+    state.role = 'sandbox';
+    state.enabled = true;
+    state.auto_mode_enabled = true;
+    state.auto_games = { zhapiville: true, bladeshadow: true, faceoff: true, changming: true };
+    state.sandbox_isolated = true;
+    state.updated_at = new Date().toISOString();
+    saveState();
+    logEvent('activate_sandbox', 'session', { mode: isMobileDevice() ? 'mobile_persistent' : 'desktop_session' });
+    recordDiag('bb-dev', 'info', 'Keyless sandbox Developer Mode activated', null);
+    emit();
+    return getState();
+  }
+
+  /** Retained BB_DEV_KEY verification for future privileged features. */
   async function verifyKey(rawKey) {
     var key = String(rawKey || '').trim();
-    if (!key) return { authorized: false, error: 'key_required' };
+    if (!key) return { authorized: false, privileged: false, error: 'key_required' };
     var expected = getConfiguredHash();
     if (!expected) {
-      return { authorized: false, error: 'local_dev_config_missing' };
+      return { authorized: state.authorized, privileged: false, error: 'local_dev_config_missing' };
     }
     var actual = await sha256Hex(key);
     if (!constTimeEq(actual, expected)) {
-      recordDiag('bb-dev', 'warn', 'Developer key verification failed', null);
-      return { authorized: false, error: 'invalid_key' };
+      recordDiag('bb-dev', 'warn', 'Privileged key verification failed', null);
+      return { authorized: state.authorized, privileged: false, error: 'invalid_key' };
     }
     state.authorized = true;
+    state.privileged = true;
     state.role = 'local-owner';
     state.enabled = true;
     state.auto_mode_enabled = true;
     state.auto_games = { zhapiville: true, bladeshadow: true, faceoff: true, changming: true };
     state.sandbox_isolated = true;
     state.updated_at = new Date().toISOString();
-    saveMobileState();
-    logEvent('verify_key', 'session', { mode: isMobileDevice() ? 'mobile_persistent' : 'desktop_memory_only' });
-    recordDiag('bb-dev', 'info', 'Developer session activated', null);
+    saveState();
+    logEvent('verify_key', 'session', { mode: 'privileged' });
     emit();
     return getState();
   }
 
   function revoke() {
     state.authorized = false;
+    state.privileged = false;
     state.role = null;
     state.enabled = false;
     state.speed_multiplier = 1;
     state.updated_at = new Date().toISOString();
     autoActive = {};
-    clearMobileState();
+    clearStoredState();
     emit();
     return getState();
   }
 
-  function isAuthorized() {
-    return !!(state.authorized && state.enabled);
-  }
-
-  function isSandbox() {
-    return isAuthorized();
-  }
+  function isAuthorized() { return !!(state.authorized && state.enabled); }
+  function isPrivileged() { return !!(state.authorized && state.enabled && state.privileged); }
+  function isSandbox() { return isAuthorized(); }
 
   function isAutoEnabled(game) {
     if (!isAuthorized() || !state.auto_mode_enabled) return false;
@@ -313,9 +347,7 @@
     return Math.max(1, Math.min(500, state.speed_multiplier || 1));
   }
 
-  function bagMultiplier() {
-    return isAuthorized() && state.speed_multiplier > 1 ? 50 : 1;
-  }
+  function bagMultiplier() { return isAuthorized() && state.speed_multiplier > 1 ? 50 : 1; }
 
   function reachMultiplier() {
     var m = speedMultiplier();
@@ -346,7 +378,7 @@
     }
     state.sandbox_isolated = true;
     state.updated_at = new Date().toISOString();
-    saveMobileState();
+    saveState();
     logEvent('update_settings', 'session', {
       auto_mode_enabled: state.auto_mode_enabled,
       auto_games: state.auto_games,
@@ -382,14 +414,10 @@
     var s = document.createElement('style');
     s.id = 'bb-dev-auto-style';
     s.textContent = [
+      '.bb-dev-name-tag{display:inline-flex;align-items:center;margin-left:5px;padding:2px 5px;border-radius:4px;font:700 10px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;color:#ffd27d;background:rgba(36,28,14,.86);border:1px solid rgba(245,180,65,.48);vertical-align:middle;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}',
       '.bb-dev-auto-wrap{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9990;display:inline-flex;align-items:center;gap:6px;}',
       '.bb-dev-auto-wrap[hidden]{display:none;}',
-      '.bb-dev-auto-btn,.bb-dev-mini-btn{',
-      'display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;',
-      'padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);',
-      'background:rgba(18,22,28,.88);color:#e6edf3;font:600 12px/1 system-ui,-apple-system,sans-serif;',
-      'letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;',
-      '-webkit-user-select:none;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.35);}',
+      '.bb-dev-auto-btn,.bb-dev-mini-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(18,22,28,.88);color:#e6edf3;font:600 12px/1 system-ui,-apple-system,sans-serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.35);}',
       '.bb-dev-mini-btn{padding:0 11px;font-weight:700;letter-spacing:.06em;color:#ffd27d;border-color:rgba(245,180,65,.45);}',
       '.bb-dev-auto-btn .bb-dev-dot{width:7px;height:7px;border-radius:50%;background:#6e7681;flex:none;}',
       '.bb-dev-auto-btn.on{border-color:rgba(245,180,65,.75);color:#ffd27d;background:rgba(36,28,14,.92);}',
@@ -402,6 +430,43 @@
       '.bb-dev-gate-btn.pri{border-color:rgba(245,180,65,.7);background:rgba(245,180,65,.18);color:#ffd27d;}'
     ].join('');
     document.head.appendChild(s);
+  }
+
+  var NAME_SELECTORS = '#bb-acct, .bb-who b, .bb-eco-name, #chipbox .chip b, #u-p .nm, .tn-acct-name, #hud-name, .fm-acct-name, #acct-name, #p1Name, .p1-name, #userName';
+  function syncDevTags() {
+    if (typeof document === 'undefined' || !document.body) return;
+    injectAutoButtonStyle();
+    var on = isAuthorized();
+    var existing = document.querySelectorAll('.bb-dev-name-tag');
+    if (!on) {
+      for (var i = 0; i < existing.length; i++) {
+        if (existing[i].parentNode) existing[i].parentNode.removeChild(existing[i]);
+      }
+      return;
+    }
+    var targets = document.querySelectorAll(NAME_SELECTORS);
+    for (var j = 0; j < targets.length; j++) {
+      var el = targets[j];
+      var next = el.nextElementSibling;
+      if (next && next.classList && next.classList.contains('bb-dev-name-tag')) continue;
+      if (el.querySelector && el.querySelector('.bb-dev-name-tag')) continue;
+      var tag = document.createElement('span');
+      tag.className = 'bb-dev-name-tag';
+      tag.textContent = 'DEV';
+      tag.setAttribute('role', 'button');
+      tag.setAttribute('aria-label', 'Developer Mode Active');
+      tag.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (window.BB && window.BB.devUI && typeof window.BB.devUI.open === 'function') window.BB.devUI.open();
+        else openUnlock();
+      });
+      if (el.id === 'bb-acct' || el.tagName === 'BUTTON') {
+        if (el.parentNode) el.parentNode.insertBefore(tag, el.nextSibling);
+      } else {
+        el.appendChild(tag);
+      }
+    }
   }
 
   function closeGate() {
@@ -422,40 +487,43 @@
     var card = document.createElement('div');
     card.className = 'bb-dev-gate-card';
     if (!isAuthorized()) {
-      var note = isMobileDevice()
-        ? 'Persists on this mobile device until you tap Revoke.'
-        : 'Current page session only. Refresh revokes access.';
-      card.innerHTML = '<strong>Developer Access</strong>'
-        + '<div style="font-size:11px;color:#8b949e;margin-top:4px;">' + note + '</div>'
-        + '<input type="password" autocomplete="off" placeholder="Developer access key">'
+      card.innerHTML = '<strong>Developer Mode</strong>'
+        + '<div style="font-size:11px;color:#8b949e;margin:4px 0 12px;">Activate isolated sandbox testing, or enter BB_DEV_KEY for privileged access.</div>'
+        + '<div class="bb-dev-gate-row" style="justify-content:flex-start;margin-bottom:10px;">'
+        + '<button type="button" class="bb-dev-gate-btn pri" data-act="sandbox">Enable Sandbox</button>'
+        + '</div>'
+        + '<input type="password" autocomplete="off" placeholder="Optional: BB_DEV_KEY">'
         + '<div class="bb-dev-gate-msg" style="font-size:12px;color:#8b949e;min-height:16px;margin-bottom:8px;"></div>'
         + '<div class="bb-dev-gate-row">'
         + '<button type="button" class="bb-dev-gate-btn" data-act="cancel">Cancel</button>'
-        + '<button type="button" class="bb-dev-gate-btn pri" data-act="ok">Unlock</button>'
+        + '<button type="button" class="bb-dev-gate-btn" data-act="ok">Unlock Key</button>'
         + '</div>';
       var inp = card.querySelector('input');
       var msg = card.querySelector('.bb-dev-gate-msg');
+      card.querySelector('[data-act="sandbox"]').addEventListener('click', function () {
+        activateSandbox();
+        closeGate();
+      });
       var submit = async function () {
         var r = await verifyKey(inp.value);
         inp.value = '';
-        if (r && r.authorized) {
+        if (r && r.privileged) {
           closeGate();
           if (window.BB && window.BB.devUI && typeof window.BB.devUI.open === 'function') window.BB.devUI.open();
           else openUnlock();
         } else {
           msg.style.color = '#ff7b72';
           msg.textContent = r && r.error === 'local_dev_config_missing'
-            ? 'Developer key is not configured for this build.'
+            ? 'BB_DEV_KEY is not configured for this build.'
             : 'Invalid developer key.';
         }
       };
       card.querySelector('[data-act="cancel"]').addEventListener('click', closeGate);
       card.querySelector('[data-act="ok"]').addEventListener('click', submit);
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); if (e.key === 'Escape') closeGate(); });
-      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 20);
     } else {
       card.innerHTML = '<strong>Session Speed & Auto Mode</strong>'
-        + '<div style="font-size:11px;color:#8b949e;margin:4px 0 10px;">Active speed: ' + speedMultiplier() + 'x · Bag: ' + bagMultiplier() + 'x · Sandbox isolated</div>'
+        + '<div style="font-size:11px;color:#8b949e;margin:4px 0 10px;">Mode: ' + (state.privileged ? 'Privileged' : 'Sandbox') + ' · Speed: ' + speedMultiplier() + 'x · Bag: ' + bagMultiplier() + 'x</div>'
         + '<div class="bb-dev-gate-row" style="justify-content:flex-start;margin-bottom:10px;">'
         + [1, 10, 50, 100, 500].map(function (v) {
           return '<button type="button" class="bb-dev-gate-btn' + (speedMultiplier() === v ? ' pri' : '') + '" data-spd="' + v + '">' + v + 'x</button>';
@@ -577,7 +645,11 @@
       clearHold();
       startX = ev.clientX || 0;
       startY = ev.clientY || 0;
-      holdTimer = setTimeout(function () { holdTimer = null; openUnlock(); }, 3000);
+      holdTimer = setTimeout(function () {
+        holdTimer = null;
+        if (!isAuthorized()) activateSandbox();
+        else openUnlock();
+      }, 3000);
     });
     window.addEventListener('pointermove', function (ev) {
       if (!holdTimer) return;
@@ -605,27 +677,36 @@
           lastTapAt = now;
         }, { passive: false });
       }
+      syncDevTags();
     };
     if (typeof document !== 'undefined') {
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindBrainGuards, { once: true });
       else bindBrainGuards();
+      if (typeof MutationObserver === 'function') {
+        var tagObs = new MutationObserver(function () { if (isAuthorized()) syncDevTags(); });
+        var startObs = function () { if (document.body) tagObs.observe(document.body, { childList: true, subtree: true }); };
+        if (document.body) startObs();
+        else document.addEventListener('DOMContentLoaded', startObs, { once: true });
+      }
     }
     if (typeof location !== 'undefined' && (/(?:^|[?&])dev=1(?:&|$)/.test(location.search || '') || location.hash === '#dev')) {
       setTimeout(openUnlock, 150);
     }
   } catch (e) { /* non-browser test env */ }
 
-  restoreMobileState();
+  restoreState();
 
   window.BB = window.BB || {};
   window.BB.dev = {
     GAMES: GAMES,
     getState: getState,
     refresh: function () { return Promise.resolve(getState()); },
+    activateSandbox: activateSandbox,
     verifyKey: verifyKey,
     revoke: revoke,
     openUnlock: openUnlock,
     isAuthorized: isAuthorized,
+    isPrivileged: isPrivileged,
     isSandbox: isSandbox,
     isAutoEnabled: isAutoEnabled,
     isAutoActive: isAutoActive,
@@ -637,7 +718,8 @@
     moveMultiplier: moveMultiplier,
     updateSettings: updateSettings,
     grant: grant,
-    listDevelopers: function () { return Promise.resolve(isAuthorized() ? [{ username: 'local-dev', role: 'local-owner', enabled: true, auto_mode_enabled: state.auto_mode_enabled, speed_multiplier: state.speed_multiplier, sandbox_isolated: true }] : []); },
+    syncDevTags: syncDevTags,
+    listDevelopers: function () { return Promise.resolve(isAuthorized() ? [{ username: state.privileged ? 'privileged-dev' : 'sandbox-dev', role: state.role, enabled: true, auto_mode_enabled: state.auto_mode_enabled, speed_multiplier: state.speed_multiplier, sandbox_isolated: true }] : []); },
     setDeveloper: function () { return Promise.reject(new Error('local_single_key_mode')); },
     logEvent: logEvent,
     listAuditLogs: function (limit) { return Promise.resolve(isAuthorized() ? auditLog.slice(-(limit || 50)).reverse() : []); },

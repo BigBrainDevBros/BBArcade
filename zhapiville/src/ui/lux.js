@@ -20,7 +20,7 @@ const TABS = [
 ];
 
 export default function register(ui, game) {
-  useCss('tn-lux-css', new URL('./panels-lux.css?v=67aeea384565', import.meta.url).href);
+  useCss('tn-lux-css', new URL('./panels-lux.css?v=696df22408c7', import.meta.url).href);
   const C = game.content, R = game.rules, still = reduceMotion();
   let goods = null, tab = 'all', q = '', page = 0, pick = null, n = 1;
   const rank = (id) => TABS.findIndex((t) => t.cats && t.cats.includes(C.ITEMS[id].cat));
