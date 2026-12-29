@@ -379,7 +379,7 @@
       el('div', { class: 'bb-dev-hd' }, [
         el('div', {}, [
           el('h2', { text: 'Developer Portal' }),
-          el('div', { class: 'bb-dev-sub', text: s.authorized ? ('Role: ' + s.role + ' · Internal QA & Diagnostics') : 'Internal BigBrainDevBros Tooling' })
+          el('div', { class: 'bb-dev-sub', text: s.authorized ? (s.privileged ? 'Privileged Mode · Internal QA & Diagnostics' : 'Sandbox Testing Mode · Isolated from Live Economy') : 'Internal BigBrainDevBros Tooling' })
         ]),
         el('div', { style: 'display:flex;gap:6px;align-items:center;' }, [
           s.authorized ? el('button', { type: 'button', class: 'bb-dev-btn', text: 'Revoke', onClick: function () { dev().revoke(); close(); } }) : null,
@@ -416,28 +416,7 @@
   }
 
   function syncBadge() {
-    if (!dev()) return;
-    var ok = dev().isAuthorized();
-    if (ok && !badge) {
-      var host = document.querySelector('.bb-acct-bar, .bb-acct-wrap, header') || document.body;
-      badge = el('button', {
-        type: 'button',
-        class: 'bb-dev-badge',
-        text: 'DEV',
-        title: 'Developer Portal',
-        onClick: open
-      });
-      if (host === document.body) {
-        badge.style.position = 'fixed';
-        badge.style.left = 'calc(12px + env(safe-area-inset-left, 0px))';
-        badge.style.bottom = 'calc(12px + env(safe-area-inset-bottom, 0px))';
-        badge.style.zIndex = '9980';
-      }
-      host.appendChild(badge);
-    } else if (!ok && badge && badge.parentNode) {
-      badge.parentNode.removeChild(badge);
-      badge = null;
-    }
+    if (badge && badge.parentNode) { badge.parentNode.removeChild(badge); badge = null; }
   }
 
   window.BB = window.BB || {};
