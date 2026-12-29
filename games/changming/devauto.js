@@ -175,7 +175,8 @@
     for (var i = 0; i < btns.length; i++) {
       var btn = btns[i];
       btn.hidden = !allowed;
-      btn.classList.toggle('on', active);
+      if (btn.classList.contains('btn')) btn.classList.toggle('pale', !active);
+      else btn.classList.toggle('on', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       var span = btn.querySelector('span');
       if (span) span.textContent = 'AUTO';

@@ -47,7 +47,7 @@ export function createTopbar(ui, game) {
   }
   const autoB = h('button', {
     type: 'button',
-    class: 'tn-ibtn tn-auto-btn f-keep',
+    class: 'tn-btn tn-ibtn f-keep',
     title: 'AUTO',
     'aria-label': 'AUTO',
     'aria-pressed': 'false',
@@ -55,6 +55,7 @@ export function createTopbar(ui, game) {
     onClick: () => {
       const dev = globalThis.BB && globalThis.BB.dev;
       if (!dev || typeof dev.isAutoEnabled !== 'function' || !dev.isAutoEnabled('zhapiville')) return;
+      sfx('click');
       dev.setAutoActive('zhapiville', !dev.isAutoActive('zhapiville'));
       syncAuto();
     }
