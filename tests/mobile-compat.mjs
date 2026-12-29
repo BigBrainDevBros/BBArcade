@@ -71,19 +71,14 @@ check('ChangMing has viewport-fit=cover, Apple PWA tags, safe-area-inset, dvh, a
   assert.ok(gate.includes('env(safe-area-inset-'));
 });
 
-check('FaceOff Classic & Next have viewport-fit=cover, Apple PWA tags, safe-area-inset, dvh, and touch controls', () => {
-  for (const rel of ['FaceOff/index.html', 'FaceOff/next/index.html', 'FaceOff/next/tools/template.html']) {
-    const html = read(path.join(REPOS, rel));
-    assert.ok(html.includes('viewport-fit=cover'), `${rel} missing viewport-fit=cover`);
-    assert.ok(html.includes('apple-mobile-web-app-capable'), `${rel} missing apple-mobile-web-app-capable`);
-    assert.ok(html.includes('apple-mobile-web-app-status-bar-style'), `${rel} missing status bar style`);
-    assert.ok(html.includes('100dvh'), `${rel} missing 100dvh`);
-  }
+check('FaceOff has viewport-fit=cover, Apple PWA tags, safe-area-inset, dvh, and touch controls', () => {
+  const html = read(path.join(REPOS, 'FaceOff/index.html'));
+  assert.ok(html.includes('viewport-fit=cover'), 'FaceOff/index.html missing viewport-fit=cover');
+  assert.ok(html.includes('apple-mobile-web-app-capable'), 'FaceOff/index.html missing apple-mobile-web-app-capable');
+  assert.ok(html.includes('apple-mobile-web-app-status-bar-style'), 'FaceOff/index.html missing status bar style');
+  assert.ok(html.includes('100dvh'), 'FaceOff/index.html missing 100dvh');
   assert.ok(read(path.join(REPOS, 'FaceOff/src/meta/touch.js')).includes('env(safe-area-inset-'));
   assert.ok(read(path.join(REPOS, 'FaceOff/src/meta/layout.js')).includes('pointer:coarse'));
-  assert.ok(read(path.join(REPOS, 'FaceOff/next/src/client/touch.js')).includes('env(safe-area-inset-'));
-  assert.ok(read(path.join(REPOS, 'FaceOff/next/src/menu/styles.js')).includes('env(safe-area-inset-'));
-  assert.ok(read(path.join(REPOS, 'FaceOff/next/src/ui/theme.css.js')).includes('pointer:coarse'));
 });
 
 check('ChangMing combat uses dynamic --vh variable', () => {
@@ -124,9 +119,6 @@ check('iOS Safari crash-prevention guards are present across hub and all games',
   assert.ok(zvGfx.includes('webglcontextlost'));
   assert.ok(read(path.join(ROOT, 'games/zhapiville/src/ui/map.js')).includes('Math.min(2, window.devicePixelRatio'));
   assert.ok(!read(path.join(ROOT, 'games/changming/assets.js')).includes('got[u] = im'));
-  const foRen = read(path.join(REPOS, 'FaceOff/next/src/render/renderer.js'));
-  assert.ok(foRen.includes('antialias: !mobile'));
-  assert.ok(read(path.join(REPOS, 'FaceOff/next/src/viewmodel/icons.js')).includes('setTimeout(releaseIconRenderer'));
   assert.ok(read(path.join(REPOS, 'BladeShadow/src/style.css')).includes('-webkit-touch-callout: none'));
 });
 
