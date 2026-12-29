@@ -123,6 +123,6 @@ h1, h2, h3 { font-family: var(--brush); font-weight: 400; line-height: 1.2; }
   input { font-size: max(16px, 1.15em); }
 }
 
-.cm-dev-auto { min-width: 56px; padding: 0 10px; font-weight: 700; font-size: .82rem; letter-spacing: .04em; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.cm-dev-auto[hidden] { display: none; }
-.cm-dev-auto.on { border-color: #e6b85c; color: #ffd980; background: rgba(66, 44, 14, .92); box-shadow: 0 0 10px rgba(230, 184, 92, .35); }
+[data-cm-auto][hidden], #cm-dev-auto[hidden] { display: none; }
+.ib[data-cm-auto] { font-size: .72em; font-weight: 800; letter-spacing: .04em; width: auto; min-width: 44px; padding: 0 .6em; border-radius: 999px; }
+.ib[data-cm-auto].on { background: var(--red); color: var(--paper); }

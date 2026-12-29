@@ -16,7 +16,7 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'
 const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 隐私模式 */ } };
 
 export default function register(ui, game) {
-  useCss('tn-css-story', new URL('./panels-story.css?v=e051969b00b6', import.meta.url).href);
+  useCss('tn-css-story', new URL('./panels-story.css?v=d439b232b850', import.meta.url).href);
   const view = () => (game.state ? game.rules.storyView(game.state) : { list: [], unread: null });
   let show = null;
 

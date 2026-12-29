@@ -52,7 +52,7 @@ function dawn() {
 }
 
 export default function register(ui, game) {
-  useCss('tn-today-css', new URL('./panels-today.css?v=e051969b00b6', import.meta.url).href);
+  useCss('tn-today-css', new URL('./panels-today.css?v=d439b232b850', import.meta.url).href);
   const G = game.rules, T = G.time, was = read(), s0 = game.state || {};
   const fresh = () => !!(ui.lessons && ui.lessons.fresh());
   const go = (want) => {
