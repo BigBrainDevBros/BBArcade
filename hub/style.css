@@ -224,16 +224,20 @@ a { color: inherit; }
 /* ---------- 窄屏：机器排成一行横着滑，每次停在一台正中 ---------- */
 @media (max-width: 46rem) {
   :root { --mw: max(11rem, min(21rem, 70vw, 40vh)); --gap: 6vw; }
-  .mark { font-size: clamp(2.2rem, 11.5vw, 3.6rem); }
+  .top { padding-top: calc(1.1rem + env(safe-area-inset-top, 0px)); padding-left: calc(1rem + env(safe-area-inset-left, 0px)); padding-right: calc(4.2rem + env(safe-area-inset-right, 0px)); }
+  .mark { font-size: clamp(2.1rem, 10.5vw, 3.4rem); }
   .mark b::after { content: '\A'; white-space: pre; }
   .sign:nth-child(1), .sign:nth-child(7) { display: none; }
-  .aisle { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .aisle { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; overscroll-behavior-x: contain; touch-action: pan-x; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .aisle::-webkit-scrollbar { display: none; }
   .floor { justify-content: flex-start; width: max-content; padding: 0; }
   .floor::before, .floor::after { content: ''; flex: none; width: calc(50vw - var(--mw) / 2 - var(--gap)); }
   .machine { scroll-snap-align: center; }
   .machine.plain { margin: 0 auto; }
+  .cab-start, .plain-go { min-height: 44px; transition: transform .12s ease; }
+  .cab-start:active, .plain-go:active { transform: scale(.97); }
   .buddy { left: .3rem; height: calc(var(--mw) * .44); }
+  .bb-credit { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

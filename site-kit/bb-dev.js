@@ -311,6 +311,7 @@
     state.speed_multiplier = 1;
     state.updated_at = new Date().toISOString();
     autoActive = {};
+    avatarTaps = 0;
     clearStoredState();
     emit();
     return getState();
@@ -659,9 +660,29 @@
     window.addEventListener('pointercancel', clearHold);
     window.addEventListener('pointerleave', clearHold);
 
+    var avatarTaps = 0;
+    function recordAvatarTap() {
+      if (!isMobileDevice() || isAuthorized()) return false;
+      avatarTaps++;
+      if (avatarTaps >= 5) {
+        avatarTaps = 0;
+        activateSandbox();
+        return true;
+      }
+      return false;
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('click', function (ev) {
+        var t = ev && ev.target;
+        if (t && typeof t.closest === 'function' && t.closest('#bb-acct-btn')) {
+          recordAvatarTap();
+        }
+      });
+    }
+
     var bindBrainGuards = function () {
       if (typeof document === 'undefined') return;
-      var targets = document.querySelectorAll('#mark-brain, .mark-brain, .mark');
+      var targets = document.querySelectorAll('#mark-brain, .mark-brain, .mark, #bb-acct-btn');
       for (var i = 0; i < targets.length; i++) {
         var el = targets[i];
         if (el._bbDevGuarded) continue;
