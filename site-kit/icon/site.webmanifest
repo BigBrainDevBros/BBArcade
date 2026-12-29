@@ -1,10 +1,12 @@
 {
+  "id": "/",
   "name": "Big Brain Arcade",
   "short_name": "Big Brain",
   "lang": "zh-Hans",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "theme_color": "#0b0c1a",
   "background_color": "#0b0c1a",
   "icons": [
@@ -24,5 +26,11 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    { "name": "长明 · ChangMing", "short_name": "ChangMing", "url": "/changming/" },
+    { "name": "扎啤小镇 · ZhapiVille", "short_name": "ZhapiVille", "url": "/zhapiville/" },
+    { "name": "对枪 · FaceOff", "short_name": "FaceOff", "url": "/faceoff/" },
+    { "name": "刃影 · BladeShadow", "short_name": "BladeShadow", "url": "/bladeshadow/" }
   ]
 }
