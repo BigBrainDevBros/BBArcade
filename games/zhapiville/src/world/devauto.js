@@ -1,10 +1,11 @@
-/* ZhapiVille Developer Auto Mode (Internal QA & 500x Gameplay Testing).
- * Visible and active ONLY when local developer access is active for the current page session.
+/* ZhapiVille Developer Auto Mode (Continuous Autonomous Loop & 500x Gameplay Testing).
+ * Driven by the native topbar/menu AUTO button; no floating developer overlay is mounted.
  */
 export function createDevAuto(ctx) {
-  const { game, player, cur, rules, plotOf, homeMap, view, out, use } = ctx;
+  const { game, cur, rules, plotOf, homeMap, view, out, use } = ctx;
   let timer = null;
   let active = false;
+  let petTick = 0;
 
   const devSpd = () => (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.speedMultiplier === 'function' ? globalThis.BB.dev.speedMultiplier() : 1);
 
@@ -14,13 +15,25 @@ export function createDevAuto(ctx) {
     const s = game.state;
     if (!s) return;
 
-    // 1. Scan player's home farm plot cells: harvest -> water -> plant -> till
+    const inv = s.inv || {};
+
+    // 1. Auto-sell surplus harvested crops (keep loop flowing)
+    const cropKeys = Object.keys(inv).filter((k) => k.startsWith('crop_') && inv[k] >= 12);
+    if (cropKeys.length) {
+      const ck = cropKeys[0];
+      return game.act({ type: 'sell', item: ck, n: Math.floor(inv[ck] / 2) }).catch(() => {});
+    }
+
+    // 2. Scan player's home farm plot cells: harvest -> water -> plant -> till
     const c = cur();
     if (c && !c.map.indoor && view && view.town) {
       const plot = plotOf(homeMap(view.town, s.slot), s.slot);
       if (plot && plot.farm) {
-        const inv = s.inv || {};
         const seeds = Object.keys(inv).filter((k) => k.startsWith('seed_') && inv[k] > 0);
+        // Auto-restock basic seeds when empty
+        if (!seeds.length && (s.coins || 0) >= 10) {
+          return game.act({ type: 'buy', item: 'seed_turnip', n: 5 }).catch(() => {});
+        }
         for (let y = 0; y < 6; y++) {
           for (let x = 0; x < 6; x++) {
             let v;
@@ -41,7 +54,7 @@ export function createDevAuto(ctx) {
         }
       }
 
-      // 2. Gather nearby ready outdoor resource nodes
+      // 3. Gather nearby ready outdoor resource nodes
       if (out && typeof out.near === 'function') {
         for (const r of out.near()) {
           if (!r || !r.map || !r.map.nodes) continue;
@@ -51,6 +64,12 @@ export function createDevAuto(ctx) {
           }
         }
       }
+    }
+
+    // 4. Periodic pet care (pat/feed)
+    petTick++;
+    if (petTick % 12 === 0 && Array.isArray(s.pets) && s.pets.length > 0) {
+      return game.act({ type: 'pet_pat', i: 0 }).catch(() => {});
     }
   }
 
@@ -66,22 +85,16 @@ export function createDevAuto(ctx) {
     schedule();
   }
 
-  let mounted = false;
-  function mountBtn() {
-    if (mounted) return;
-    if (!(globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.mountAutoButton === 'function')) return;
-    mounted = true;
-    globalThis.BB.dev.mountAutoButton({
-      game: 'zhapiville',
-      label: 'Auto',
-      position: 'bottom-left',
-      onToggle: sync
-    });
+  let wired = false;
+  function init() {
+    if (wired) return;
+    if (!(globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.onChange === 'function')) return;
+    wired = true;
     if (globalThis.BB.dev.isAutoActive('zhapiville')) sync(true);
     globalThis.BB.dev.onChange(() => sync(globalThis.BB.dev.isAutoActive('zhapiville')));
   }
-  mountBtn();
-  if (typeof window !== 'undefined') window.addEventListener('bb:dev-ready', mountBtn);
+  init();
+  if (typeof window !== 'undefined') window.addEventListener('bb:dev-ready', init);
 
   // Listen for local sandbox-only test grants
   if (typeof window !== 'undefined') {

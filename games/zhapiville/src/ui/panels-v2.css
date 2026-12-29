@@ -355,6 +355,9 @@
 /* 右上角：背包、好友、菜单，三个加起来正好和底下的小地图一样宽（66u） */
 .tn-topright { position: absolute; z-index: 16; gap: calc(3 * var(--u)); }
 .tn-topright > .tn-ibtn { position: relative; width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.tn-topright > .tn-auto-btn { width: auto; min-width: 44px; min-height: 40px; padding: 0 8px; font: 700 11px/1 system-ui, sans-serif; letter-spacing: .04em; touch-action: manipulation; }
+.tn-topright > .tn-auto-btn[hidden] { display: none; }
+.tn-topright > .tn-auto-btn.on { background: #3b2d10; color: #ffd980; border-color: #e6b85c; }
 .tn-v-cap { position: absolute; left: calc(1 * var(--u)); top: calc(1 * var(--u)); font-size: 15px; font-weight: 800; line-height: 1; color: var(--butter); text-shadow: var(--tn-numedge); pointer-events: none; }
 .tn-v-moreb.nag { animation: tn-v-hop 900ms steps(2) infinite; }
 /* 快捷栏：种子没精通时盖一把小锁 */
