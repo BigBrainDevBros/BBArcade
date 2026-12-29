@@ -13,15 +13,20 @@
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="icon/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="icon/splash-portrait.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icon/splash-standard.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icon/splash-landscape.png" media="(orientation: landscape)">
 <link rel="manifest" href="site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+QingKe+HuangYou&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+QingKe+HuangYou&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+QingKe+HuangYou&display=swap"></noscript>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="bb/bb-account.css">
 <link rel="stylesheet" href="bb/bb-eco-ui.css">
 <link rel="stylesheet" href="bb/bb-dev-ui.css">
 <link rel="stylesheet" href="bb/bb-credit.css">
+<link rel="stylesheet" href="bb/bb-pwa.css">
 <link rel="stylesheet" href="bb/hub-cozyville.css">
 <link rel="stylesheet" href="bb/hub-bladeshadow.css">
 <link rel="stylesheet" href="bb/hub-faceoff.css">
@@ -55,7 +60,7 @@
 
 <div class="warp" id="warp" hidden>
   <p class="warp-title" id="warp-title" aria-hidden="true"></p>
-  <a class="warp-go" id="warp-go" href="#" target="_blank" rel="noopener" aria-label="进入游戏"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4.5 20 12 8 19.5Z" fill="currentColor"/></svg></a>
+  <a class="warp-go" id="warp-go" href="#" aria-label="进入游戏"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4.5 20 12 8 19.5Z" fill="currentColor"/></svg></a>
 </div>
 
 <script src="art.js"></script>
@@ -75,6 +80,7 @@
 <script src="bb/bb-dev-local.js"></script>
 <script src="bb/bb-dev.js"></script>
 <script src="bb/bb-dev-ui.js"></script>
+<script src="bb/bb-pwa.js"></script>
 <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("./sw.js").catch(function(){});</script>
 </body>
 </html>

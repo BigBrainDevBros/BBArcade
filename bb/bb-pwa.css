@@ -1,0 +1,104 @@
+/* Native iOS PWA enhancements for Big Brain Arcade and integrated games. */
+@view-transition { navigation: auto; }
+
+html, body { overscroll-behavior: none; }
+
+.bb-pwa-tap:active,
+.cab-start:active,
+.bb-pwa-resume-go:active,
+.bb-pwa-update-go:active {
+  transform: scale(0.97);
+}
+
+.bb-pwa-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 99998;
+  background: #0b0c1a;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 130ms ease;
+}
+.bb-pwa-curtain.on { opacity: 1; }
+
+.bb-pwa-resume {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 999px;
+  background: rgba(16, 18, 36, 0.86);
+  border: 1px solid rgba(230, 184, 92, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #f4efe6;
+  font: 600 13px/1.2 system-ui, -apple-system, "PingFang SC", sans-serif;
+  max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+}
+.bb-pwa-resume-go {
+  background: none;
+  border: 0;
+  color: #ffd980;
+  font: inherit;
+  min-height: 36px;
+  padding: 0 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  touch-action: manipulation;
+}
+.bb-pwa-resume-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f4efe6;
+  font: 700 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bb-pwa-update {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9001;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: rgba(16, 18, 36, 0.92);
+  border: 1px solid rgba(47, 224, 207, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: #f4efe6;
+  font: 600 13px/1.2 system-ui, -apple-system, "PingFang SC", sans-serif;
+}
+.bb-pwa-update-go {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #2fe0cf;
+  color: #081216;
+  font: 700 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+html.bb-standalone #bb-portal-link {
+  padding: 5px 12px;
+}

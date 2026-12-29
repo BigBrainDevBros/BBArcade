@@ -24,7 +24,7 @@ export default function register(ui, game) {
   setDoorman((name) => { if (!SHUT.has(name) || !view()) return false; toast(LATER, 'info'); return true; });
 
   // ================================================================ 顶上那把钥匙
-  useCss('tn-css-keys', new URL('./panels-keys.css?v=8bb53afff1a4', import.meta.url).href);
+  useCss('tn-css-keys', new URL('./panels-keys.css?v=e051969b00b6', import.meta.url).href);
   const cv = h('canvas', { class: 'tn-k-key', width: 54, height: 22, 'aria-hidden': 'true' }), text = h('b', { class: 'tn-k-text' });
   const pips = h('span', { class: 'tn-k-pips', 'aria-hidden': 'true' }, CORE.map((l) => h('i', { dataset: { id: l.id } }, anyIcon(l.icon), uiIcon('check'))));
   const card = h('button', { type: 'button', class: 'tn-k-card', hidden: true }, cv, h('span', { class: 'tn-k-body' }, text, pips));

@@ -23,7 +23,7 @@ const nameOf = (l, id) => (l.find((x) => x.id === id) || l[0]).name;
 const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 export default function register(ui, game) {
-  useCss('tn-townhall-css', new URL('./panels-townhall.css?v=8bb53afff1a4', import.meta.url).href);
+  useCss('tn-townhall-css', new URL('./panels-townhall.css?v=e051969b00b6', import.meta.url).href);
   const TP = () => (game.backend && game.backend.townplan) || null;
   const real = () => (TP() ? TP().plan() : defaultPlan());
   let draft = null, tab = 'home', sel = { home: null, area: 1, public: SPOTS[0].id }, people = null, scroll = null;       // 改到一半关了面板，下次接着改
