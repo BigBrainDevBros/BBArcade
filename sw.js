@@ -1,7 +1,7 @@
 /* Lightweight Service Worker for Big Brain Arcade PWA.
    Caches same-origin shell and static assets for faster repeat loads on mobile,
    while bypassing cross-origin requests (Supabase, Google Fonts, PeerJS). */
-const CACHE = 'bb-arcade-v4';
+const CACHE = 'bb-arcade-v5';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

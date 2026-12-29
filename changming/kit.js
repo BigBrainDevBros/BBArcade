@@ -165,7 +165,7 @@
       body: o.flat ? `<div class="cards deal">${cells.map((c, i) => cardHTML(c.k, { act: 'pk', attr: `data-i="${i}"`, cls: sel === c.k ? 'sel' : '', eager: true })).join('')}</div>` : viewer(cells, { act: 'pk', off: k => !okay(k), sel, pane: pane() }),
       foot: (o.skip ? btn('skip', o.skip, { k: 'pale' }) : '') + btn('ok', o.confirm || '就它', { off: !sel }) });
     const pin = () => { const p = $('.vw-p', el); if (p && (sel || o.incoming)) p.dataset.pin = 1; };
-    const el = openOv(html(), { lock: true }); pin();
+    const el = openOv(html(), { lock: true }); el._pick = { cells, okay, o }; pin();
     el._acts = {
       pk(b) { const k = cells[+b.dataset.i].k; if (!okay(k)) return; sel = sel === k ? null : k; sfx('click'); redraw(el, html()); pin(); },
       ok() { if (!sel) return; closeOv(el, true); res(sel); }, skip() { closeOv(el, true); res(null); },

@@ -45,5 +45,34 @@ export function createTopbar(ui, game) {
     moreB.classList.add('nag');
     setTimeout(() => toast('按钮收拾过了，全都在右上角的菜单里', 'info', 6000), 2600);
   }
-  return { el: h('div', { class: 'tn-topright' }, bikeB, bagB, nearB, moreB), lookAround, movedOnce };
+  const autoB = h('button', {
+    type: 'button',
+    class: 'tn-ibtn tn-auto-btn f-keep',
+    title: 'AUTO',
+    'aria-label': 'AUTO',
+    'aria-pressed': 'false',
+    hidden: true,
+    onClick: () => {
+      const dev = globalThis.BB && globalThis.BB.dev;
+      if (!dev || typeof dev.isAutoEnabled !== 'function' || !dev.isAutoEnabled('zhapiville')) return;
+      dev.setAutoActive('zhapiville', !dev.isAutoActive('zhapiville'));
+      syncAuto();
+    }
+  }, 'AUTO');
+  function syncAuto() {
+    const dev = globalThis.BB && globalThis.BB.dev;
+    const allowed = !!(dev && typeof dev.isAutoEnabled === 'function' && dev.isAutoEnabled('zhapiville'));
+    const active = allowed && dev.isAutoActive('zhapiville');
+    autoB.hidden = !allowed;
+    autoB.classList.toggle('on', active);
+    autoB.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+  syncAuto();
+  if (typeof window !== 'undefined') window.addEventListener('bb:dev-ready', () => {
+    syncAuto();
+    if (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.onChange === 'function') globalThis.BB.dev.onChange(syncAuto);
+  });
+  if (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.onChange === 'function') globalThis.BB.dev.onChange(syncAuto);
+
+  return { el: h('div', { class: 'tn-topright' }, autoB, bikeB, bagB, nearB, moreB), lookAround, movedOnce };
 }

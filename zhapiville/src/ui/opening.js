@@ -34,7 +34,7 @@ function epx(src, m) {
 }
 
 export function playOpening(game, o) {
-  useCss('tn-css-story', new URL('./panels-story.css?v=696df22408c7', import.meta.url).href);
+  useCss('tn-css-story', new URL('./panels-story.css?v=8bb53afff1a4', import.meta.url).href);
   const still = reduceMotion(), replay = o.mode === 'replay', wasFocus = document.activeElement;
   const cv = h('canvas', { class: 'tn-op-cv', 'aria-hidden': 'true' }); let g = null;
   const say = h('p', { class: 'tn-op-say', 'aria-live': 'polite' }), seat = h('div', { class: 'tn-op-seat' });
