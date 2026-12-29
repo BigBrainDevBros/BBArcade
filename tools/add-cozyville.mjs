@@ -56,7 +56,7 @@ const GAME_PATCHES = {
   'index.html': [
     { name: '加载账号、云存档和登录页', done: 'cloud-save.js',
       find: '<script src="town-config.js"></script>\n',
-      to: '<script src="town-config.js"></script>\n<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="../bb/bb-eco.js"></script>\n<script src="cloud-save.js"></script>\n<script src="gate.js"></script>\n' },
+      to: '<script src="town-config.js"></script>\n<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="../bb/bb-eco.js"></script>\n<script src="../bb/bb-dev.js"></script>\n<script src="cloud-save.js"></script>\n<script src="gate.js"></script>\n' },
     { name: '登录页的样式', done: 'gate.css', find: '<link rel="stylesheet" href="src/ui/ui.css">\n', to: '<link rel="stylesheet" href="src/ui/ui.css">\n<link rel="stylesheet" href="gate.css">\n' },
     { name: '发链接给朋友时的预览（标题、一句话、图）', done: 'property="og:title"',
       find: '<link rel="stylesheet" href="style.css">\n',

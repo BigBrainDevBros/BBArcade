@@ -240,3 +240,11 @@ a { color: inherit; }
   .bulbs, .screen .puppet, .sign svg, .mark-brain svg, .cab-start, .machine.lit .cab-bulbs + .cab-bulbs, .cab-slot, .bd-head, .bd-arm-f, .warp-go { animation: none; }
   .s-card, .sb-cap, .screen, .warp, .warp-title { transition: none; }
 }
+
+/* Native iOS web app feel: prevent double-tap zoom and rubber-band overscroll */
+html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+button, a, [role="button"], .top, .mark, .mark-brain, .mark-brain svg, .machine, .cab-start, .warp-go, input, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.top, .mark, .mark-brain, button, .machine, .cab-start, .warp-go { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
+
+.top, .mark, .mark *, .mark-brain, .mark-brain svg { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }

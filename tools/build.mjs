@@ -17,13 +17,18 @@
      图标、404 页                               site-kit/icon/、site-kit/404.html
    同样的源码拼多少次都一模一样。哪一步对不上就停下来报错，退出码不是 0。 */
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), KIT = path.join(ROOT, 'site-kit');
 const args = {};
-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+for (let i = 2; i < process.argv.length; i++) {
+  const k = process.argv[i];
+  if (k === '--dev-local') { args.devLocal = true; continue; }
+  if (k.startsWith('--')) args[k.slice(2)] = process.argv[++i];
+}
 for (const k of ['faceoff', 'bladeshadow', 'out']) if (!args[k]) { console.error('缺少 --' + k + '。用法见文件开头。'); process.exit(2); }
 const OUT = path.resolve(args.out);
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) { console.error('输出文件夹不是空的：' + OUT + '。换一个新的文件夹。'); process.exit(2); }
@@ -43,13 +48,49 @@ put('site-kit/sw.js', 'sw.js');
 for (const f of ['favicon.ico', 'apple-touch-icon.png', 'site.webmanifest']) put('site-kit/icon/' + f, f);
 for (const f of fs.readdirSync(path.join(KIT, 'icon')).filter((f) => /^icon-.*\.png$/.test(f))) put('site-kit/icon/' + f, 'icon/' + f);
 put('site-kit/vendor/supabase.js', 'bb/vendor/supabase.js');
-for (const f of ['bb-config.js', 'bb-auth.js', 'bb-eco.js']) put('site-kit/' + f, 'bb/' + f);
-for (const f of ['bb-account.js', 'bb-account.css', 'bb-eco-ui.js', 'bb-eco-ui.css']) put('site-kit/hub/' + f, 'bb/' + f);
+for (const f of ['bb-config.js', 'bb-auth.js', 'bb-eco.js', 'bb-dev.js']) put('site-kit/' + f, 'bb/' + f);
+for (const f of ['bb-account.js', 'bb-account.css', 'bb-eco-ui.js', 'bb-eco-ui.css', 'bb-dev-ui.js', 'bb-dev-ui.css']) put('site-kit/hub/' + f, 'bb/' + f);
 put('site-kit/cozyville/old', 'cozyville');
 add('add-changming.mjs', path.join(ROOT, 'games', 'changming'));
 add('add-cozyville.mjs', path.join(ROOT, 'games', 'zhapiville'));
 add('add-faceoff.mjs', args.faceoff);
 add('add-bladeshadow.mjs', args.bladeshadow);
+
+const envHash = String(process.env.BB_DEV_KEY_HASH || '').trim().toLowerCase();
+const envKey = String(process.env.BB_DEV_KEY || '').trim();
+const resolvedHash = /^[0-9a-f]{64}$/.test(envHash)
+  ? envHash
+  : (envKey ? crypto.createHash('sha256').update(envKey, 'utf8').digest('hex') : '');
+const localKeySrc = path.join(KIT, 'bb-dev-local.js');
+const useLocalFile = !resolvedHash && args.devLocal && fs.existsSync(localKeySrc);
+if (resolvedHash || useLocalFile) {
+  if (resolvedHash) {
+    fs.mkdirSync(path.join(OUT, 'bb'), { recursive: true });
+    fs.writeFileSync(
+      path.join(OUT, 'bb', 'bb-dev-local.js'),
+      `/* One-way SHA-256 developer key hash injected at build time (no raw key). */\nwindow.__BB_DEV_KEY_HASH__ = '${resolvedHash}';\n`
+    );
+  } else {
+    put('site-kit/bb-dev-local.js', 'bb/bb-dev-local.js');
+  }
+  const targets = [
+    ['index.html', 'bb/bb-dev.js', 'bb/bb-dev-local.js'],
+    ['changming/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
+    ['zhapiville/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
+    ['faceoff/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
+    ['bladeshadow/index.html', '../bb/bb-dev.js', '../bb/bb-dev-local.js'],
+  ];
+  for (const [rel, devSrc, localSrc] of targets) {
+    const p = path.join(OUT, rel);
+    if (!fs.existsSync(p)) continue;
+    const h = fs.readFileSync(p, 'utf8');
+    if (h.includes(devSrc) && !h.includes(localSrc)) {
+      const next = h.replace(new RegExp(`(<script[^>]*src="${devSrc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>)`), `<script src="${localSrc}"></script>\n$1`);
+      fs.writeFileSync(p, next);
+    }
+  }
+  console.log('已注入开发密钥哈希配置（未包含明文密钥）');
+}
 
 let n = 0, bytes = 0;
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(OUT);

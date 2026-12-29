@@ -24,6 +24,7 @@ import { createCombat } from './combat.js';
 import { createRush } from './rush.js';
 import { createHold } from './hold.js';
 import { createChop, yields } from './chop.js';
+import { createDevAuto } from './devauto.js';
 import { createHeld, tierNo, tierOf, SWING_SHOW } from './held.js';
 import { createXmasWorld } from './xmas.js';
 import { createPets } from './pets.js';
@@ -618,15 +619,21 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     for (const d of [10, 18, 26, 34]) { const w = waterAt(cx + v[0] * d, cy + v[1] * d); if (w) return w; }
     return null;
   }
+  const isTouch = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   /* 鼠标 / 手指：点的是什么 */
   function pointTarget(wx, wy) {
+    const touch = isTouch(), slack = touch ? 12 : 6;
     /* 怪会动、个子小：手指点的范围放宽一点（屏幕上大约 14 个 CSS 像素） */
     const mob = mobTarget(combat.mobAt(wx, wy, Math.max(5, 14 / gfx.view.css))); if (mob) return mob;
     const fun = party.at(wx, wy) || rush.at(wx, wy, 3); if (fun) return fun;
     let tree = null; if (cur !== house) for (const r of out.near()) { const q = xm.treeAt(r, wx - r.dx, wy - r.dy); if (q) { tree = mark({ type: 'spot', spot: q }, r, q.x, q.y); break; } }
-    return cellAt(wx, wy) || floorAt(wx, wy) || thingAt(wx, wy, 6) || thingAt(wx, wy + 14, 4) || floorAt(wx, wy, '', true) || tree || ((game.tool === 'rod' || game.tool === 'hand') ? waterAt(wx, wy) : null);
+    if (touch && game.tool && game.tool.startsWith('f_')) { const fl = floorAt(wx, wy); if (fl) return fl; }
+    const cell = cellAt(wx, wy) || (touch ? (cellAt(wx, wy + 8) || cellAt(wx, wy + 14)) : null);
+    return cell || floorAt(wx, wy) || thingAt(wx, wy, slack) || thingAt(wx, wy + 14, slack) || floorAt(wx, wy, '', true) || tree || ((game.tool === 'rod' || game.tool === 'hand') ? waterAt(wx, wy) : null);
   }
-  const inReach = (t) => Math.hypot(t.wx - player.x, t.wy - (player.y - 3)) <= (t.type === 'water' ? REACH + 16 : t.type === 'floor' ? REACH + 8 : t.type === 'mob' ? REACH - 4 : t.type === 'party' || t.type === 'rush' ? t.reach || REACH : REACH);
+  const devMove = () => (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.moveMultiplier === 'function' ? globalThis.BB.dev.moveMultiplier() : 1);
+  const devReach = () => (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.reachMultiplier === 'function' ? globalThis.BB.dev.reachMultiplier() : 1);
+  const inReach = (t) => { const R = REACH * devReach(); return Math.hypot(t.wx - player.x, t.wy - (player.y - 3)) <= (t.type === 'water' ? R + 16 : t.type === 'floor' ? R + 8 : t.type === 'mob' ? R - 4 : t.type === 'party' || t.type === 'rush' ? t.reach || R : R); };
 
   /* ---------------- 做事 ---------------- */
   function dirTo(t) { const dx = t.wx - player.x, dy = t.wy - (player.y - 3); return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; }
@@ -643,11 +650,12 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       let v; try { v = rules.cellView(s, t.x, t.y, game.now()); } catch (e) { v = { tilled: false, crop: null }; }
       const tool = game.tool; let action = null;
       if (v.crop && v.crop.ripe) action = { type: 'harvest', x: t.x, y: t.y };            /* 熟了的，拿着什么都先收 */
-      else if (tool === 'hoe') { if (!v.tilled) action = { type: 'till', x: t.x, y: t.y, v: upright(t) }; else return ui.toast(v.crop ? '这格种着' + itemName(v.crop.id) + '，还没熟' : '这格已经锄过了，可以播种', 'info'); }
-      else if (tool === 'can') { if (v.tilled && !v.wet) action = { type: 'water', x: t.x, y: t.y }; else if (v.tilled) return ui.toast('还湿着呢', 'info'); else return ui.toast('先用锄头锄一下', 'info'); }
-      else if (tool.startsWith('seed_')) { if (!v.tilled) return ui.toast('先用锄头锄一下', 'info'); if (v.crop) return ui.toast('这格已经种了东西', 'info'); action = { type: 'plant', x: t.x, y: t.y, seed: tool }; }
+      else if (v.tilled && v.crop && !v.wet) { game.setTool('can'); action = { type: 'water', x: t.x, y: t.y }; } /* 干着的作物直接点就浇水 */
+      else if (tool === 'hoe') { if (!v.tilled) action = { type: 'till', x: t.x, y: t.y, v: upright(t) }; else { const seed = Object.keys((s && s.inv) || {}).find((k) => k.startsWith('seed_') && s.inv[k] > 0); if (!v.crop && seed) { game.setTool(seed); action = { type: 'plant', x: t.x, y: t.y, seed }; } else return ui.toast(v.crop ? '这格种着' + itemName(v.crop.id) + '，还没熟' : '这格已经锄过了，可以播种', 'info'); } }
+      else if (tool === 'can') { if (v.tilled && !v.wet) action = { type: 'water', x: t.x, y: t.y }; else if (!v.tilled) { game.setTool('hoe'); action = { type: 'till', x: t.x, y: t.y, v: upright(t) }; } else return ui.toast('还湿着呢', 'info'); }
+      else if (tool.startsWith('seed_')) { if (!v.tilled) { game.setTool('hoe'); action = { type: 'till', x: t.x, y: t.y, v: upright(t) }; } else if (v.crop) return ui.toast('这格已经种了东西', 'info'); else action = { type: 'plant', x: t.x, y: t.y, seed: tool }; }
       else if (tool === 'hand' && !v.tilled) { game.setTool('hoe'); action = { type: 'till', x: t.x, y: t.y, v: upright(t) }; }
-      else if (tool === 'hand' && v.tilled && v.crop && !v.wet) { game.setTool('can'); action = { type: 'water', x: t.x, y: t.y }; }
+      else if (tool === 'hand' && v.tilled && !v.crop) { const seed = Object.keys((s && s.inv) || {}).find((k) => k.startsWith('seed_') && s.inv[k] > 0); if (seed) { game.setTool(seed); action = { type: 'plant', x: t.x, y: t.y, seed }; } else return ui.toast('拿上种子才能播种', 'info'); }
       else { if (!v.tilled) return ui.toast('拿上锄头才能锄地', 'info'); if (!v.crop) return ui.toast('拿上种子才能播种', 'info'); return ui.toast('还没熟', 'info'); }
       player.play('use', 300);
       const res = await game.act(action);
@@ -870,7 +878,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       }
     }
     if (ax || ay) {
-      const len = Math.hypot(ax, ay), rides = bike.on(), fast = !rides && input.shift(), times = (rides ? bike.pace(dt) : fast ? RUN[shoe] : 1) * pace, step = Math.min(most, MOVE.walk * times * dt);
+      const len = Math.hypot(ax, ay), rides = bike.on(), fast = !rides && input.shift(), times = (rides ? bike.pace(dt) : fast ? RUN[shoe] : 1) * pace * devMove(), step = Math.min(most, MOVE.walk * times * dt);
       const moved = tryMove((ax / len) * step, (ay / len) * step);
       player.dir = Math.abs(ax) > Math.abs(ay) + 0.01 ? (ax > 0 ? 'right' : 'left') : Math.abs(ay) > 0.01 ? (ay > 0 ? 'down' : 'up') : player.dir;
       player.moving = moved;
@@ -1167,6 +1175,10 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
   if (myTown() !== 'T1') refreshTown('T1');   /* 住在别的镇的人也得知道 T1 修了几条街：地图上要画，走过去要有路 */
   buildFarm(); camera(); applyTint(); draw();
   world.setZoomPreset = (p) => { const next = gfx.setZoomPreset(p); camera(); draw(); return next; };
+  world.summonBike = () => bike.summon();
+  world.bikeOn = () => bike.on();
+  game.summonBike = world.summonBike;
+  createDevAuto({ game, player, cur: () => cur, rules, plotOf, homeMap, view, out, use });
   world.cycleZoom = (dir = 1) => { const next = gfx.cycleZoom(dir); camera(); draw(); return next; };
   world.getZoomPreset = () => gfx.getZoomPreset();
   return world;

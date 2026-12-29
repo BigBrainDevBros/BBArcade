@@ -1,22 +1,21 @@
-# BBArcade 后台和网站文件
+# Big Brain Arcade (BBArcade)
 
-2026-12-16 做的。BBArcade 的账号、《长明》的云存档、英雄榜和对台戏，后台都在 Supabase 的 **faceoff** 项目里。
+Central platform, shared account kit, and deployment pipeline for **ZhapiVille**, **FaceOff**, **BladeShadow**, and **ChangMing**. Backend services (accounts, cloud saves, leaderboards, and multiplayer relays) run on Supabase.
 
-## 自动上线
+## Automated Deployment
 
-**推到 `main`，就会上线到 bbarcade.fun，所有玩家都会拿到。** 没做完、没点头的东西留在自己的分支上，不要合进 `main`。
+Pushing to `main` automatically builds, tests, and deploys `bbarcade.fun` through GitHub Actions. Keep unfinished work on a branch until verified.
 
-- **什么会触发**：`main` 上有新提交（直接推、合并 PR 都算）。FaceOff 和刃影（BladeShadow）的仓库出了新版也会自动带过来：每 10 分钟看一次，等它在自己的网址上线了才拿，GitHub 忙的时候会晚一些。
-- **做什么**：拼整站 → 跑检查 → 发到 `gh-pages` → 等 bbarcade.fun 真的换成这一版，再逐个文件核对。前面哪一步没过，线上都不动。
-- **怎么看过没过**：仓库的 **Actions** 页，「上线 bbarcade.fun」。绿勾就是玩家已经拿到了；红叉点进去，看是哪一步、哪一套检查没过。线上现在是哪一版：`bbarcade.fun/deploy.json`。
-- **怎么退回**：
-  1. 最快：Actions → 「上线 bbarcade.fun」 → Run workflow，填以前那个好的提交编号。这只管到下一次提交为止。
-  2. 彻底：在 `main` 上 `git revert` 坏的那个提交再推，它会照常上线。
-  3. 要回到 2026-12-28 有自动上线以前：`gh-pages` 上每一版都留着，把那一版的文件作为一个新提交推上去。
-- **不管的事**：数据库脚本（`supabase/*.sql`）从来不会自动跑。新页面要用新表的，先跑脚本，再合进 `main`。
-- **不要再手动往 `gh-pages` 推**。真推了，内容又和 `main` 拼出来的不一样，下一次自动上线会停下来提醒，免得把那一版悄悄盖掉；把源码补进 `main` 就好，或者手动跑一次盖过去。
+- **Triggers**: Any push or merge to `main`, plus scheduled checks every 10 minutes for new live releases of **FaceOff** and **BladeShadow**.
+- **Workflows**:
+  - `Deploy BBArcade` (`.github/workflows/deploy.yml`): Builds the site bundle, runs `tests/ci.mjs`, publishes to `gh-pages`, and verifies `bbarcade.fun/deploy.json`.
+  - `Sync Integrated Games` (`.github/workflows/faceoff.yml`): Checks for updated FaceOff and BladeShadow releases and triggers `Deploy BBArcade`.
+- **Developer Portal Secret**: Set `BB_DEV_KEY` (or pre-hashed `BB_DEV_KEY_HASH`) in repository Actions secrets to inject only a one-way SHA-256 hash at build time. Raw keys are never committed or logged.
+- **Rollback**: Open **Actions** → **Deploy BBArcade** → **Run workflow** and enter a previous commit SHA on `main`, or revert the commit on `main`.
+- **Database Migrations**: SQL files in `supabase/*.sql` are never executed automatically. Run required migrations before merging dependent changes.
+- **Direct `gh-pages` Pushes**: Avoid pushing manually to `gh-pages`; `tools/live.mjs` pauses automatic deployment if unexpected manual edits are detected.
 
-流程在 `.github/workflows/`（`deploy.yml` 上线，`faceoff.yml` 看 FaceOff 和刃影），用到的脚本是 `tools/build.mjs`、`tests/ci.mjs`、`tools/live.mjs`。不需要任何密钥。仓库 60 天没有动静时，GitHub 会停掉定时看新版的那个，在 Actions 里点一下就能再打开。
+Supporting scripts: `tools/build.mjs`, `tests/ci.mjs`, `tools/live.mjs`, and `tools/set-dev-key.mjs`.
 
 ## 一句话说明
 

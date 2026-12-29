@@ -71,7 +71,7 @@ patch(path.join(OUT, 'index.html'), [
     name: '注入 BBArcade 共享账号与关联脚本',
     done: '../bb/bb-auth.js',
     find: '<a id="bb-portal-link"',
-    to: `<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="../bb/bb-eco.js"></script>\n<script src="bb-link.js?v=${v}"></script>\n<a id="bb-portal-link"`,
+    to: `<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="../bb/bb-eco.js"></script>\n<script src="../bb/bb-dev.js"></script>\n<script src="bb-link.js?v=${v}"></script>\n<a id="bb-portal-link"`,
   },
 ]);
 if (args.noHub) console.log('首页：没动（--no-hub）');

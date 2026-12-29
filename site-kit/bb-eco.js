@@ -238,6 +238,9 @@
     if (game === 'bladeshadow') awardLocalBadge('bs_first');
 
     var auth = BB.auth;
+    if (BB.dev && typeof BB.dev.isSandbox === 'function' && BB.dev.isSandbox()) {
+      return { ok: true, sandbox: true };
+    }
     if (auth && auth.status === 'in' && auth.client) {
       try {
         var res = await auth.client.rpc('bb_record_activity', { p_game: game, p_kind: kind, p_amount: amt });

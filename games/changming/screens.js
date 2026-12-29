@@ -21,7 +21,8 @@
     return `<header class="bar"><div class="b-l"><button class="ib" data-act="home" aria-label="回开场" data-tip="txt|回开场|${m.keep ? '进度已经自动存好，随时能接着演。' : ''}">${ic('u_home')}</button><span class="stat" data-tip="txt|生命|归零就散戏。打完不会自己回满。">${ic('u_hp')}<b id="bar-hp">${hp}</b><small>/${max}</small></span>` +
       (UI.modeOf(r).setup ? '' : `<span class="stat" data-tip="txt|铜钱|在货郎那儿花。">${ic('u_gold')}<b id="bar-gold">${r.gold}</b></span>`) + `${ascBadge(r.asc)}</div>` +
       `<div class="b-m"><b>${esc(mid[0])}</b><span>${esc(mid[1])}</span></div>` +
-      `<div class="b-r"><button class="ib" data-act="deck" aria-label="牌组" data-tip="txt|牌组|上台的 ${r.deck.length} 张，箱底的 ${r.spare.length} 张。">${ic('u_deck')}<small>${r.deck.length}</small></button>` +
+      `<div class="b-r"><button class="ib cm-dev-auto" id="cm-dev-auto" data-act="devauto" aria-label="Auto Mode" aria-pressed="false" hidden><span>Auto</span></button>` +
+      `<button class="ib" data-act="deck" aria-label="牌组" data-tip="txt|牌组|上台的 ${r.deck.length} 张，箱底的 ${r.spare.length} 张。">${ic('u_deck')}<small>${r.deck.length}</small></button>` +
       `<button class="ib" data-act="settings" aria-label="设置" data-tip="txt|设置">${ic('u_settings')}</button></div>` +
       `<div class="b-relics">${r.relics.map(id => relicHTML(id)).join('')}</div></header>`;
   };

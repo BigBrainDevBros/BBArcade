@@ -1,7 +1,7 @@
-name: 带上 FaceOff、刃影的新版
+name: Sync Integrated Games
 
-# 每 10 分钟看一次 FaceOff 和刃影有没有新的一版（GitHub 忙的时候会晚一些）。有，而且老网址已经换好了，
-# 就用线上正在用的那份 bbarcade 源码，配上新的那一个，走一遍同样的检查再上线。
+# Checks every 10 minutes for new live releases of FaceOff and BladeShadow.
+# When a new version is live, rebuilds and redeploys BBArcade through Deploy BBArcade.
 on:
   schedule:
     - cron: '7-59/10 * * * *'
@@ -11,31 +11,30 @@ permissions:
 
 jobs:
   look:
-    name: 看有没有新版
+    name: Check For Game Updates
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       go: ${{ (steps.fo.outputs.new == 'true' || steps.bs.outputs.new == 'true') && steps.tried.outputs.cache-hit != 'true' }}
       source: ${{ steps.fo.outputs.source }}
     steps:
-      - name: 取流程用的文件
+      - name: Checkout Workflow Files
         uses: actions/checkout@v7
 
-      - name: 取线上这一版
+      - name: Fetch Current Live Site
         run: git fetch -q --depth 1 origin gh-pages && git worktree add --quiet --detach "$RUNNER_TEMP/pages" FETCH_HEAD
 
-      - name: 和 FaceOff 比
+      - name: Check FaceOff Updates
         id: fo
         run: |
           node tools/live.mjs faceoff --if-new --pages "$RUNNER_TEMP/pages"
           echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
-      - name: 和刃影比
+      - name: Check BladeShadow Updates
         id: bs
         run: node tools/live.mjs bladeshadow --if-new --pages "$RUNNER_TEMP/pages"
 
-      # 同一版一天只试一次：没过检查时，不会每 10 分钟红一次
-      - name: 今天试过这一版没有
+      - name: Check Daily Retry Cache
         id: tried
         if: steps.fo.outputs.new == 'true' || steps.bs.outputs.new == 'true'
         uses: actions/cache@v6
@@ -43,17 +42,18 @@ jobs:
           path: tried.txt
           key: games-${{ steps.fo.outputs.faceoff }}-${{ steps.bs.outputs.bladeshadow }}-${{ steps.fo.outputs.source }}-${{ steps.fo.outputs.day }}
 
-      - name: 记下来
+      - name: Record Retry Timestamp
         if: (steps.fo.outputs.new == 'true' || steps.bs.outputs.new == 'true') && steps.tried.outputs.cache-hit != 'true'
         run: date -u > tried.txt
 
   live:
-    name: 上线
+    name: Deploy Updated Site
     needs: look
     if: needs.look.outputs.go == 'true'
     permissions:
       contents: write
       pages: write
     uses: ./.github/workflows/deploy.yml
+    secrets: inherit
     with:
       version: ${{ needs.look.outputs.source }}

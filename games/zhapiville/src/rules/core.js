@@ -162,10 +162,12 @@ export function count(st, id) {
   return Number.isSafeInteger(n) && n > 0 ? n : 0;
 }
 
+const devBagMult = () => (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.bagMultiplier === 'function' ? globalThis.BB.dev.bagMultiplier() : 1);
+
 export function give(st, id, n, events) {
   if (!isItem(id)) deny('bad_item');
   const have = count(st, id);
-  if (have + n > LIMITS.stack) deny('bag_full');
+  if (have + n > LIMITS.stack * devBagMult()) deny('bag_full');
   st.inv[id] = have + n;
   if (events) events.push({ type: 'item', id, n });
 }
@@ -177,7 +179,7 @@ export function extraMut(st, n, p, id) {
   const want = n * p;
   const base = Math.floor(want + 1e-9);
   const more = base + (next(st) < want - base ? 1 : 0);
-  return Math.max(0, Math.min(more, LIMITS.stack - count(st, id) - n));
+  return Math.max(0, Math.min(more, LIMITS.stack * devBagMult() - count(st, id) - n));
 }
 
 export function take(st, id, n, events) {
@@ -191,7 +193,7 @@ export function take(st, id, n, events) {
 export function coinsMut(st, n, events) {
   const c = (Number.isSafeInteger(st.coins) ? st.coins : 0) + n;
   if (c < 0) deny('no_coins');
-  if (c > LIMITS.coins) deny('rich');
+  if (c > LIMITS.coins * devBagMult()) deny('rich');
   st.coins = c;
   if (events && n !== 0) events.push({ type: 'coins', n });
 }
@@ -383,7 +385,9 @@ export function bumpContest(st, theme, n, now) {
 /** 加经验。events.rate = 这一下经验几倍（动作开头由 xpRate 算好）；经验都是一两点的小数目，零头攒在 st.xpBit 里，凑够 1 再给 */
 export function addXp(st, n, events) {
   if (!n) return;
-  const rate = events && events.rate > 0 ? events.rate : 1;
+  const devMult = (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.xpMultiplier === 'function')
+    ? globalThis.BB.dev.xpMultiplier() : 1;
+  const rate = (events && events.rate > 0 ? events.rate : 1) * (devMult > 1 ? Math.min(500, devMult) : 1);
   if (rate !== 1) {
     const v = n * rate + (st.xpBit || 0);
     n = Math.floor(v + 1e-6);

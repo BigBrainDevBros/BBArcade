@@ -43,6 +43,7 @@ for (const f of ['account-ui.js', 'cloud-bb.js', 'gate.css', 'gate.js', 'net-bb.
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT, f));
 }
 fs.copyFileSync(path.join(KIT, 'bb-eco.js'), path.join(SITE, 'bb', 'bb-eco.js'));
+fs.copyFileSync(path.join(KIT, 'bb-dev.js'), path.join(SITE, 'bb', 'bb-dev.js'));
 
 const page = path.join(OUT, 'index.html');
 let h = fs.readFileSync(page, 'utf8');
@@ -50,7 +51,9 @@ if (!h.includes('../bb/bb-eco.js')) {
   const anchor = '<script src="../bb/bb-auth.js"></script>';
   const idx = h.indexOf(anchor);
   if (idx < 0) throw new Error('changming/index.html：找不到 ../bb/bb-auth.js，没法注入 bb-eco.js');
-  h = h.replace(anchor, anchor + '\n<script src="../bb/bb-eco.js"></script>');
+  h = h.replace(anchor, anchor + '\n<script src="../bb/bb-eco.js"></script>\n<script src="../bb/bb-dev.js"></script>');
+} else if (!h.includes('../bb/bb-dev.js')) {
+  h = h.replace('<script src="../bb/bb-eco.js"></script>', '<script src="../bb/bb-eco.js"></script>\n<script src="../bb/bb-dev.js"></script>');
 }
 
 // Stamp ?v=<8-char sha256> on all local JS and CSS assets referenced in index.html
