@@ -785,7 +785,8 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     farmDirty = true; if (!s) return;
     const look = lookOf(s); shoe = look.shoe;
     if (factory.lookKey(look) !== factory.lookKey(player.look)) player.setLook(look);
-    player.name = s.name;
+    const devTag = (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.isAuthorized === 'function' && globalThis.BB.dev.isAuthorized()) ? ' [DEV]' : '';
+    player.name = s.name + devTag;
   });
 
   /* ---------------- 走路 ---------------- */

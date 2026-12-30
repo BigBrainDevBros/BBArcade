@@ -1,8 +1,9 @@
-/* ChangMing Developer Auto Mode (Full-Match Autonomous AI & Native Auto Button).
- * - Syncs the native #cm-dev-auto header button inside active match interfaces whenever Developer Mode is unlocked.
- * - Combat uses CM.tactics.suggest() (multi-step lookahead simulating draws, debuffs, buffs, and lethal lines).
- * - Automatically navigates rewards, rests, shops, events, chests, card pickers, and map nodes until run completion.
- * - Toggleable on or off at any time; stops cleanly when the run finishes (victory or defeat).
+/* ChangMing Developer Auto Mode (Full Autonomous Continuous AI & Native AUTO Button).
+ * - Syncs all native AUTO buttons (header #cm-dev-auto, title, finish, settings) when Developer Mode is active.
+ * - Uses CM.tactics.suggest() for combat (with heuristic fallback) and scoreCard() for reward/replace/upgrade picks.
+ * - Automatically proceeds through title, slots, ascension, intro, map, rewards, rests, shops, events, and post-match
+ *   finish screens, continuously starting subsequent matches until AUTO is toggled off.
+ * - No floating developer overlay is mounted.
  */
 (function (root) {
   'use strict';
@@ -45,6 +46,30 @@
     return 0;
   }
 
+  /** Score a card for deck-building decisions (reward picking, replacement, upgrading). */
+  function scoreCard(card, cardsMap) {
+    if (!card) return -100;
+    var def = getCardDef(card, cardsMap);
+    var type = (def && def.type) || card.type || '';
+    if (type === 'curse' || (root.CM && typeof root.CM.isCurse === 'function' && root.CM.isCurse(card))) {
+      return -100;
+    }
+    var rar = (def && def.rar) || card.rar || 'c';
+    var rarScore = rar === 'r' ? 45 : rar === 'u' ? 28 : rar === 's' ? 4 : 16;
+    var vals = getVals(card, def);
+    var cost = typeof vals.cost === 'number' ? vals.cost : (typeof card.cost === 'number' ? card.cost : 1);
+    if (cost < 0) cost = 1;
+    var dmg = cardDmg(card, def, vals);
+    var blk = cardBlock(card, def, vals);
+    var score = rarScore;
+    if (card.up) score += 12;
+    if (type === 'pow' || type === 'power') score += 14;
+    if (vals.draw && vals.draw > 0) score += vals.draw * 8;
+    else if (card.draw && card.draw > 0) score += card.draw * 8;
+    score += ((dmg + blk * 1.05) / Math.max(0.5, cost)) * 1.5;
+    return Math.round(score * 10) / 10;
+  }
+
   function incomingDamage(enemies) {
     if (!Array.isArray(enemies)) return 0;
     var sum = 0;
@@ -62,9 +87,7 @@
     return sum;
   }
 
-  /** Choose the optimal card & target for the current ChangMing combat state.
-   *  Returns { action: 'play', index, card, target } or { action: 'endTurn' }.
-   */
+  /** Choose the optimal card & target for the current ChangMing combat state. */
   function chooseBestPlay(c, cardsMap, costFn) {
     if (!c || !Array.isArray(c.hand)) return { action: 'endTurn' };
     var energy = typeof c.energy === 'number' ? c.energy : 0;
@@ -145,16 +168,19 @@
 
   function syncNativeButton() {
     if (typeof document === 'undefined') return;
-    var btn = document.getElementById('cm-dev-auto');
-    if (!btn) return;
     var dev = root.BB && root.BB.dev;
     var allowed = !!(dev && typeof dev.isAutoEnabled === 'function' && dev.isAutoEnabled('changming'));
     var active = allowed && dev.isAutoActive('changming');
-    btn.hidden = !allowed;
-    btn.classList.toggle('on', active);
-    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    var span = btn.querySelector('span');
-    if (span) span.textContent = active ? 'Auto ON' : 'Auto';
+    var btns = document.querySelectorAll('#cm-dev-auto, [data-cm-auto]');
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      btn.hidden = !allowed;
+      if (btn.classList.contains('btn')) btn.classList.toggle('pale', !active);
+      else btn.classList.toggle('on', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      var span = btn.querySelector('span');
+      if (span) span.textContent = 'AUTO';
+    }
   }
 
   function stepCombat(CM) {
@@ -188,30 +214,155 @@
     return true;
   }
 
-  function stepNonCombat(CM) {
-    if (typeof document === 'undefined' || !CM || !CM.G || !CM.G.run) return;
-    var run = CM.G.run;
-    if (run.over) {
-      if (root.BB && root.BB.dev) root.BB.dev.setAutoActive('changming', false);
-      syncNativeButton();
-      return;
+  function handlePickerOverlay(ov, CM) {
+    var pk = ov._pick;
+    if (!pk || !Array.isArray(pk.cells) || !pk.cells.length) return false;
+    var o = pk.o || {};
+    var cells = pk.cells;
+    var okay = typeof pk.okay === 'function' ? pk.okay : function () { return true; };
+    var cardsMap = CM.CARDS;
+    var eligible = [];
+    for (var i = 0; i < cells.length; i++) {
+      var k = cells[i] && cells[i].k;
+      if (k && okay(k)) eligible.push({ i: i, k: k, score: scoreCard(k, cardsMap) });
+    }
+    if (!eligible.length) {
+      var skipBtn = ov.querySelector('[data-act="skip"]:not([disabled])');
+      if (skipBtn) { skipBtn.click(); return true; }
+      return false;
     }
 
-    var hpRatio = run.maxHp > 0 ? run.hp / run.maxHp : 1;
+    var title = o.title || '';
+    var chosen = null;
+    if (o.incoming) {
+      eligible.sort(function (a, b) { return a.score - b.score; });
+      var worst = eligible[0];
+      var inScore = scoreCard(o.incoming, cardsMap);
+      if (o.skip && inScore <= worst.score + 2) {
+        var sk = ov.querySelector('[data-act="skip"]:not([disabled])');
+        if (sk) { sk.click(); return true; }
+      }
+      chosen = worst;
+    } else if (o.upgrade) {
+      eligible.sort(function (a, b) { return b.score - a.score; });
+      chosen = eligible[0];
+    } else if (title.indexOf('解') >= 0 || title.indexOf('拿掉') >= 0) {
+      eligible.sort(function (a, b) { return a.score - b.score; });
+      chosen = eligible[0];
+    } else {
+      eligible.sort(function (a, b) { return b.score - a.score; });
+      chosen = eligible[0];
+    }
+
+    var cardBtn = ov.querySelector('[data-act="pk"][data-i="' + chosen.i + '"]');
+    var okBtn = ov.querySelector('[data-act="ok"]:not([disabled])');
+    if (okBtn && cardBtn && cardBtn.classList.contains('sel')) {
+      okBtn.click();
+      return true;
+    }
+    if (cardBtn && !cardBtn.classList.contains('sel')) {
+      cardBtn.click();
+      return true;
+    }
+    if (okBtn) { okBtn.click(); return true; }
+    return false;
+  }
+
+  function weakestDeckScore(run, cardsMap) {
+    if (!run || !Array.isArray(run.deck) || !run.deck.length) return 0;
+    var min = Infinity;
+    for (var i = 0; i < run.deck.length; i++) {
+      var s = scoreCard(run.deck[i], cardsMap);
+      if (s < min) min = s;
+    }
+    return min;
+  }
+
+  var finishTicks = 0;
+
+  function stepNonCombat(CM) {
+    if (typeof document === 'undefined' || !CM || !CM.G) return;
+    var run = CM.G.run;
+
+    // 1. Handle post-match finish screen: keep AUTO active and start the next match automatically.
+    var fin = document.querySelector('.fin');
+    if (fin || (run && run.over)) {
+      finishTicks++;
+      if (finishTicks < 3) return;
+      finishTicks = 0;
+      var nextMatch = document.querySelector('[data-act="ascgo"], [data-act="again"]');
+      if (nextMatch) { nextMatch.click(); return; }
+      var homeBtn = document.querySelector('[data-act="home"]');
+      if (homeBtn) { homeBtn.click(); return; }
+      return;
+    }
+    finishTicks = 0;
+
+    // 2. Handle overlays (slots, ascension, act intro, picker, rewards, rest, shop, events, chest).
     var ov = document.getElementById('overlays');
     if (ov && ov.children.length > 0) {
+      var topOv = ov.lastElementChild;
+
+      // Card picker with metadata
+      if (topOv && topOv._pick) {
+        if (handlePickerOverlay(topOv, CM)) return;
+      }
+
+      // Slots overlay
+      if (ov.querySelector('.sv')) {
+        var svGo = ov.querySelector('[data-act="sv-go"]');
+        if (svGo) { svGo.click(); return; }
+        var svNew = ov.querySelector('[data-act="sv-new"]');
+        if (svNew) { svNew.click(); return; }
+        return;
+      }
+
+      // Ascension picker
+      if (ov.querySelector('.asc')) {
+        var ascGo = ov.querySelector('[data-act="asc-go"]:not([disabled])');
+        if (ascGo) { ascGo.click(); return; }
+      }
+
+      // Act intro
+      if (ov.querySelector('.sheet.intro')) {
+        var introGo = ov.querySelector('[data-act="close"]');
+        if (introGo) { introGo.click(); return; }
+      }
+
       var confirmBtn = ov.querySelector('[data-act="ok"]:not([disabled]), [data-act="confirm"]:not([disabled])');
       if (confirmBtn) { confirmBtn.click(); return; }
 
       var brel = ov.querySelector('[data-act="brel"]');
       if (brel) { brel.click(); return; }
 
+      // Post-combat card rewards: score all options and pick best if better than weakest deck card
       var rcards = ov.querySelectorAll('[data-act="rcard"]');
-      if (rcards.length) { rcards[0].click(); return; }
+      if (rcards.length) {
+        var rwCards = (run && run.node && run.node.rw && run.node.rw.r && run.node.rw.r.cards) || null;
+        if (Array.isArray(rwCards) && rwCards.length) {
+          var bestIdx = 0;
+          var bestSc = -Infinity;
+          for (var i = 0; i < rwCards.length; i++) {
+            var sc = scoreCard(rwCards[i], CM.CARDS);
+            if (sc > bestSc) { bestSc = sc; bestIdx = i; }
+          }
+          var weakSc = weakestDeckScore(run, CM.CARDS);
+          if (bestSc > weakSc + 2 || weakSc <= 6) {
+            var pickBtn = ov.querySelector('[data-act="rcard"][data-i="' + bestIdx + '"]') || rcards[bestIdx] || rcards[0];
+            if (pickBtn) { pickBtn.click(); return; }
+          } else {
+            var rskipBtn = ov.querySelector('[data-act="rskip"]:not([disabled])');
+            if (rskipBtn) { rskipBtn.click(); return; }
+          }
+        }
+        rcards[0].click();
+        return;
+      }
 
       var rnext = ov.querySelector('[data-act="rnext"]:not([disabled])');
       if (rnext) { rnext.click(); return; }
 
+      var hpRatio = run && run.maxHp > 0 ? run.hp / run.maxHp : 1;
       var tea = ov.querySelector('[data-act="tea"]:not([disabled])');
       var hone = ov.querySelector('[data-act="hone"]:not([disabled])');
       if (tea || hone) {
@@ -221,16 +372,29 @@
         return;
       }
 
-      var buyr = ov.querySelector('[data-act="buyr"]:not([aria-disabled="true"])');
-      if (buyr) { buyr.click(); return; }
+      // Shop: remove curse -> buy relic -> buy high-value card -> leave
       var buyx = ov.querySelector('[data-act="buyx"]:not([aria-disabled="true"])');
       if (buyx) { buyx.click(); return; }
+      var buyr = ov.querySelector('[data-act="buyr"]:not([aria-disabled="true"])');
+      if (buyr) { buyr.click(); return; }
+      if (ov.querySelector('.shop') && run && run.node && run.node.shop && Array.isArray(run.node.shop.cards)) {
+        var shopCards = run.node.shop.cards;
+        var bestBuy = -1;
+        var bestBuyScore = 28;
+        for (var s = 0; s < shopCards.length; s++) {
+          var bBtn = ov.querySelector('[data-act="buyc"][data-i="' + s + '"]:not([aria-disabled="true"])');
+          if (!bBtn) continue;
+          var bSc = scoreCard(shopCards[s], CM.CARDS);
+          if (bSc >= bestBuyScore) { bestBuyScore = bSc; bestBuy = s; }
+        }
+        if (bestBuy >= 0) {
+          var bb = ov.querySelector('[data-act="buyc"][data-i="' + bestBuy + '"]');
+          if (bb) { bb.click(); return; }
+        }
+      }
 
       var evo = ov.querySelector('[data-act="evo"]:not([disabled])');
       if (evo) { evo.click(); return; }
-
-      var pickCard = ov.querySelector('.card:not(.no):not([aria-disabled="true"])');
-      if (pickCard && ov.querySelector('.pick, .picker')) { pickCard.click(); return; }
 
       var go = ov.querySelector('[data-act="go"]:not([disabled])');
       if (go) { go.click(); return; }
@@ -240,15 +404,27 @@
       return;
     }
 
+    // 3. Title screen: continue or start a new run automatically.
+    if (!run && document.querySelector('.title')) {
+      var cont = document.querySelector('[data-act="continue"]');
+      if (cont) { cont.click(); return; }
+      var start = document.querySelector('[data-act="start"]');
+      if (start) { start.click(); return; }
+      return;
+    }
+
+    // 4. Map navigation.
+    if (!run) return;
+    var mapHpRatio = run.maxHp > 0 ? run.hp / run.maxHp : 1;
     var nodes = Array.prototype.slice.call(document.querySelectorAll('.mapv .node.open[data-act="node"]'));
     if (nodes.length) {
-      var order = hpRatio < 0.6
+      var order = mapHpRatio < 0.6
         ? ['rest', 'chest', 'fight', 'event', 'shop', 'elite', 'boss']
-        : (hpRatio >= 0.72
+        : (mapHpRatio >= 0.72
           ? ['chest', 'elite', 'fight', 'event', 'rest', 'shop', 'boss']
           : ['chest', 'fight', 'event', 'rest', 'shop', 'elite', 'boss']);
-      for (var i = 0; i < order.length; i++) {
-        var found = nodes.find(function (n) { return n.classList.contains(order[i]); });
+      for (var n = 0; n < order.length; n++) {
+        var found = nodes.find(function (el) { return el.classList.contains(order[n]); });
         if (found) { found.click(); return; }
       }
       nodes[0].click();
@@ -256,7 +432,7 @@
   }
 
   var timer = null;
-  var mounted = false;
+  var wired = false;
 
   function step() {
     syncNativeButton();
@@ -289,21 +465,17 @@
       CM.ui._devAutoHooked = true;
       CM.ui.on('combat', syncNativeButton);
       CM.ui.on('turn', syncNativeButton);
+      CM.ui.on('title', syncNativeButton);
+      CM.ui.on('finish', syncNativeButton);
     }
   }
 
-  function mountBtn() {
+  function init() {
     wireUI();
     syncNativeButton();
-    if (mounted) return;
-    if (!(root.BB && root.BB.dev && typeof root.BB.dev.mountAutoButton === 'function')) return;
-    mounted = true;
-    root.BB.dev.mountAutoButton({
-      game: 'changming',
-      label: 'Auto',
-      position: 'bottom-left',
-      onToggle: sync
-    });
+    if (wired) return;
+    if (!(root.BB && root.BB.dev && typeof root.BB.dev.onChange === 'function')) return;
+    wired = true;
     if (root.BB.dev.isAutoActive('changming')) sync(true);
     root.BB.dev.onChange(function () {
       syncNativeButton();
@@ -311,12 +483,12 @@
     });
   }
 
-  root.CMDevAuto = { chooseBestPlay: chooseBestPlay, step: step, mount: mountBtn, syncButton: syncNativeButton };
+  root.CMDevAuto = { chooseBestPlay: chooseBestPlay, scoreCard: scoreCard, step: step, mount: init, syncButton: syncNativeButton };
 
-  mountBtn();
+  init();
   if (typeof root.addEventListener === 'function') {
-    root.addEventListener('bb:dev-ready', mountBtn);
-    root.addEventListener('DOMContentLoaded', mountBtn);
+    root.addEventListener('bb:dev-ready', init);
+    root.addEventListener('DOMContentLoaded', init);
   }
   if (typeof MutationObserver === 'function' && typeof document !== 'undefined') {
     var mo = new MutationObserver(syncNativeButton);

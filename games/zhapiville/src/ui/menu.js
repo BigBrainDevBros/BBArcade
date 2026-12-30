@@ -12,7 +12,11 @@ export default function register(ui, game) {
   ui.registerPanel('menu', () => openPanel({ name: 'menu', title: '菜单', icon: 'pix:menu', width: 306, coins: false, cls: 'tn-v-menu', render(body) {
     const all = Object.fromEntries(ui.book.cells().map((p) => [p.id, p.cells])), of = (id) => all[id] || [];
     const map = ui.map && hasPanel('map') ? [{ panel: 'map', label: '地图', icon: 'pix:globe', key: 'M' }] : [];
+    const dev = globalThis.BB && globalThis.BB.dev;
+    const extra = dev && typeof dev.isAutoEnabled === 'function' && dev.isAutoEnabled('zhapiville')
+      ? [{ panel: 'devauto', label: dev.isAutoActive('zhapiville') ? 'AUTO · 开' : 'AUTO', icon: 'pix:bolt', go: () => { dev.setAutoActive('zhapiville', !dev.isAutoActive('zhapiville')); ui.book.toggle('set'); } }]
+      : [];
     // 自己的 → 人 → 镇上 → 设置；五个一排，多过十五格就六个一排（panels-book.css）
-    body.appendChild(h('div', { class: 'tn-m-grid' }, [...of('bag'), ...of('crafts'), ...of('mail'), ...map, ...of('near'), ...of('town'), ...of('set').filter((c) => c.panel !== 'menu')].map(cell)));
+    body.appendChild(h('div', { class: 'tn-m-grid' }, [...of('bag'), ...of('crafts'), ...of('mail'), ...map, ...of('near'), ...of('town'), ...of('set').filter((c) => c.panel !== 'menu'), ...extra].map(cell)));
   } }));
 }

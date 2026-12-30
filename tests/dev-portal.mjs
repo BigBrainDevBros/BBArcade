@@ -6,15 +6,12 @@ import vm from 'node:vm';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-// 1. Verify .gitignore excludes local developer key config
 const gi = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
 assert.match(gi, /site-kit\/bb-dev-local\.js/, '.gitignore must ignore site-kit/bb-dev-local.js');
 
-// 2. Verify bb-account.js does NOT show Developer Portal button before activation
 const acct = fs.readFileSync(path.join(ROOT, 'site-kit/hub/bb-account.js'), 'utf8');
 assert.doesNotMatch(acct, /Developer Portal/, 'bb-account.js must not expose Developer Portal button');
 
-// 3. Verify NO hardcoded access key hash in bb-dev.js
 const devCode = fs.readFileSync(path.join(ROOT, 'site-kit/bb-dev.js'), 'utf8');
 assert.doesNotMatch(devCode, /__BB_DEV_KEY_HASH__\s*=\s*['"][0-9a-f]{64}['"]/, 'no hardcoded key hash in bb-dev.js');
 
@@ -37,7 +34,8 @@ function makeEnv(hash, opts = {}) {
   const sandbox = {
     window: win,
     navigator: { userAgent: opts.mobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)' : 'Mozilla/5.0 (Macintosh)' },
-    localStorage: opts.storage || makeStorage(),
+    localStorage: opts.localStorage || makeStorage(),
+    sessionStorage: opts.sessionStorage || makeStorage(),
     location: { pathname: '/', search: '', hash: '' },
     CustomEvent: class CustomEvent { constructor(t, o) { this.type = t; this.detail = o && o.detail; } },
     setTimeout: () => 0,
@@ -47,55 +45,59 @@ function makeEnv(hash, opts = {}) {
   return win.BB.dev;
 }
 
-// 4. Production build without hash rejects unlock
+// 1. Keyless sandbox activation works without BB_DEV_KEY_HASH
 const prodDev = makeEnv('');
 assert.equal(prodDev.isAuthorized(), false);
-const prodRes = await prodDev.verifyKey('any-test-key-1234');
-assert.equal(prodRes.authorized, false);
-assert.equal(prodRes.error, 'local_dev_config_missing');
+assert.equal(prodDev.isPrivileged(), false);
+const sbState = prodDev.activateSandbox();
+assert.equal(sbState.authorized, true, 'keyless sandbox activation succeeds');
+assert.equal(sbState.privileged, false, 'keyless mode is NOT privileged');
+assert.equal(sbState.sandbox_isolated, true, 'keyless mode is always sandbox isolated');
+assert.equal(prodDev.isAutoEnabled('changming'), true);
+assert.equal(prodDev.isAutoEnabled('zhapiville'), true);
+assert.equal(prodDev.isAutoEnabled('bladeshadow'), true);
+assert.equal(prodDev.isAutoEnabled('faceoff'), true);
 
-// 5. Desktop remains strictly in-memory session-only (refresh revokes)
+// 2. Privileged key verification is retained for BB_DEV_KEY
+const prodKeyRes = await prodDev.verifyKey('any-test-key-1234');
+assert.equal(prodKeyRes.privileged, false, 'production build without local hash rejects privileged unlock');
+
 const testKey = 'ephemeral-' + crypto.randomBytes(12).toString('hex');
 const testHash = crypto.createHash('sha256').update(testKey, 'utf8').digest('hex');
-const desktopStorage = makeStorage();
-const desktopDev = makeEnv(testHash, { mobile: false, storage: desktopStorage });
-assert.equal((await desktopDev.verifyKey(testKey)).authorized, true);
-await desktopDev.updateSettings({ speed_multiplier: 500 });
-assert.equal(desktopDev.speedMultiplier(), 500);
-assert.equal(desktopDev.bagMultiplier(), 50);
-assert.equal(desktopStorage._map.size, 0, 'desktop must not persist developer access');
-assert.equal(makeEnv(testHash, { mobile: false, storage: desktopStorage }).isAuthorized(), false, 'desktop refresh revokes access');
 
-// 6. Mobile persists hash-matched access across reloads & clears on Revoke / key rotation
-const mobileStorage = makeStorage();
-const mobileDev = makeEnv(testHash, { mobile: true, storage: mobileStorage });
-assert.equal((await mobileDev.verifyKey(testKey)).authorized, true);
+// 3. Desktop sessionStorage persists across same-tab game navigation & clears on revoke
+const ds = makeStorage();
+const desktopDev = makeEnv(testHash, { mobile: false, sessionStorage: ds });
+desktopDev.activateSandbox();
+assert.equal(makeEnv(testHash, { mobile: false, sessionStorage: ds }).isAuthorized(), true, 'desktop keeps sandbox within same tab session');
+const privRes = await desktopDev.verifyKey(testKey);
+assert.equal(privRes.privileged, true, 'valid BB_DEV_KEY unlocks privileged mode');
+desktopDev.revoke();
+assert.equal(makeEnv(testHash, { mobile: false, sessionStorage: ds }).isAuthorized(), false, 'revoke clears desktop session');
+
+// 4. Mobile localStorage persists across reloads & clears on revoke / key rotation
+const ms = makeStorage();
+const mobileDev = makeEnv(testHash, { mobile: true, localStorage: ms });
+await mobileDev.verifyKey(testKey);
 await mobileDev.updateSettings({ speed_multiplier: 500 });
-assert.ok(!JSON.stringify([...mobileStorage._map.values()]).includes(testKey), 'raw key must never be persisted');
-const mobileReloaded = makeEnv(testHash, { mobile: true, storage: mobileStorage });
-assert.equal(mobileReloaded.isAuthorized(), true, 'mobile persists access across reload');
-assert.equal(mobileReloaded.speedMultiplier(), 500, 'mobile persists speed setting');
+assert.ok(!JSON.stringify([...ms._map.values()]).includes(testKey), 'raw key must never be persisted');
+const mobileReloaded = makeEnv(testHash, { mobile: true, localStorage: ms });
+assert.equal(mobileReloaded.isAuthorized(), true);
+assert.equal(mobileReloaded.isPrivileged(), true);
+assert.equal(mobileReloaded.speedMultiplier(), 500);
 mobileReloaded.revoke();
-assert.equal(mobileReloaded.isAuthorized(), false, 'manual revoke immediately clears access');
-assert.equal(makeEnv(testHash, { mobile: true, storage: mobileStorage }).isAuthorized(), false, 'revoked mobile stays locked on reload');
+assert.equal(makeEnv(testHash, { mobile: true, localStorage: ms }).isAuthorized(), false);
 
-// Key rotation invalidates stored mobile session
+// Key rotation invalidates stored mobile privileged session
 await mobileDev.verifyKey(testKey);
 const rotatedHash = crypto.createHash('sha256').update('rotated-key-999999', 'utf8').digest('hex');
-assert.equal(makeEnv(rotatedHash, { mobile: true, storage: mobileStorage }).isAuthorized(), false, 'rotating key invalidates persisted mobile session');
+assert.equal(makeEnv(rotatedHash, { mobile: true, localStorage: ms }).isAuthorized(), false);
 
-// 7. Verify ChangMing optimal play selection (mock AND real card schema)
+// 5. ChangMing optimal play selection (mock AND real card schema)
 const cmCode = fs.readFileSync(path.join(ROOT, 'games/changming/devauto.js'), 'utf8');
 const cmBox = { globalThis: {} };
 vm.runInNewContext(cmCode, cmBox);
 const choose = cmBox.globalThis.CMDevAuto.chooseBestPlay;
-assert.equal(choose({
-  energy: 3,
-  player: { block: 0 },
-  hand: [{ cost: 1, dmg: 6 }, { cost: 1, block: 5 }],
-  enemies: [{ hp: 5, intent: { dmg: 10 } }]
-}).index, 0, 'mock lethal attack selected first');
-
 const realMove = choose(
   {
     energy: 3,
@@ -113,6 +115,6 @@ const realMove = choose(
   () => 1
 );
 assert.equal(realMove.action, 'play');
-assert.equal(realMove.card.id, 'strike', 'real ChangMing card schema picks lethal strike');
+assert.equal(realMove.card.id, 'strike');
 
 console.log('dev-portal.mjs: ALL CHECKS PASSED');

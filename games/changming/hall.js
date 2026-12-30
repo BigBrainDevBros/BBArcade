@@ -57,11 +57,18 @@
   function showSettings() {
     const s = G.settings, inRun = !!G.run && !G.run.over;
     const row = (k, icon, t) => `<button class="toggle" data-act="tg" data-k="${k}" role="switch" aria-checked="${!!s[k]}">${ic(icon, 'big')}<b>${t}</b><i class="sw${s[k] ? ' on' : ''}"></i></button>`;
-    const html = () => sheet({ cls: 'small settings', title: '设置', x: true, body: row('sfx', s.sfx ? 'u_sound' : 'u_mute', '声音') + row('fast', 'u_fast', '快节奏') + row('calm', 'n_rest', '少晃动'),
+    const autoRow = () => {
+      const dev = root.BB && root.BB.dev;
+      if (!dev || typeof dev.isAutoEnabled !== 'function' || !dev.isAutoEnabled('changming')) return '';
+      const on = !!dev.isAutoActive('changming');
+      return `<button class="toggle" data-act="devauto" role="switch" aria-checked="${on}">${ic('u_fast', 'big')}<b>AUTO</b><i class="sw${on ? ' on' : ''}"></i></button>`;
+    };
+    const html = () => sheet({ cls: 'small settings', title: '设置', x: true, body: row('sfx', s.sfx ? 'u_sound' : 'u_mute', '声音') + row('fast', 'u_fast', '快节奏') + row('calm', 'n_rest', '少晃动') + autoRow(),
       foot: inRun ? btn('book', '戏谱', { k: 'pale' }) + btn('quit', '弃演', { k: 'pale' }) : '' });
     const el = openOv(html());
     el._acts = {
       tg(b) { const k = b.dataset.k; s[k] = !s[k]; store.set('settings', s); UI.applySettings(); if (s.sfx) CM.audio.wake(); redraw(el, html()); sfx('click'); const nb = $(`[data-k="${k}"]`, el); if (nb) nb.focus(); },
+      devauto() { if (UI.ACT.devauto) UI.ACT.devauto(); redraw(el, html()); sfx('click'); },
       async quit() { if (!(await UI.confirmBox('弃演', '这一局就到这儿，不能再接着演。', '弃演', '接着演')) || !G.run || G.run.over) return; G.run.over = 'dead'; UI.finishRun(); },
     };
   }

@@ -1,11 +1,23 @@
-/* Lightweight Service Worker for Big Brain Arcade PWA.
-   Caches same-origin shell and static assets for faster repeat loads on mobile,
-   while bypassing cross-origin requests (Supabase, Google Fonts, PeerJS). */
-const CACHE = 'bb-arcade-v3';
+/* Service Worker for Big Brain Arcade PWA.
+   Precaches core Hub shell, uses stale-while-revalidate for static assets
+   for fast cold Home Screen launches, and provides a clean offline fallback. */
+const CACHE = 'bb-arcade-v9';
+const SHELL = [
+  './',
+  './index.html',
+  './site.webmanifest',
+  './style.css',
+  './hub.js',
+  './apple-touch-icon.png',
+  './bb/bb-pwa.css',
+  './bb/bb-pwa.js'
+];
+
+const OFFLINE_HTML = '<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Big Brain Arcade</title><style>html,body{margin:0;height:100%;display:grid;place-items:center;background:#0b0c1a;color:#f4efe6;font:500 16px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif;text-align:center}a{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:999px;background:#e6b85c;color:#161006;font-weight:700;text-decoration:none}</style></head><body><main><h1>当前处于离线状态</h1><p>检查网络后再试，或返回大厅继续已缓存的游戏。</p><a href="/">返回大厅</a></main></body></html>';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './site.webmanifest']).catch(() => {}))
+    caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {}))
   );
   self.skipWaiting();
 });
@@ -23,7 +35,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  /* 没带 ?v= 的脚本和样式也先取新的：不然刚更新完，新页面会配上存着的旧脚本。断网时才用存着的 */
+  /* 没带 ?v= 的脚本和样式先取新的：不然刚更新完，新页面会配上存着的旧脚本。断网时才用存着的 */
   const isBareCode = /\.(css|js|json)$/i.test(url.pathname) && !url.searchParams.has('v');
   const isNav = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
   if (isNav || isBareCode) {
@@ -36,12 +48,12 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || (isNav ? caches.match('./index.html') : Response.error())))
+        .catch(() => caches.match(req).then((hit) => hit || (isNav ? (caches.match('./index.html') || new Response(OFFLINE_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })) : Response.error())))
     );
     return;
   }
 
-  if (/\.(css|js|png|webp|svg|woff2|ico|json)$/i.test(url.pathname)) {
+  if (/\.(css|js|png|webp|svg|woff2|ico|json|webmanifest)$/i.test(url.pathname)) {
     event.respondWith(
       caches.match(req).then((cached) => {
         const net = fetch(req)
