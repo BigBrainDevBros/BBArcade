@@ -114,3 +114,11 @@ html.bb-standalone .bb-credit {
 @media (max-height: 460px) and (pointer: coarse) {
   #bb-portal-link { display: none; }
 }
+
+/* Shared collapsible mobile tray helpers (theme-agnostic) */
+.bb-tray-toggle { display: none; touch-action: manipulation; }
+@media (max-width: 760px), (pointer: coarse) {
+  .bb-tray-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .bb-tray:not(.open) { display: none !important; }
+}
+

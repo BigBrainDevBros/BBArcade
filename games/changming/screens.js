@@ -24,7 +24,7 @@
       `<div class="b-r"><button class="ib" id="cm-dev-auto" data-cm-auto data-act="devauto" aria-label="AUTO" aria-pressed="false" hidden><span>AUTO</span></button>` +
       `<button class="ib" data-act="deck" aria-label="牌组" data-tip="txt|牌组|上台的 ${r.deck.length} 张，箱底的 ${r.spare.length} 张。">${ic('u_deck')}<small>${r.deck.length}</small></button>` +
       `<button class="ib" data-act="settings" aria-label="设置" data-tip="txt|设置">${ic('u_settings')}</button></div>` +
-      `<div class="b-relics">${r.relics.map(id => relicHTML(id)).join('')}</div></header>`;
+      `<div class="b-relics${r.relics.length > 4 ? ' many' : ''}">${r.relics.length > 4 ? `<button class="relic-tog" type="button" aria-expanded="false" onclick="var p=this.parentNode;var o=p.classList.toggle('open');this.setAttribute('aria-expanded',o?'true':'false')">法宝 ${r.relics.length}</button>` : ''}${r.relics.map(id => relicHTML(id)).join('')}</div></header>`;
   };
   UI.refreshBar = () => { const b = $('.bar'); if (b && G.run) b.outerHTML = UI.barHTML(); };
 
