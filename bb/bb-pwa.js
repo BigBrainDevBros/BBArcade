@@ -230,6 +230,29 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountHubFeatures, { once: true });
   else mountHubFeatures();
 
+  // Shared swipe-down-to-dismiss for modals/sheets when scrolled to top
+  var swipeStart = null;
+  document.addEventListener('touchstart', function (e) {
+    if (!e.touches || e.touches.length !== 1) { swipeStart = null; return; }
+    var panel = e.target && e.target.closest && e.target.closest('.sheet, .tn-panel, .bb-panel, .fm-box');
+    if (!panel || panel.scrollTop > 2) { swipeStart = null; return; }
+    var t = e.touches[0];
+    swipeStart = { panel: panel, x: t.clientX, y: t.clientY, at: Date.now() };
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!swipeStart || !e.changedTouches || !e.changedTouches.length) { swipeStart = null; return; }
+    var t = e.changedTouches[0];
+    var dx = t.clientX - swipeStart.x;
+    var dy = t.clientY - swipeStart.y;
+    var dt = Date.now() - swipeStart.at;
+    var panel = swipeStart.panel;
+    swipeStart = null;
+    if (dt < 500 && dy > 75 && Math.abs(dy) > Math.abs(dx) * 1.6 && panel.scrollTop <= 2) {
+      var closeBtn = panel.querySelector('.x, .tn-close, [data-close], [aria-label*="关闭"], [aria-label*="Close"]');
+      if (closeBtn && typeof closeBtn.click === 'function') closeBtn.click();
+    }
+  }, { passive: true });
+
   root.BB = root.BB || {};
   root.BB.pwa = {
     isStandalone: isStandalone,

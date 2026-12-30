@@ -15,7 +15,7 @@ const len = (s) => Array.from(s).length;
 const ROOM = 4;                                         // 信箱里一排放得下几封；多了要给翻页的箭头让位置，一页放三封
 
 export default function register(ui, game) {
-  useCss('tn-css-post', new URL('./panels-post.css?v=09a0f8152e98', import.meta.url).href);
+  useCss('tn-css-post', new URL('./panels-post.css?v=acdd79a62467', import.meta.url).href);
   const P = () => (game.backend && game.backend.post) || null;
   const drafts = new Map();                              // 写了一半关掉的，这次开着页面的时候都还在
   let page = 0;

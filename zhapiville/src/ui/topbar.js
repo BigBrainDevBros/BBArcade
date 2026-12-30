@@ -92,5 +92,27 @@ export function createTopbar(ui, game) {
   bikeB.addEventListener('click', closeTray);
   nearB.addEventListener('click', closeTray);
 
+  // Two-finger quick tap on the world canvas toggles the bicycle without opening the tray
+  if (typeof document !== 'undefined') {
+    const cv = document.getElementById('game');
+    if (cv) {
+      let twoTap = null;
+      cv.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 2) twoTap = { t: Date.now(), x: e.touches[0].clientX, y: e.touches[0].clientY };
+        else twoTap = null;
+      }, { passive: true });
+      cv.addEventListener('touchend', (e) => {
+        if (!twoTap) return;
+        const dt = Date.now() - twoTap.t;
+        const t = e.changedTouches && e.changedTouches[0];
+        const moved = t ? Math.hypot(t.clientX - twoTap.x, t.clientY - twoTap.y) : 99;
+        twoTap = null;
+        if (dt < 260 && moved < 20 && !isOpen() && !(ui.chat && ui.chat.isOpen())) {
+          if (game.summonBike) game.summonBike(); else if (game.world && game.world.summonBike) game.world.summonBike();
+        }
+      }, { passive: true });
+    }
+  }
+
   return { el: h('div', { class: 'tn-topright' }, autoB, tray, trayB, bagB, moreB), lookAround, movedOnce };
 }
