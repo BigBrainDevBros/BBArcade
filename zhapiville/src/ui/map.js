@@ -38,7 +38,7 @@ export const clampView = (v, e, w = 0, hh = 0) => {      /* w, hh 视野有多�
 };
 
 export default function register(ui, game) {
-  useCss('tn-map-css', new URL('./panels-map.css?v=acdd79a62467', import.meta.url).href);
+  useCss('tn-map-css', new URL('./panels-map.css?v=5f3f4c6f625d', import.meta.url).href);
   const still = reduceMotion(), W = () => game.world || {}, O = () => W().outdoor;
   const now = () => performance.now(), dpr = () => Math.max(1, Math.min(2, window.devicePixelRatio || 1));
 
