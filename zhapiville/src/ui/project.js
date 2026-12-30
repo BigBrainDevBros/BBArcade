@@ -10,7 +10,7 @@ import { building, standing } from './village.js';
 const PERK_ICON = { clock_tower: 'ui:star', fountain: 'item:can', boat: 'ui:fish', bakery: 'item:bread', market: 'ui:market', greenhouse: 'item:tomato', lighthouse: 'ui:fish', garden: 'ui:pix:egg', fountain2: 'item:can', clock2: 'ui:heart', boat2: 'item:goldfish', observatory: 'ui:star' };
 
 export default function register(ui, game) {
-  cssV2(); useCss('tn-village-css', new URL('./panels-village.css?v=d439b232b850', import.meta.url).href);
+  cssV2(); useCss('tn-village-css', new URL('./panels-village.css?v=09a0f8152e98', import.meta.url).href);
   const st = { status: 'idle', p: null, qty: new Map(), busy: false };
   const DEFS = () => game.content.PROJECTS || [];
   const nameOf = (k) => (k === 'coins' ? '铜板' : itemName(k));

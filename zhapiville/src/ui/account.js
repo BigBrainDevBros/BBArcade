@@ -5,7 +5,7 @@
 import { h, openPanel, uiIcon, button, sfx, currentPanel, useCss, errText, avatar as faceAvatar } from './core.js';
 
 export default function register(ui, game) {
-  useCss('tn-b-css', new URL('./panels-b.css?v=d439b232b850', import.meta.url).href);
+  useCss('tn-b-css', new URL('./panels-b.css?v=09a0f8152e98', import.meta.url).href);
   const st = { user: '', err: '', busy: '', done: false, naming: false, neu: '' };
 
   ui.registerPanel('account', () => {
