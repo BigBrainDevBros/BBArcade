@@ -344,3 +344,8 @@
   .tn-ibtn, .tn-btn, .tn-tab { min-height: 44px; min-width: 44px; touch-action: manipulation; }
   #ui :where(input, textarea, select) { font-size: max(16px, 1em); }
 }
+.tn-ibtn[aria-label="AUTO"].on, .tn-btn[aria-label="AUTO"].on {
+  background: var(--orange, #F0A04B);
+  color: var(--ink, #2B2228);
+  font-weight: 900;
+}
