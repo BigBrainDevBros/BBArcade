@@ -100,7 +100,11 @@ if (SITE) {
   }
   const hubHtml = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
   assert(hubHtml.includes('bb-changelog-home.js'), 'index.html missing bb-changelog-home.js');
-  assert(hubHtml.includes('bb-latest-cl'), 'index.html missing bb-latest-cl section');
+  assert(hubHtml.includes('bb-site-footer'), 'index.html missing bb-site-footer section');
+  assert(hubHtml.includes('Big Brain Arcade v1.0.0'), 'index.html missing concise version string');
+  assert(hubHtml.includes('changelog/#history'), 'index.html missing Changelog History footer link');
+  const homeClJs = fs.readFileSync(path.join(SITE, 'bb', 'bb-changelog-home.js'), 'utf8');
+  assert(homeClJs.includes('bb.seen.version'), 'bb-changelog-home.js missing seen-version persistence');
   for (const g of ['changming', 'zhapiville', 'faceoff', 'bladeshadow']) {
     const html = fs.readFileSync(path.join(SITE, g, 'index.html'), 'utf8');
     assert(html.includes('bb-diag.js'), `${g}/index.html missing bb-diag.js`);

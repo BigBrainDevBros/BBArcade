@@ -120,7 +120,7 @@
     var p = (root.location && root.location.pathname) || '/';
     if (p !== '/' && p !== '/index.html') return;
     var credit = document.querySelector('.bb-credit');
-    if (!credit || document.querySelector('.bb-fb-fab-row')) return;
+    if (!credit || document.getElementById('bb-site-footer') || document.querySelector('.bb-fb-fab-row')) return;
     var row = document.createElement('div');
     row.className = 'bb-fb-fab-row';
     var fbBtn = document.createElement('button');
