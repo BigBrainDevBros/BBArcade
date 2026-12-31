@@ -13,7 +13,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.dirname(H
 if (!process.argv[2]) { console.error('用法见文件开头。'); process.exit(2); }
 const SITE = path.resolve(process.argv[2]);
 
-const HELPERS = ['ci', 'site', 'faceoff-lib', 'zhapiville-page', 'zhapiville-chat-ui', 'zhapiville-level-town', 'zhapiville-shoes-town'];
+const HELPERS = ['ci', 'site', 'faceoff-lib', 'dev-sandbox-lib', 'zhapiville-page', 'zhapiville-chat-ui', 'zhapiville-level-town', 'zhapiville-shoes-town'];
 const NEEDS = {
   jsdom: ['run', 'merge', 'rename', 'zhapiville-eve-input', 'zhapiville-eve-rules', 'zhapiville-hold', 'zhapiville-hold-lesson', 'zhapiville-hud', 'zhapiville-oneworld-fx', 'zhapiville-oneworld-walk', 'zhapiville-recipes', 'zhapiville-story', 'zhapiville-today'],
   '@napi-rs/canvas': ['zhapiville-sword'],

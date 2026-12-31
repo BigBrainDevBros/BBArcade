@@ -68,10 +68,26 @@ fs.writeFileSync(path.join(OUT, 'bb-link.js'), link);
 console.log('bladeshadow/index.html');
 patch(path.join(OUT, 'index.html'), [
   {
+    /* 要排在游戏脚本前面：测试模式得先换上临时存档，游戏才去读存档 */
+    name: '测试模式（放在最前面）',
+    done: '../bb/bb-dev.js',
+    find: '<meta name="theme-color"',
+    to: '<script src="../bb/bb-dev.js"></script>\n<meta name="theme-color"',
+  },
+  {
     name: '注入 BBArcade 共享账号与关联脚本',
     done: '../bb/bb-auth.js',
     find: '<a id="bb-portal-link"',
-    to: `<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="../bb/bb-eco.js"></script>\n<script src="../bb/bb-dev.js"></script>\n<script src="bb-link.js?v=${v}"></script>\n<a id="bb-portal-link"`,
+    to: `<script src="../bb/vendor/supabase.js"></script>\n<script src="../bb/bb-config.js"></script>\n<script src="../bb/bb-auth.js"></script>\n<script src="../bb/bb-eco.js"></script>\n<script src="bb-link.js?v=${v}"></script>\n<a id="bb-portal-link"`,
+  },
+]);
+console.log('bladeshadow/assets/qingfengxing.html');
+patch(path.join(OUT, 'assets', 'qingfengxing.html'), [
+  {
+    name: '青锋行（框里的小游戏）跟着外面那一页的测试模式',
+    done: 'BB.dev.isolate',
+    find: '<meta charset="utf-8">',
+    to: '<meta charset="utf-8">\n<script>try { if (parent !== window && parent.BB && parent.BB.dev) parent.BB.dev.isolate(window); } catch (e) {}</script>',
   },
 ]);
 if (args.noHub) console.log('首页：没动（--no-hub）');

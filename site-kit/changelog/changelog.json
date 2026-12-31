@@ -95,6 +95,11 @@
             "game": "platform",
             "text": "Aligned per-game changelog filtering to match item-level game tags across consolidated summaries and chronological blocks.",
             "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
+            "text": "Developer Mode now runs on a temporary save: progress made while testing no longer reaches real saves, wallets, XP, or leaderboards in any of the four games, and leaving it restores the real save untouched.",
+            "contributors": ["Claude", "LuffyXing55"]
           }
         ],
         "technical": [
@@ -141,6 +146,12 @@
               "game": "platform",
               "text": "Aligned per-game changelog filtering to match item-level game tags across consolidated summaries and chronological blocks.",
               "contributors": ["AMFI-Disable", "Antigravity"]
+            },
+            {
+              "category": "fixes",
+              "game": "platform",
+              "text": "Developer Mode now runs on a temporary save: progress made while testing no longer reaches real saves, wallets, XP, or leaderboards in any of the four games, and leaving it restores the real save untouched.",
+              "contributors": ["Claude", "LuffyXing55"]
             },
             {
               "category": "technical",

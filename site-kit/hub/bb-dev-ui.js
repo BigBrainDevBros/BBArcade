@@ -154,7 +154,7 @@
 
   function renderAutoTab(body) {
     var s = dev().getState();
-    var msg = el('div', { class: 'bb-dev-msg', text: 'Local session only. Refreshing the page revokes access and resets speed to 1x. Sandbox isolation is always active.' });
+    var msg = el('div', { class: 'bb-dev-msg', text: 'Test progress lives in a temporary save in this tab. Real saves, wallets and rankings are never touched. Revoke throws it away and reloads.' });
     var games = Object.assign({}, s.auto_games);
     var master = s.auto_mode_enabled;
     var mult = s.speed_multiplier || 1;

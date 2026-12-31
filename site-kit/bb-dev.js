@@ -3,6 +3,14 @@
  * - A subtle DEV tag appears next to the player's name on the homepage and inside all four games.
  * - Retains BB_DEV_KEY / BB_DEV_KEY_HASH verification (verifyKey / isPrivileged) for future privileged features.
  * - Keyless mode only enables isolated testing features (never affects live economy or multiplayer rankings).
+ *
+ * How the isolation works (everything below "Isolation"):
+ * - A page is either a normal page or a test page for its whole life. Switching inside a game reloads the page, so real
+ *   progress is saved first and test progress is never in memory next to it. The hub switches in place.
+ * - On a test page window.localStorage is a temporary copy: reads start from the real save, writes stay in this tab.
+ * - On a test page every request that could change something on a server fails as if offline, unless it is listed in
+ *   allowed(). New online features are therefore blocked in test mode by default. Add read-only RPCs to READ_RPC.
+ * - Load this file before any script that opens a save. Files that captured localStorage or fetch earlier are not covered.
  */
 (function () {
   'use strict';
@@ -11,6 +19,8 @@
   var MAX_AUDIT = 100;
   var MOBILE_KEY = 'bb_dev_mobile_v1';
   var SESSION_KEY = 'bb_dev_session_v1';
+  var COPY_PREFIX = 'bb_dev_sb_v1:';
+  var COPY_OWNER = 'bb_dev_sb_owner_v1';
   var GAMES = ['zhapiville', 'bladeshadow', 'faceoff', 'changming'];
 
   function isMobileDevice() {
@@ -21,15 +31,12 @@
     return false;
   }
 
-  function getMobileStorage() {
-    try { if (typeof localStorage !== 'undefined' && localStorage) return localStorage; } catch (e) {}
-    return null;
-  }
-
-  function getSessionStorage() {
-    try { if (typeof sessionStorage !== 'undefined' && sessionStorage) return sessionStorage; } catch (e) {}
-    return null;
-  }
+  /* The real storages, captured before the test copy can take their place. */
+  var realLocal = null, realSession = null;
+  try { if (typeof localStorage !== 'undefined' && localStorage) realLocal = localStorage; } catch (e) {}
+  try { if (typeof sessionStorage !== 'undefined' && sessionStorage) realSession = sessionStorage; } catch (e) {}
+  function getMobileStorage() { return realLocal; }
+  function getSessionStorage() { return realSession; }
 
   var state = {
     checked: true,
@@ -173,7 +180,9 @@
 
   function saveState() {
     if (!state.authorized) return;
+    if (!sessionId) sessionId = newSessionId();
     var payload = {
+      sid: sessionId,
       mode: state.privileged ? 'privileged' : 'sandbox',
       hash: state.privileged ? getConfiguredHash() : '',
       auto_mode_enabled: state.auto_mode_enabled,
@@ -221,21 +230,279 @@
     state.speed_multiplier = isFinite(mult) ? Math.max(1, Math.min(500, mult)) : 1;
     state.sandbox_isolated = true;
     state.updated_at = new Date().toISOString();
+    sessionId = typeof saved.sid === 'string' ? saved.sid : '';
     return true;
   }
 
-  function restoreState() {
+  function readFlag() {
     var store = isMobileDevice() ? getMobileStorage() : getSessionStorage();
-    var key = isMobileDevice() ? MOBILE_KEY : SESSION_KEY;
-    if (!store) return;
     try {
-      var raw = store.getItem(key);
-      if (!raw) return;
-      var saved = JSON.parse(raw);
-      if (saved && typeof saved === 'object') applySaved(saved);
-    } catch (e) {
-      clearStoredState();
+      var saved = JSON.parse((store && store.getItem(isMobileDevice() ? MOBILE_KEY : SESSION_KEY)) || 'null');
+      return saved && typeof saved === 'object' ? saved : null;
+    } catch (e) { clearStoredState(); return null; }
+  }
+
+  function restoreState() {
+    var saved = readFlag();
+    if (!saved) { dropCopy(); return; }
+    if (!applySaved(saved)) { dropCopy(); return; }
+    if (!sessionId) saveState();
+    if (hasPage && !isolatePage()) { switchOff(); dropCopy(); clearStoredState(); }
+  }
+
+  function switchOn(privileged) {
+    state.authorized = true;
+    state.privileged = privileged;
+    state.role = privileged ? 'local-owner' : 'sandbox';
+    state.enabled = true;
+    state.auto_mode_enabled = true;
+    state.auto_games = { zhapiville: true, bladeshadow: true, faceoff: true, changming: true };
+    state.sandbox_isolated = true;
+    state.updated_at = new Date().toISOString();
+  }
+
+  function switchOff() {
+    state.authorized = false;
+    state.privileged = false;
+    state.role = null;
+    state.enabled = false;
+    state.speed_multiplier = 1;
+    state.updated_at = new Date().toISOString();
+    autoActive = {};
+  }
+
+  /* ---------- Isolation ---------- */
+  var hasPage = typeof window !== 'undefined' && typeof document !== 'undefined'
+    && typeof location !== 'undefined' && typeof location.reload === 'function';
+  var sessionId = '';      /* one per activation: a copy left by an earlier session is never picked up */
+  var isolated = false;    /* this page is a test page, and stays one until it reloads */
+  var leaving = false;     /* a reload is on its way */
+  var copy = null;
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+  function newSessionId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+
+  /* Who is signed in, and the switch itself: always the real thing. */
+  function isShared(k) {
+    return k === MOBILE_KEY || k === 'faceoff.auth.v1' || k === 'renying-local-current'
+      || /^bb\.auth/.test(k) || /^renying-cloud-(token|refresh|exp)$/.test(k);
+  }
+
+  function keysOf(store) {
+    var out = [];
+    try { for (var i = 0; i < store.length; i++) { var k = store.key(i); if (typeof k === 'string') out.push(k); } } catch (e) {}
+    return out;
+  }
+
+  function dropCopy() {
+    keysOf(realSession).forEach(function (k) {
+      if (k === COPY_OWNER || k.indexOf(COPY_PREFIX) === 0) { try { realSession.removeItem(k); } catch (e) {} }
+    });
+  }
+
+  /* The temporary save. Values are kept as '=' + value, a removed key as '-'. What does not fit stays in memory. */
+  function makeCopy() {
+    var mem = {}, sealed = false;
+    try {
+      if (realSession.getItem(COPY_OWNER) !== sessionId) { dropCopy(); realSession.setItem(COPY_OWNER, sessionId); }
+    } catch (e) { /* memory only */ }
+    function read(k) {
+      if (has(mem, k)) return mem[k];
+      if (sealed) return null;
+      try { return realSession.getItem(COPY_PREFIX + k); } catch (e) { return null; }
     }
+    function write(k, v) {
+      if (!sealed) {
+        try { realSession.setItem(COPY_PREFIX + k, v); delete mem[k]; return; }
+        catch (e) { try { realSession.removeItem(COPY_PREFIX + k); } catch (e2) {} }
+      }
+      mem[k] = v;
+    }
+    function keys() {
+      var seen = {};
+      keysOf(realLocal).forEach(function (k) { seen[k] = 1; });
+      if (!sealed) keysOf(realSession).forEach(function (k) { if (k.indexOf(COPY_PREFIX) === 0) seen[k.slice(COPY_PREFIX.length)] = 1; });
+      Object.keys(mem).forEach(function (k) { seen[k] = 1; });
+      return Object.keys(seen).filter(function (k) { return api.getItem(k) !== null; });
+    }
+    var api = {
+      getItem: function (k) {
+        k = String(k);
+        var v = isShared(k) ? null : read(k);
+        if (v) return v.charAt(0) === '=' ? v.slice(1) : null;
+        try { return realLocal.getItem(k); } catch (e) { return null; }
+      },
+      setItem: function (k, v) {
+        k = String(k); v = String(v);
+        if (isShared(k)) realLocal.setItem(k, v); else write(k, '=' + v);
+      },
+      removeItem: function (k) {
+        k = String(k);
+        if (isShared(k)) realLocal.removeItem(k); else write(k, '-');
+      },
+      clear: function () { keys().forEach(function (k) { if (!isShared(k)) api.removeItem(k); }); },
+      key: function (i) { var k = keys()[i]; return k === undefined ? null : k; }
+    };
+    var face = new Proxy({}, {
+      get: function (t, p) {
+        if (typeof p !== 'string') return t[p];
+        if (has(api, p)) return api[p];
+        if (p === 'length') return keys().length;
+        var v = api.getItem(p);
+        return v === null ? t[p] : v;
+      },
+      set: function (t, p, v) { if (typeof p === 'string') api.setItem(p, v); return true; },
+      deleteProperty: function (t, p) { if (typeof p === 'string') api.removeItem(p); return true; },
+      has: function (t, p) { return p in t || (typeof p === 'string' && (has(api, p) || p === 'length' || api.getItem(p) !== null)); },
+      ownKeys: function () { return keys(); },
+      getOwnPropertyDescriptor: function (t, p) {
+        var v = typeof p === 'string' ? api.getItem(p) : null;
+        return v === null ? undefined : { value: v, writable: true, enumerable: true, configurable: true };
+      },
+      defineProperty: function (t, p, d) { if (d && 'value' in d) api.setItem(String(p), d.value); return true; }
+    });
+    return { face: face, seal: function () { sealed = true; mem = {}; } };
+  }
+
+  /* Database functions that only look. Everything else that is not a plain read is refused, new features included. */
+  var READ_RPC = ['cz_max_slot', 'cz_towns', 'cz_chat_list', 'cz_mayor_view', 'cz_mayor_ballot', 'cz_text_ok', 'cz_name_ok',
+    'cz_post_list', 'cz_post_sent', 'cz_town_view', 'bb_profile_card', 'bb_leaderboard', 'bb_merge_list', 'fo_gifts',
+    'fo_ticket_check', 'fo_ticket'];
+  function allowed(url, method, body) {
+    if (/^(GET|HEAD|OPTIONS)$/.test(method)) return true;
+    var u; try { u = new URL(String(url), location.href); } catch (e) { return true; }
+    if (!/^https?:$/.test(u.protocol) || u.host === location.host) return true;
+    var path = u.pathname, rpc = /\/rest\/v1\/rpc\/([^/]+)$/.exec(path);
+    if (rpc) {
+      if (READ_RPC.indexOf(rpc[1]) >= 0) return true;
+      if (rpc[1] !== 'fo_wallet') return false;
+      /* the balance: a plain look carries nothing over */
+      try { var b = JSON.parse(body); return Object.keys(b).every(function (k) { return b[k] === null; }); } catch (e) { return false; }
+    }
+    if (/\/auth\/v1\//.test(path)) return !(method === 'PUT' && /\/user$/.test(path));
+    if (/\/realtime\/v1\//.test(path)) return true;
+    return /^\/api\/(login|refresh|logout)$/.test(path);
+  }
+
+  function zh() {
+    var l = '';
+    try { l = document.documentElement.lang || navigator.language || ''; } catch (e) {}
+    return !l || /^zh/i.test(l);
+  }
+
+  function guard(win) {
+    var face = copy.face, realFetch = win.fetch;
+    Object.defineProperty(win, 'localStorage', { configurable: true, enumerable: true, get: function () { return face; } });
+    if (win.localStorage !== face) throw new Error('storage_not_isolated');
+    if (typeof realFetch === 'function') {
+      win.fetch = function (input, init) {
+        var url = input && typeof input === 'object' && 'url' in input ? input.url : input;
+        var method = String((init && init.method) || (input && typeof input === 'object' && input.method) || 'GET').toUpperCase();
+        if (allowed(url, method, init && init.body)) return realFetch.apply(win, arguments);
+        recordDiag('bb-dev', 'info', 'Blocked in test mode: ' + method + ' ' + String(url).split('?')[0], null);
+        if (/\/api\/register$/.test(String(url).split('?')[0]) && typeof win.Response === 'function') {
+          /* the one place where "offline" would quietly make a local account instead */
+          return Promise.resolve(new win.Response(JSON.stringify({ error: zh() ? '测试模式里不能注册账号，先退出测试模式' : 'Leave test mode before creating an account' }),
+            { status: 403, headers: { 'Content-Type': 'application/json' } }));
+        }
+        return Promise.reject(new TypeError('Failed to fetch'));
+      };
+    }
+    var nav = win.navigator, realBeacon = nav && nav.sendBeacon;
+    if (typeof realBeacon === 'function') {
+      nav.sendBeacon = function (url, data) { return allowed(url, 'POST', data) ? realBeacon.call(nav, url, data) : false; };
+    }
+    if (typeof win.WebSocket === 'function') {
+      win.WebSocket = new Proxy(win.WebSocket, {
+        construct: function (T, a) {
+          if (/\/api\/world(\/|$|\?)/.test(String(a[0]))) throw new Error('Blocked in test mode');
+          return Reflect.construct(T, a);
+        }
+      });
+    }
+  }
+
+  function isolatePage() {
+    if (isolated) return true;
+    var before = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    try {
+      copy = makeCopy();
+      guard(window);
+      isolated = true;
+    } catch (e) {
+      try { recordDiag('bb-dev', 'error', 'Test mode not started: ' + (e && e.message), null); } catch (e2) {}
+      try { if (before) Object.defineProperty(window, 'localStorage', before); else delete window.localStorage; } catch (e3) {}
+      return false;
+    }
+    onReady(showNotice);
+    return true;
+  }
+
+  /** For a game inside a frame of a test page: same temporary save, same network rules. Call it first in the frame. */
+  function isolate(win) {
+    if (!isolated || !win || win === window) return isolated;
+    guard(win);
+    return true;
+  }
+
+  function isHub() { return !!document.getElementById('mark-brain'); }
+
+  function reloadPage() {
+    leaving = true;
+    try {
+      /* ?dev=1 opens the panel on every load: it has done its job */
+      var u = new URL(location.href);
+      if (u.searchParams.has('dev') || u.hash === '#dev') {
+        u.searchParams.delete('dev');
+        if (u.hash === '#dev') u.hash = '';
+        history.replaceState(history.state, '', u.href);
+      }
+    } catch (e) { /* keep the address */ }
+    location.reload();
+  }
+
+  /* After switchOn(): true when test mode runs right here, false when the page reloads into it (or it can't be isolated). */
+  function enter() {
+    if (!hasPage || isolated) { saveState(); return true; }
+    sessionId = newSessionId();
+    dropCopy();
+    if (isHub()) {
+      if (isolatePage()) { saveState(); return true; }
+      switchOff();
+      return false;
+    }
+    saveState();
+    switchOff();
+    reloadPage();
+    return false;
+  }
+
+  function onReady(fn) {
+    if (document.body) fn();
+    else document.addEventListener('DOMContentLoaded', fn, { once: true });
+  }
+
+  var noticeEl = null;
+  function showNotice() {
+    if (noticeEl || !isolated || leaving || !document.body) return;
+    try {
+      injectAutoButtonStyle();
+      var n = document.createElement('div');
+      n.className = 'bb-dev-note';
+      n.setAttribute('role', 'status');
+      n.innerHTML = '<i class="bb-dev-note-dot" aria-hidden="true"></i><span class="bb-dev-note-txt"><b></b><span></span></span><button type="button"></button>';
+      n.querySelector('b').textContent = zh() ? '测试模式' : 'Test mode';
+      n.querySelector('.bb-dev-note-txt span').textContent = zh() ? '这里的进度不算数，退出后回到原来的存档' : 'Nothing here counts. Your real save is untouched';
+      var out = n.querySelector('button');
+      out.textContent = zh() ? '退出' : 'Exit';
+      out.addEventListener('click', function (ev) { ev.stopPropagation(); revoke(); });
+      noticeEl = n;
+      document.body.appendChild(n);
+      setTimeout(function () {
+        n.classList.add('bye');
+        setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 600);
+      }, 7000);
+    } catch (e) { /* the DEV tag still shows */ }
   }
 
   function getState() {
@@ -259,17 +526,11 @@
     };
   }
 
-  /** Keyless activation for isolated sandbox testing (no popup, no notification). */
+  /** Keyless activation for isolated sandbox testing. Inside a game the page reloads into test mode. */
   function activateSandbox() {
-    state.authorized = true;
-    state.privileged = false;
-    state.role = 'sandbox';
-    state.enabled = true;
-    state.auto_mode_enabled = true;
-    state.auto_games = { zhapiville: true, bladeshadow: true, faceoff: true, changming: true };
-    state.sandbox_isolated = true;
-    state.updated_at = new Date().toISOString();
-    saveState();
+    if (leaving) return getState();
+    switchOn(false);
+    if (!enter()) return getState();
     logEvent('activate_sandbox', 'session', { mode: isMobileDevice() ? 'mobile_persistent' : 'desktop_session' });
     recordDiag('bb-dev', 'info', 'Keyless sandbox Developer Mode activated', null);
     emit();
@@ -289,37 +550,30 @@
       recordDiag('bb-dev', 'warn', 'Privileged key verification failed', null);
       return { authorized: state.authorized, privileged: false, error: 'invalid_key' };
     }
-    state.authorized = true;
-    state.privileged = true;
-    state.role = 'local-owner';
-    state.enabled = true;
-    state.auto_mode_enabled = true;
-    state.auto_games = { zhapiville: true, bladeshadow: true, faceoff: true, changming: true };
-    state.sandbox_isolated = true;
-    state.updated_at = new Date().toISOString();
-    saveState();
+    if (leaving) return getState();
+    switchOn(true);
+    if (!enter()) return Object.assign(getState(), leaving ? { authorized: true, privileged: true } : { error: 'not_isolated' });
     logEvent('verify_key', 'session', { mode: 'privileged' });
     emit();
     return getState();
   }
 
   function revoke() {
-    state.authorized = false;
-    state.privileged = false;
-    state.role = null;
-    state.enabled = false;
-    state.speed_multiplier = 1;
-    state.updated_at = new Date().toISOString();
-    autoActive = {};
+    switchOff();
     avatarTaps = 0;
     clearStoredState();
+    if (isolated) leaveTest();
     emit();
+    if (isolated) reloadPage();
     return getState();
   }
 
+  /* Throw the temporary save away. The page stays cut off from the real one until it is gone. */
+  function leaveTest() { copy.seal(); dropCopy(); }
+
   function isAuthorized() { return !!(state.authorized && state.enabled); }
   function isPrivileged() { return !!(state.authorized && state.enabled && state.privileged); }
-  function isSandbox() { return isAuthorized(); }
+  function isSandbox() { return isolated || isAuthorized(); }
 
   function isAutoEnabled(game) {
     if (!isAuthorized() || !state.auto_mode_enabled) return false;
@@ -428,7 +682,18 @@
       '.bb-dev-gate-card input{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#0d1117;color:#e6edf3;margin:10px 0;font-size:16px;}',
       '.bb-dev-gate-row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}',
       '.bb-dev-gate-btn{min-height:42px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e6edf3;font:600 13px system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;}',
-      '.bb-dev-gate-btn.pri{border-color:rgba(245,180,65,.7);background:rgba(245,180,65,.18);color:#ffd27d;}'
+      '.bb-dev-gate-btn.pri{border-color:rgba(245,180,65,.7);background:rgba(245,180,65,.18);color:#ffd27d;}',
+      '.bb-dev-note{position:fixed;z-index:9991;left:50%;top:calc(14px + env(safe-area-inset-top,0px));max-width:calc(100vw - 24px);box-sizing:border-box;transform:translate(-50%,0);display:flex;align-items:center;gap:11px;padding:6px 6px 6px 16px;border-radius:999px;color:#f3e3c3;background:linear-gradient(180deg,rgba(46,36,19,.95),rgba(27,21,11,.95));border:1px solid rgba(245,180,65,.42);box-shadow:0 10px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,226,160,.14);font:500 13px/1.35 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;pointer-events:none;-webkit-user-select:none;user-select:none;animation:bb-dev-note-in .5s cubic-bezier(.2,.8,.25,1) both;transition:opacity .5s ease,transform .5s ease;}',
+      '.bb-dev-note.bye{opacity:0;transform:translate(-50%,-10px);animation:none;}',
+      '.bb-dev-note-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#f5b441;box-shadow:0 0 0 4px rgba(245,180,65,.16);}',
+      '.bb-dev-note-txt{min-width:0;}',
+      '.bb-dev-note b{margin-right:9px;font-weight:700;letter-spacing:.04em;color:#ffd27d;}',
+      '.bb-dev-note button{flex:none;min-height:44px;margin:0;padding:0 17px;border:0;border-radius:999px;background:rgba(245,180,65,.17);color:#ffd27d;font-size:13px;font-weight:600;line-height:1;font-family:inherit;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s ease;}',
+      '.bb-dev-note button:hover{background:rgba(245,180,65,.3);}',
+      '.bb-dev-note button:focus-visible{outline:2px solid #ffd27d;outline-offset:-4px;}',
+      '@keyframes bb-dev-note-in{from{opacity:0;transform:translate(-50%,-14px);}}',
+      '@media (max-width:520px){.bb-dev-note{width:max-content;border-radius:18px;}.bb-dev-note b{display:block;margin:0 0 1px;}}',
+      '@media (prefers-reduced-motion:reduce){.bb-dev-note{animation:none;transition:opacity .2s linear;}.bb-dev-note.bye{transform:translate(-50%,0);}}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -476,7 +741,7 @@
   }
 
   function openUnlock() {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined' || leaving) return;
     if (window.BB && window.BB.devUI && typeof window.BB.devUI.open === 'function' && isAuthorized()) {
       window.BB.devUI.open();
       return;
@@ -648,7 +913,9 @@
       startY = ev.clientY || 0;
       holdTimer = setTimeout(function () {
         holdTimer = null;
-        if (!isAuthorized()) activateSandbox();
+        if (document.pointerLockElement) return;      /* aiming, not pressing a corner */
+        /* On the brain it is on purpose. A corner of a running game may not be, and switching reloads: ask there. */
+        if (!isAuthorized() && isHub()) activateSandbox();
         else openUnlock();
       }, 3000);
     });
@@ -713,6 +980,16 @@
     if (typeof location !== 'undefined' && (/(?:^|[?&])dev=1(?:&|$)/.test(location.search || '') || location.hash === '#dev')) {
       setTimeout(openUnlock, 150);
     }
+    if (hasPage) {
+      /* Another tab ended test mode, or the browser brought back an old page: follow the switch, with a fresh page. */
+      var stale = function () {
+        if (leaving) return;
+        var flag = readFlag();
+        if (isolated ? (!flag || flag.sid !== sessionId) : !!flag) { if (isolated) copy.seal(); reloadPage(); }
+      };
+      window.addEventListener('pageshow', function (ev) { if (ev && ev.persisted) stale(); });
+      window.addEventListener('storage', function (ev) { if (isolated && isMobileDevice() && ev && (ev.key === MOBILE_KEY || ev.key === null)) stale(); });
+    }
   } catch (e) { /* non-browser test env */ }
 
   restoreState();
@@ -729,6 +1006,7 @@
     isAuthorized: isAuthorized,
     isPrivileged: isPrivileged,
     isSandbox: isSandbox,
+    isolate: isolate,
     isAutoEnabled: isAutoEnabled,
     isAutoActive: isAutoActive,
     setAutoActive: setAutoActive,
