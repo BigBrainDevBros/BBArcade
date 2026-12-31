@@ -1,7 +1,7 @@
 /* Unified Changelog Renderer for Big Brain Arcade.
  * Supports hierarchical major releases, consolidated game/category summaries,
  * and collapsible chronological update blocks.
- * Author: Even (changelog infrastructure).
+ * Author: AMFI-Disable (changelog infrastructure).
  */
 (function () {
   'use strict';

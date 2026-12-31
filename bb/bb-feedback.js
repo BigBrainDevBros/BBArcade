@@ -1,5 +1,5 @@
 /* Community Feedback UI for Big Brain Arcade.
- * Author: Even (community feedback submission & diagnostic attachment flow).
+ * Author: AMFI-Disable (community feedback submission & diagnostic attachment flow).
  * Exposes window.BB.feedback.open() and mounts subtle links on the Hub only.
  */
 (function (root) {

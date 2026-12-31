@@ -1,5 +1,5 @@
 /* Centralized Error Diagnostics for Big Brain Arcade.
- * Author: Even (diagnostic infrastructure, privacy scrubbing, and deduplication).
+ * Author: AMFI-Disable (diagnostic infrastructure, privacy scrubbing, and deduplication).
  * Captures runtime errors, unhandled promise rejections, console warnings/errors,
  * Developer Mode / AUTO Mode failures, and mobile context while scrubbing secrets.
  */
@@ -9,7 +9,7 @@
   var STORAGE_KEY = 'bb_diag_log_v1';
   var MAX_ENTRIES = 80;
   var ISSUE_REPO = 'https://github.com/BigBrainDevBros/BBArcade/issues/new';
-  var VERSION = 'v2.4.0';
+  var VERSION = 'v1.0.0';
 
   function detectGame(pathname) {
     var p = String(pathname || (root.location && root.location.pathname) || '').toLowerCase();
