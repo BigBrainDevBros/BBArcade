@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a bug, crash, or unexpected gameplay behavior in BBArcade or any integrated game.
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - platform
+        - zhapiville
+        - faceoff
+        - bladeshadow
+        - changming
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - low
+        - medium
+        - high
+        - critical
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Description And Steps To Reproduce
+      placeholder: Describe what happened and how to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Scrubbed Diagnostics (Optional)
+      placeholder: Paste diagnostic output from BB.diag. Never include keys, tokens, or passwords.

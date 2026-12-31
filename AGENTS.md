@@ -22,4 +22,11 @@ node tests/ci.mjs /tmp/bb-site
 node tests/dev-portal.mjs
 node tests/zhapiville-mobile.mjs
 node tests/mobile-compat.mjs
+node tests/dev-infra.mjs /tmp/bb-site
 ```
+
+## Diagnostics, Issue Management, And Changelog
+
+- **Error Diagnostics**: Use `BB.diag.report()` (`site-kit/bb-diag.js`, introduced by Even) for unexpected runtime, AUTO Mode, or Developer Mode errors. Always scrub secrets, tokens, emails, and user paths.
+- **Automated Issue Triage**: Incoming bug reports and community feedback are structured with `<!-- bb-triage-meta ... -->`, deduplicated by FNV-1a fingerprint, labeled (`game:*`, `type:*`, `severity:*`, `priority:*`), and linked under `[Tracker] <Game> Issues` via `tools/triage-issue.mjs` and `.github/workflows/issue-triage.yml`.
+- **Unified Changelog**: Update `site-kit/changelog/changelog.json` (infrastructure introduced by Even) after verified user-facing changes, keeping accurate version numbers, dates, categories (`features`, `improvements`, `fixes`, `technical`), and individual color-coded contributor attribution.

@@ -1,7 +1,7 @@
 /* Service Worker for Big Brain Arcade PWA.
    Precaches core Hub shell, uses stale-while-revalidate for static assets
    for fast cold Home Screen launches, and provides a clean offline fallback. */
-const CACHE = 'bb-arcade-v12';
+const CACHE = 'bb-arcade-v13';
 const SHELL = [
   './',
   './index.html',
@@ -9,8 +9,12 @@ const SHELL = [
   './style.css',
   './hub.js',
   './apple-touch-icon.png',
+  './bb/bb-diag.js',
+  './bb/bb-feedback.css',
+  './bb/bb-feedback.js',
   './bb/bb-pwa.css',
-  './bb/bb-pwa.js'
+  './bb/bb-pwa.js',
+  './changelog/'
 ];
 
 const OFFLINE_HTML = '<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Big Brain Arcade</title><style>html,body{margin:0;height:100%;display:grid;place-items:center;background:#0b0c1a;color:#f4efe6;font:500 16px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif;text-align:center}a{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:999px;background:#e6b85c;color:#161006;font-weight:700;text-decoration:none}</style></head><body><main><h1>当前处于离线状态</h1><p>检查网络后再试，或返回大厅继续已缓存的游戏。</p><a href="/">返回大厅</a></main></body></html>';

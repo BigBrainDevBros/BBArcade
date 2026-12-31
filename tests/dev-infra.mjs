@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+/* Verification test for BBArcade diagnostics, triage automation, and unified changelog.
+ * Automatically discovered and run by tests/ci.mjs.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import {
+  parseIssuePayload,
+  computeLabels,
+  findDuplicate,
+  selectTriagePlan,
+  buildDuplicateComment
+} from '../tools/triage-issue.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.dirname(HERE);
+const SITE = process.argv[2] ? path.resolve(process.argv[2]) : null;
+
+// 1. Test bb-diag.js privacy scrubbing & deterministic fingerprinting
+const diagSrc = fs.readFileSync(path.join(ROOT, 'site-kit', 'bb-diag.js'), 'utf8');
+const sandbox = {
+  globalThis: null,
+  location: { pathname: '/changming/' },
+  localStorage: { _m: {}, getItem(k) { return this._m[k] || null; }, setItem(k, v) { this._m[k] = v; } },
+  URLSearchParams
+};
+sandbox.globalThis = sandbox;
+vm.runInNewContext(diagSrc, sandbox);
+const diag = sandbox.BB.diag;
+assert.equal(diag.detectGame('/zhapiville/'), 'zhapiville');
+assert.equal(diag.detectGame('/faceoff/'), 'faceoff');
+assert.equal(diag.detectGame('/bladeshadow/'), 'bladeshadow');
+assert.equal(diag.detectGame('/changming/'), 'changming');
+assert.equal(diag.detectGame('/'), 'platform');
+
+const scrubbed = diag.scrub('Email alice@example.com token=secret123 BB_DEV_KEY=abc123 /Users/alice/app.js');
+assert(!scrubbed.includes('alice@example.com'), 'email not scrubbed');
+assert(!scrubbed.includes('secret123'), 'token not scrubbed');
+assert(!scrubbed.includes('abc123'), 'BB_DEV_KEY not scrubbed');
+assert(!scrubbed.includes('/Users/alice'), 'home path not scrubbed');
+
+const e1 = diag.report({ kind: 'error', component: 'combat', message: 'Null card 12' });
+const e2 = diag.report({ kind: 'error', component: 'combat', message: 'Null card 99' });
+assert.equal(e1.fingerprint, e2.fingerprint, 'Fingerprints should deduplicate numeric variance');
+assert.equal(diag.list('changming')[0].count, 2, 'Deduplicated entry should increment count');
+
+// 2. Test triage-issue.mjs pure helpers
+const body = '<!-- bb-triage-meta {"game":"faceoff","type":"bug","severity":"high","component":"hud","version":"v2.4.0","fingerprint":"abcdef1234","count":3} -->\nCrash on mobile';
+const meta = parseIssuePayload('[faceoff] HUD crash', body);
+assert.equal(meta.game, 'faceoff');
+assert.equal(meta.severity, 'high');
+assert.equal(meta.fingerprint, 'abcdef1234');
+const labels = computeLabels(meta);
+assert(labels.includes('game:faceoff') && labels.includes('priority:p1'));
+const dup = findDuplicate(meta, [{ number: 10, title: 'Old crash', body: 'Fingerprint: `abcdef1234`' }], 11);
+assert.equal(dup.number, 10);
+assert(buildDuplicateComment(meta, 11).includes('#11'));
+const plan = selectTriagePlan(meta);
+assert.equal(plan.trackerTitle, '[Tracker] FaceOff Issues');
+assert(plan.recommendedAgents.some((a) => a.includes('Copilot')));
+
+// 3. Test changelog.json schema & Even credit
+const cl = JSON.parse(fs.readFileSync(path.join(ROOT, 'site-kit', 'changelog', 'changelog.json'), 'utf8'));
+assert.equal(cl.meta.infrastructureAuthor, 'Even');
+assert(cl.contributors.Even && cl.contributors.Even.color, 'Even contributor color missing');
+assert(Array.isArray(cl.releases) && cl.releases.length >= 4);
+for (const rel of cl.releases) {
+  assert(/^v\d+\.\d+\.\d+$/.test(rel.version), `Invalid version: ${rel.version}`);
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(rel.date), `Invalid date: ${rel.date}`);
+}
+
+// 4. Built-site integration checks (when SITE arg provided)
+if (SITE) {
+  for (const f of ['bb/bb-diag.js', 'bb/bb-feedback.js', 'bb/bb-feedback.css', 'changelog/index.html', 'changelog/changelog.json']) {
+    assert(fs.existsSync(path.join(SITE, f)), `Missing built file: ${f}`);
+  }
+  for (const g of ['changming', 'zhapiville', 'faceoff', 'bladeshadow']) {
+    const html = fs.readFileSync(path.join(SITE, g, 'index.html'), 'utf8');
+    assert(html.includes('bb-diag.js'), `${g}/index.html missing bb-diag.js`);
+    assert(html.includes('bb-feedback.js'), `${g}/index.html missing bb-feedback.js`);
+  }
+}
+
+console.log('dev-infra.mjs: ALL CHECKS PASSED');

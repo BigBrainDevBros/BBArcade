@@ -48,8 +48,9 @@ put('site-kit/sw.js', 'sw.js');
 for (const f of ['favicon.ico', 'apple-touch-icon.png', 'site.webmanifest']) put('site-kit/icon/' + f, f);
 for (const f of fs.readdirSync(path.join(KIT, 'icon')).filter((f) => /^(icon|splash)-.*\.png$/.test(f))) put('site-kit/icon/' + f, 'icon/' + f);
 put('site-kit/vendor/supabase.js', 'bb/vendor/supabase.js');
-for (const f of ['bb-config.js', 'bb-auth.js', 'bb-eco.js', 'bb-dev.js', 'bb-pwa.js', 'bb-pwa.css']) put('site-kit/' + f, 'bb/' + f);
+for (const f of ['bb-config.js', 'bb-auth.js', 'bb-eco.js', 'bb-dev.js', 'bb-diag.js', 'bb-feedback.js', 'bb-feedback.css', 'bb-pwa.js', 'bb-pwa.css']) put('site-kit/' + f, 'bb/' + f);
 for (const f of ['bb-account.js', 'bb-account.css', 'bb-eco-ui.js', 'bb-eco-ui.css', 'bb-dev-ui.js', 'bb-dev-ui.css']) put('site-kit/hub/' + f, 'bb/' + f);
+put('site-kit/changelog', 'changelog');
 put('site-kit/cozyville/old', 'cozyville');
 add('add-changming.mjs', path.join(ROOT, 'games', 'changming'));
 add('add-cozyville.mjs', path.join(ROOT, 'games', 'zhapiville'));
@@ -60,13 +61,22 @@ add('add-bladeshadow.mjs', args.bladeshadow);
 const foIcon = path.join(path.resolve(args.faceoff), 'apple-touch-icon.png');
 if (fs.existsSync(foIcon)) fs.cpSync(foIcon, path.join(OUT, 'faceoff', 'apple-touch-icon.png'));
 
-// Inject shared native iOS PWA runtime into every integrated game (sub-pages omit site.webmanifest)
+// Inject shared native iOS PWA, diagnostics, and feedback runtime into every integrated game
 for (const rel of ['changming/index.html', 'zhapiville/index.html', 'faceoff/index.html', 'bladeshadow/index.html']) {
   const p = path.join(OUT, rel);
   if (!fs.existsSync(p)) continue;
   let h = fs.readFileSync(p, 'utf8');
   if (!h.includes('bb-pwa.css') && h.includes('</head>')) {
     h = h.replace('</head>', '<link rel="stylesheet" href="../bb/bb-pwa.css">\n</head>');
+  }
+  if (!h.includes('bb-feedback.css') && h.includes('</head>')) {
+    h = h.replace('</head>', '<link rel="stylesheet" href="../bb/bb-feedback.css">\n</head>');
+  }
+  if (!h.includes('bb-diag.js') && h.includes('</body>')) {
+    h = h.replace('</body>', '<script src="../bb/bb-diag.js"></script>\n</body>');
+  }
+  if (!h.includes('bb-feedback.js') && h.includes('</body>')) {
+    h = h.replace('</body>', '<script src="../bb/bb-feedback.js"></script>\n</body>');
   }
   if (!h.includes('bb-pwa.js') && h.includes('</body>')) {
     h = h.replace('</body>', '<script src="../bb/bb-pwa.js"></script>\n</body>');
