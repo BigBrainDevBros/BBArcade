@@ -11,14 +11,20 @@ import { letterSheet } from './letter.js';
 import { playOpening } from './opening.js';
 
 const KEY = 'town.story.v1', NEW = '新来的';
-const HINTS = { hatched: ['egg'], stars: ['bell'], slime: ['slime', 'bell'], awake: ['paw', 'bell'] };       /* 要去干嘛：画出来，不写数字 */
+const HINTS = { hatched: ['egg'], stars: ['bell', 'tower'], slime: ['slime', 'tower'], awake: ['paw', 'tower'] };       /* 要去干嘛：画出来，不写数字。钟楼 = 全镇一起修工程，也会来信 */
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
 const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 隐私模式 */ } };
 
 export default function register(ui, game) {
   useCss('tn-css-story', new URL('./panels-story.css', import.meta.url).href);
-  const view = () => (game.state ? game.rules.storyView(game.state) : { list: [], unread: null });
+  const view = () => (game.state ? game.rules.storyView(game.state, game.now ? game.now() : Date.now()) : { list: [], unread: null });
   let show = null;
+  /* 信里写谁：和我来往过的人（交情，net/ties.js），最熟的在前。名字要去问，先问好放着，拆信的时候就不用等 */
+  let pals = [];
+  const F = () => (game.backend && game.backend.folk) || {};
+  const askPals = () => { if (F().list) Promise.resolve().then(() => F().list()).then((l) => { pals = (l || []).filter((p) => p.uid && p.name); }).catch(() => { /* 没连上：信里就没有那一句 */ }); };
+  const nameOf = (uid) => { const p = pals.find((x) => x.uid === uid); return p ? p.name : ''; };
+  if (F().onChange) F().onChange(askPals);
 
   // ================================================================ 开头
   const inTown = () => !!game.world && game.world.scene === 'town';
@@ -73,7 +79,7 @@ export default function register(ui, game) {
     const cells = list.map((c, i) => {
       const x = 10 + i * 58, isNew = c.id === v.unread, st = at(x, 82, 52, 60);
       if (!c.open) {
-        const el = h('div', { class: 'tn-m-env ghost', style: st, tabindex: '0', role: 'img', 'aria-label': '还没到的信' }, pic('env_ghost'), h('span', { class: 'tn-m-hint' }, (HINTS[c.id] || []).map((k) => pic('hint_' + k))));
+        const el = h('div', { class: 'tn-m-env ghost', style: st, tabindex: '0', role: 'img', 'aria-label': '还没到的信' }, pic('env_ghost'), h('span', { class: 'tn-m-hint' }, (HINTS[c.id] || []).map((k) => pic('hint_' + k, '', k === 'tower' ? { sheet: 'ties' } : {}))));
         return el;
       }
       const b = h('button', { type: 'button', class: ['tn-m-env', c.read || c.id === 'arrive' ? 'read' : 'new', isNew && 'jump'], style: st, dataset: { key: 'mail:' + c.id }, 'aria-label': c.read || c.id === 'arrive' ? '看过的信，再看一遍' : '新到的信' }, pic(c.read || c.id === 'arrive' ? 'env_open' : 'env_star'));
@@ -93,11 +99,12 @@ export default function register(ui, game) {
   // ================================================================ 一封信
   function letter(p = {}) {
     const v = view(), can = v.list.filter((c) => c.open), id = can.some((c) => c.id === p.id) ? p.id : (v.unread || 'arrive'), i = can.findIndex((c) => c.id === id), old = can[i] ? can[i].read || id === 'arrive' : true;
+    const who = old ? null : game.rules.storyWho(game.state, id, pals.map((x) => x.uid));      /* 第一次看：这一封写谁，看完就定下来 */
     let L = null, timer = 0, gone = false, taken = false;
     const gift = h('div', { class: 'tn-m-gift', hidden: true, role: 'status' });
     function finish() {
       if (taken || old) return; taken = true;
-      Promise.resolve(game.act({ type: 'story_read', id, quiet: true })).then((r) => {
+      Promise.resolve(game.act({ type: 'story_read', id, who: who || undefined, quiet: true })).then((r) => {
         if (gone || !r || !r.ok) return;
         const ev = r.events || [], c = ev.find((e) => e.type === 'coins'), e = ev.find((x) => x.type === 'egg_gain');
         if (!c && !e) return;
@@ -111,7 +118,7 @@ export default function register(ui, game) {
     const all = () => { if (L.done) { finish(); return; } clearTimeout(timer); L.all(); timer = setTimeout(finish, 500); };
     const nav = (d) => { const to = can[i + d], b = h('button', { type: 'button', class: ['tn-m-nav', d < 0 ? 'l' : 'r'], hidden: !to, 'aria-label': d < 0 ? '上一封' : '下一封' }, uiIcon(d < 0 ? 'arrow_l' : 'arrow_r')); if (to) b.addEventListener('click', () => { sfx('paper'); ui.open('story', { id: to.id }); }); return b; };
     const panel = openPanel({ name: 'story', title: '一封旧信', width: 304, coins: false, cls: 'tn-m-letter', onClose: () => { gone = true; clearTimeout(timer); if (L) { const d = L.done; L.stop(); if (d) finish(); } }, render(body) {
-      L = letterSheet(game, id); const box = h('div', { class: 'tn-m-sheet' }, L.el, gift, nav(-1), nav(1)); box.addEventListener('click', (e) => { if (!e.target.closest('button')) all(); }); body.appendChild(box);
+      L = letterSheet(game, id, { text: game.rules.storyText(game.state, id, nameOf, who) }); const box = h('div', { class: 'tn-m-sheet' }, L.el, gift, nav(-1), nav(1)); box.addEventListener('click', (e) => { if (!e.target.closest('button')) all(); }); body.appendChild(box);
       const back = h('button', { type: 'button', class: 'tn-m-back', 'aria-label': '回到信箱' }, pic('env_s')); tooltip(back, '信箱'); back.addEventListener('click', () => ui.open('mail')); box.appendChild(back);
     } });
     if (old || reduceMotion()) { L.all(); if (!old) timer = setTimeout(finish, 600); } else timer = setTimeout(beat, 350);
@@ -127,6 +134,7 @@ export default function register(ui, game) {
     const row = document.querySelector('.tn-v-leftrow'); if (row && badge.parentNode !== row) row.appendChild(badge);
     if (!game.state) return; const u = view().unread; badge.hidden = !u;
     if (u && u !== told && !first) ui.story.after(() => { if (view().unread !== u) return; sfx('paper'); toast('信箱里来了一封信', 'good'); });
+    if (u !== told || first) askPals();
     told = u; first = false;
   }
   game.on('state', look); Promise.resolve(ui.ready).then(look); look();

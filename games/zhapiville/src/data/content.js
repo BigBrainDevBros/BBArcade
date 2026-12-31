@@ -626,13 +626,20 @@ export const PARTY = {
   xp: { paid: 8, more: 2 },
 };
 
-/* 上一个住这儿的人留下的信（need = 做过几次才会出现，看 st.stats；text 一行一句；gift = 第一次看完给什么） */
+/* 上一个住这儿的人留下的信（need = 做过几次才会出现，看 st.stats；text 一行一句；gift = 第一次看完给什么）
+   also：全镇走得快的话的另一条路，town = 镇上修好了几项工程，别的还是看 st.stats；走这条路一天最多来一封。
+   town：某项工程（key）修好了才多写的一句。who：写进一位真邻居的名字（{who}），line = 换掉第几句，没写就是加一句；和谁都没来往过就没有这句。
+   加的这几句只在第一次看的时候定下来，记在存档里；以前看过的信一个字不变。一封最多四句（rules/story.js 的 storyText）。 */
 export const STORY = [
   { id: 'arrive', need: {}, text: ['你来了就好。', '萝卜熟了，记得摘。', '窝里那颗蛋怕冷，每天摸摸它。', '广场的钟很久没响了，帮我敲敲看。'] },
-  { id: 'hatched', need: { hatched: 1 }, text: ['它真的出来了？', '我走的那年，它还是一颗凉凉的蛋。', '带它去广场走走，它听得见钟声。'], gift: { coins: 60 } },
-  { id: 'stars', need: { parties: 3 }, text: ['你看见了吧，钟一响，星星就往下掉。', '以前每天晚上都这样，全镇的人一起捡。'], gift: { coins: 100 } },
-  { id: 'slime', need: { parties: 8 }, text: ['大史莱姆不是坏东西。', '它偷吃了太多星星，肚子胀。', '帮它拍一拍，吐出来就好了。'], gift: { egg: 'star' } },
-  { id: 'awake', need: { parties: 15, hatched: 3 }, text: ['钟里睡着一颗最大的星星。', '镇上的人走光了，它才睡着的。', '现在有你们，它该醒了。', '这间房子不用还我，门牌上早就是你的名字。'], gift: { egg: 'gold' } },
+  { id: 'hatched', need: { hatched: 1 }, text: ['它真的出来了？', '我走的那年，它还是一颗凉凉的蛋。', '带它去广场走走，它听得见钟声。'],
+    who: { text: '也带它去{who}家门口转一圈。' }, gift: { coins: 60 } },
+  { id: 'stars', need: { parties: 3 }, also: { town: 1, parties: 1 }, text: ['你看见了吧，钟一响，星星就往下掉。', '以前每天晚上都这样，全镇的人一起捡。'],
+    town: { key: 'clock_tower', text: '钟楼修好了？老镇长等这天等了好多年。' }, who: { text: '下回叫上{who}，一起去捡。' }, gift: { coins: 100 } },
+  { id: 'slime', need: { parties: 8 }, also: { town: 4, parties: 2 }, text: ['大史莱姆不是坏东西。', '它偷吃了太多星星，肚子胀。', '帮它拍一拍，吐出来就好了。'],
+    town: { key: 'lighthouse', text: '灯塔一亮，它就认得路回来了。' }, who: { text: '{who}要是怕，你就站前面一点。' }, gift: { egg: 'star' } },
+  { id: 'awake', need: { parties: 15, hatched: 3 }, also: { town: 8, parties: 3, hatched: 3 }, text: ['钟里睡着一颗最大的星星。', '镇上的人走光了，它才睡着的。', '现在有你们，它该醒了。', '这间房子不用还我，门牌上早就是你的名字。'],
+    who: { line: 2, text: '现在有你和{who}，它该醒了。' }, gift: { egg: 'gold' } },
 ];
 
 // ---------------------------------------------------------------------------

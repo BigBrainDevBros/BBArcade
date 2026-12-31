@@ -35,7 +35,7 @@ import { luxSells, luxPrice, luxTier, FARE } from '../data/shop.js';
 import { goodBike, bikeView, bikePark, bikeRide } from './bike.js';
 import { setYard } from './yard.js';
 import { cleanYard, defaultYard } from '../data/yards.js';
-import { goodStory, storyView, storyRead } from './story.js';
+import { goodStory, storyView, storyRead, storyWho, storyText } from './story.js';
 import { goodLodge, trackLodgeMut, isNewcomer, newLodge, lodging, keyView } from './deed.js';
 
 import { goodVillage, bread, swap, wish, villageLevel, levelFor, villageView, eventView, eventNow, eventMobs, forecast, eventOf, setFest, mobTier, tierDef, heartsOf, isNight } from './village.js';
@@ -56,7 +56,7 @@ export { shoesOf, runOf };
 // 鱼的大小、圣诞礼物
 export { fishKind, fishMarks, fishGrade, xmasOf, xmasPhase };
 // 蛋和小动物、今天的小事、敲钟玩一局
-export { playedDay, petView, petFood, todayView, partyView, storyView };
+export { playedDay, petView, petFood, todayView, partyView, storyView, storyWho, storyText };
 // 收购站今天的价（越卖越便宜）、无人小店、去别的镇野外的门票
 export { stationQuote, luxSells, luxPrice, luxTier, FARE, ticketOn, abroad };
 // 村庄等级、小活动

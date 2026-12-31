@@ -1,6 +1,6 @@
 /* 上一个住户写的一张信纸：信纸和小画画在一块画布上，字在上面一句一句出来。
    开头剧情（opening.js）和信箱（story.js）用的是同一张。不是面板，不登记进 parts.js。
-     const L = letterSheet(game, 'arrive');  L.el 摆进页面；L.next() 出下一句（没有了返回 false）；L.all() 全出来；L.stop() 收掉
+     const L = letterSheet(game, 'arrive', { text });  text 是这封信的几句（没给就用 content.js 里的）；  L.el 摆进页面；L.next() 出下一句（没有了返回 false）；L.all() 全出来；L.stop() 收掉
    大小跟着 CSS 变量 --k（一格美术像素多大，默认 --u）。 */
 import { h } from './core.js';
 import { sheet2d, reduceMotion } from './sheet2d.js';
@@ -17,11 +17,15 @@ function plate(name) {
   return h('span', { class: ['tn-ls-plate', two && 'two'], style: { fontSize: 'calc(' + Math.min(8, 47 / (two ? units / 2 + 0.6 : units)).toFixed(2) + ' * var(--k))' }, 'aria-hidden': 'true' }, name);
 }
 
+/* 写了邻居名字的那句可能很长：放不下就小一号 */
+const FULL = 21.5;
+function fit(t) { const u = [...t].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e7f ? 1 : 0.6), 0); return u > FULL ? { fontSize: 'calc(' + (11.8 * FULL / u).toFixed(2) + ' * var(--k))', lineHeight: 'calc(16 * var(--k))' } : null; }
+
 export function letterSheet(game, id, o = {}) {
-  const c = game.content.STORY.find((x) => x.id === id), still = reduceMotion(), big = BIG[id], n = c.text.length;
+  const c = game.content.STORY.find((x) => x.id === id), still = reduceMotion(), big = BIG[id], text = o.text || c.text, n = text.length;
   const cv = h('canvas', { width: PAPER_W, height: PAPER_H, 'aria-hidden': 'true' }), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const step = n > 3 ? 22 : n > 2 ? 26 : 32, y0 = big ? (n > 3 ? 101 : 108) : 0;
-  const lines = c.text.map((t, i) => h('p', { class: ['tn-ls-l', !big && (i % 2 ? 'r' : 'l')], style: big ? at(20, y0 + i * step, 264) : at(i % 2 ? 24 : 94, 22 + i * 48, 188) }, t));
+  const lines = text.map((t, i) => h('p', { class: ['tn-ls-l', !big && (i % 2 ? 'r' : 'l')], style: big ? { ...at(20, y0 + i * step, 264), ...fit(t) } : at(i % 2 ? 24 : 94, 22 + i * 48, 188) }, t));
   const name = id === 'awake' && game.state && game.state.name ? plate(game.state.name) : null;
   const el = h('div', { class: ['tn-ls', big ? 'big' : 'rows'] }, cv, name, lines);
   /* 画：谁、摆哪、从什么时候开始画 */

@@ -84,6 +84,9 @@ export default function register(ui, game) {
       p('你精通了', h('b', { class: 'tn-v-hl' }, own().map((k) => C.CRAFT_KINDS[k].name).join('、')), '，往后就靠这几门手艺过日子啦。');
       ruled.appendChild(craftRows(own()));
       p(h('span', { class: 'tn-v-lmuted' }, '缺什么可以去交易行看看，那儿的货都是别的玩家挂的。'));
+      /* 上一个住户的信看到哪儿，老镇长就接着说到哪儿 */
+      const got = (s.story && s.story.read) || [], ps = got.includes('awake') ? '门牌是 TA 走之前托我换的，早就写好了你的名字。' : got.includes('stars') && (s.perks || []).includes('clock_tower') ? '钟又响了。上一个住你家的人，应该也听见了。' : '';
+      if (ps) p('又及：' + ps);
     }
     ruled.appendChild(h('div', { class: 'tn-v-sign' }, h('span', null, '扎啤小镇老镇长'), h('span', { class: 'tn-v-stamp', 'aria-hidden': 'true' }, '镇')));
     body.appendChild(h('div', { class: 'tn-inset tn-v-paper' }, envelope('tn-v-paperenv'), ruled));

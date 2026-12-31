@@ -41,6 +41,31 @@ if (!CASE) {
   { const bad = [null, 5, 'x', [], { read: 'arrive' }, { read: [1, null, {}, 'nope', 'arrive', 'arrive', 'hatched'] }, { read: { length: 9 } }, { list: 1 }].filter((v) => { const s = R.migrate ? R.migrate({ ...st({}), story: v }, NOW) : R.apply({ ...st({}), story: v }, { type: 'story_read', id: 'arrive' }, NOW).state, q = s.story; return !q || !Array.isArray(q.read) || q.read.some((x) => !S.some((c) => c.id === x)) || new Set(q.read).size !== q.read.length; });
     ok(!bad.length, '写坏的存档都洗得干净 ' + (bad.length ? JSON.stringify(bad) : '')); }
   ok(S.every((c) => c.text.every((t) => t.length <= 22)), '每句话都短');
+  console.log('全镇一起修，信也往下走');
+  { const DAY1 = 864e5, P = ['clock_tower', 'fountain', 'boat', 'bakery', 'market', 'greenhouse', 'lighthouse', 'garden', 'fountain2', 'clock2', 'boat2', 'observatory'], V = (s, at) => R.storyView(s, at);
+    const go = (s, id, at, who) => { const r = R.apply(s, { type: 'story_read', id, who }, at); return r.ok ? r.state : null; };
+    ok(V(st({ hatched: 1 }, { perks: P.slice(0, 1), story: { read: ['arrive', 'hatched'] } }), NOW).unread === null, '钟楼修好了，自己一局也没玩过：还不来');
+    let s = st({ hatched: 1, parties: 1 }, { perks: P.slice(0, 1), story: { read: ['arrive', 'hatched'] } }); ok(V(s, NOW).unread === 'stars', '钟楼修好了、自己也敲过一回：第三封来了');
+    ok(V(st({ hatched: 1, parties: 1 }, { story: { read: ['arrive', 'hatched'] } }), NOW).unread === null, '钟楼没修好：还是要自己敲够三局');
+    s = st({ hatched: 3, parties: 3 }, { perks: P, story: { read: ['arrive'] } }); s.stats.parties = 2; const days = []; let at = NOW;
+    for (let d = 0; d < 6; d++, at += DAY1) { if (d === 3) s.stats.parties = 3; const got = []; for (let i = 0; i < 5; i++) { const id = V(s, at).unread; if (!id) break; got.push(id); s = go(s, id, at); } days.push(got.join('+')); }
+    ok(days.join() === 'hatched,stars,slime,awake,,', '镇子早就修好了的老玩家：一天一封，不会一下子来一叠：' + days.join(' / '));
+    const same = st({ hatched: 3, parties: 2 }, { perks: P, story: { read: ['arrive', 'hatched'], at: NOW } }); ok(R.apply(same, { type: 'story_read', id: 'slime' }, NOW + DAY1).ok === false, '前一封没看，后一封看不了');
+    ok(V(st({ hatched: 1 }, { story: { read: ['arrive', 'hatched', 'stars'] } }), NOW).list.filter((c) => c.open).length === 3, '搬去别的镇、数没那么多了：看过的信还在');
+    const name = (u) => ({ u_ming: '阿明', u_he: '阿禾', u_long: '名字特别特别长的一位邻居' })[u] || '', T = (x, id, who) => R.storyText(x, id, name, who);
+    const f = st({ hatched: 1, parties: 3 }, { perks: P.slice(0, 1), story: { read: ['arrive', 'hatched'] } });
+    ok(R.storyWho(f, 'stars', ['u_ming', 'u_he']) === 'u_ming' && R.storyWho(f, 'stars', []) === null && R.storyWho(f, 'arrive', ['u_ming']) === null, '写最熟的那位；和谁都没来往过就不写');
+    ok(T(f, 'stars', 'u_ming').length === 4 && /老镇长/.test(T(f, 'stars', 'u_ming')[0]) && /阿明/.test(T(f, 'stars', 'u_ming')[3]), '第三封：钟楼一句，邻居的名字一句');
+    ok(T(f, 'stars', null).length === 3 && T({ ...f, perks: [] }, 'stars', null).join() === S[2].text.join(), '没有邻居、钟楼没修：就是原来那几句');
+    ok(T(f, 'hatched').join() === S[1].text.join(), '以前看过的信：一个字不变');
+    const g = go(f, 'stars', NOW, 'u_ming'); ok(g.story.who.stars === 'u_ming' && g.story.town.join() === 'stars' && T(g, 'stars').join() === T(f, 'stars', 'u_ming').join(), '看完定下来，再看还是那几句');
+    ok(R.storyWho(g, 'slime', ['u_ming', 'u_he']) === 'u_he' && R.storyWho(g, 'slime', ['u_ming']) === 'u_ming', '下一封换一位；只有一位就还是 TA');
+    ok(R.storyText(g, 'stars', () => '', null).length === 3, '那个人的号没了：没有那一句，别的照旧');
+    const all = st({ hatched: 3, parties: 15 }, { perks: P }); ok(S.every((c) => T(all, c.id, 'u_long').length <= 4 && T(all, c.id, 'u_ming').every((t) => t.length <= 22 && !t.includes('{'))), '每封最多四句，都短');
+    ok(/你和阿明/.test(T(all, 'awake', 'u_ming')[2]) && T(all, 'awake', 'u_ming').length === 4, '最后一封：醒来那句写着你和 TA');
+    const evil = go(f, 'stars', NOW, '__proto__'), evil2 = go(f, 'stars', NOW, { a: 1 }); ok(evil && !evil.story.who && evil2 && !evil2.story.who, '写坏的号码：不记');
+    const dirty = R.apply(st({}, { story: { read: ['arrive', 'stars'], at: 'x', who: { stars: '<b>', nope: 'u_a', arrive: 5 }, town: ['nope', 'stars', 3] } }), { type: 'story_read', id: 'arrive' }, NOW).state.story;
+    ok(JSON.stringify(dirty) === JSON.stringify({ read: ['arrive', 'stars'], town: ['stars'] }), '写坏的存档洗干净 ' + JSON.stringify(dirty)); }
 
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zv-story-')), 'save.json');
   const run = (id) => new Promise((done) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), GAME, modules, '--case', id, tmp]); let out = '', err = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { err += d; }); const t = setTimeout(() => p.kill(), 120e3); p.on('close', (code) => { clearTimeout(t); done({ out, err, code }); }); });
@@ -198,7 +223,13 @@ if (CASE === 'mail') {
   game.ui.close(); await go(300); game.ui.open('story', { id: 'hatched' }); await go(1500); ok($$('.tn-ls-l.on').length === 3 && $('.tn-m-gift').hidden && game.state.coins === c0 + 60, '再看一遍：字都在，不再给钱'); game.ui.close(); await go(200);
   Object.assign(game.state.stats, { hatched: 3, parties: 15 }); game.state.story.read = ['arrive', 'hatched', 'stars', 'slime']; game.emit('state', game.state); await go(200); row().click(); await go(500); ok($('.tn-ls-plate') && $('.tn-ls-plate').textContent === '小禾', '最后一封：画里的门牌上是你的名字');
   $('.tn-m-sheet').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); await go(1200); ok(!$('.tn-m-gift').hidden && /蛋/.test($('.tn-m-gift').textContent), '点一下全出来，一颗蛋掉出来：' + $('.tn-m-gift').textContent);
-  game.ui.close(); await go(200); game.ui.open('story', { id: 'nope' }); await go(200); ok(!!$('.tn-ls'), '叫不出名字的信：给他看能看的'); game.ui.close(); done();
+  game.ui.close(); await go(200);
+  { const F = game.backend.folk, was = F && F.list; if (F) {
+    F.list = async () => [{ uid: 'u_ming', name: '阿明', lv: 2 }]; game.state.story = { read: ['arrive', 'hatched'] }; game.state.perks = ['clock_tower']; game.emit('state', game.state); await go(300); row().click(); await go(400);
+    const t = $$('.tn-ls-l').map((x) => x.textContent); ok(t.length === 4 && /老镇长/.test(t[0]) && /阿明/.test(t[3]), '信里写着真邻居的名字：' + t.join(' '));
+    $('.tn-m-sheet').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); await go(1200); ok(game.state.story.who && game.state.story.who.stars === 'u_ming', '写了谁，记下来了'); game.ui.close(); await go(200); F.list = was;
+  } else console.log('  （假后端没有交情，这一段在真后端里看）'); }
+  game.ui.open('story', { id: 'nope' }); await go(200); ok(!!$('.tn-ls'), '叫不出名字的信：给他看能看的'); game.ui.close(); done();
 }
 if (CASE === 'still') {
   const game = await enter(null); await go(300); ok(shot() === 'tram' && layer().classList.contains('still'), '静止的几张画'); await hit('Space'); await go(300); await hit('Space'); await go(300); await hit('Space'); await go(300);

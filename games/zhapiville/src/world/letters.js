@@ -15,7 +15,7 @@ export function createLetters(ctx) {
   game.on('state', () => { old = true; });
   /** 有没有没看的信：存档变了才重算 */
   function unread() {
-    if (old && game.state) { old = false; try { on = !!game.rules.storyView(game.state).unread; } catch (e) { on = false; } }
+    if (old && game.state) { old = false; try { on = !!game.rules.storyView(game.state, game.now ? game.now() : Date.now()).unread; } catch (e) { on = false; } }
     return on;
   }
   function mailbox(map, slot) {

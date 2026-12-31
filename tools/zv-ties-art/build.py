@@ -159,12 +159,17 @@ def frame():
     """相纸：照片贴在里头，下面留一条写名字盖章的地方"""
     w, h = W + 10, H + 45; p = Px(w, h); p.rect(0, 0, w, h, INK); p.rect(1, 1, w - 2, h - 2, '#FFF8E6'); p.rect(1, h - 3, w - 2, 2, '#E8D3A6'); p.rect(w - 2, 1, 1, h - 2, '#F1E2BF')
     p.rect(4, 4, W + 2, H + 2, '#7E5131'); p.rect(5, 5, W, H, '#C9B48C'); return p
+def tower():
+    """信箱空位上的小提示：全镇一起修好的钟楼（和 zv-story-art 的 hint 一种笔）"""
+    from sketch import Sk
+    s = Sk(22, 20, 23); c = '#D8B27C'; L = lambda *p: s.pen(list(p), c, smooth=False, skip=0)
+    L((5, 7), (11, 1), (17, 7), (5, 7)); L((7, 8), (7, 18)); L((15, 8), (15, 18)); L((4, 18), (18, 18)); s.pen([(11, 9), (9, 11), (11, 13), (13, 11), (11, 9)], c, skip=0); L((10, 18), (10, 16), (12, 16), (12, 18)); return s
 K = ('water', 'note', 'sign', 'bell', 'hello')
 if __name__ == '__main__':
     fr_ = [('scene_%d' % (i + 1), f()) for i, f in enumerate((one, two, three, four))]
     fr_ += [('seal_' + k, seal(k)) for k in K] + [('seal2_' + k, seal(k, True)) for k in K] + [('hole', hole(0)), ('hole_up', hole(1))]
     for n, big in (('heart', False), ('love', True)): fr_ += [('%s_%d%d' % (n, l, r), heart(l, r, big)) for l, r in ((0, 0), (1, 0), (0, 1), (1, 1))]
-    fr_ += [('tape', tape()), ('frame', frame())]
+    fr_ += [('tape', tape()), ('frame', frame()), ('hint_tower', tower())]
     im, js = pack([(n, p, {}) for n, p in fr_], 256)
     im.save(D + '/ties.png', optimize=True); json.dump({'image': 'ties.png?' + V, 'size': [im.width, im.height], 'frames': js}, open(D + '/ties.json', 'w'), separators=(',', ':'))
     print('ties', im.size, len(js), os.path.getsize(D + '/ties.png'))
