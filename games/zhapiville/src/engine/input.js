@@ -28,9 +28,20 @@ export function createInput(canvas) {
   const letGo = (e) => { if (held && e.pointerId === held.id) held = null; };
   for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, letGo);
   window.addEventListener('pointermove', (e) => { if (e.buttons === 0) letGo(e); });
+  let lastDragTap = { x: -999, y: -999, t: 0 };
   canvas.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true;
-    held = !e.button && e.pointerType !== 'touch' ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, long: false, used: false, over: false } : null; });
-  canvas.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true; pointer.touch = e.pointerType === 'touch'; });
+    lastDragTap = { x: e.clientX, y: e.clientY, t: performance.now() };
+    held = !e.button ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, long: false, used: false, over: false } : null; });
+  canvas.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true; pointer.touch = e.pointerType === 'touch';
+    if (e.pointerType === 'touch' && start && start.id === e.pointerId) {
+      const now = performance.now();
+      if (now - lastDragTap.t >= 180 && Math.hypot(e.clientX - lastDragTap.x, e.clientY - lastDragTap.y) >= 26) {
+        lastDragTap = { x: e.clientX, y: e.clientY, t: now };
+        taps.push({ x: e.clientX, y: e.clientY, touch: true });
+      }
+    }
+  });
   canvas.addEventListener('pointerleave', () => { pointer.inside = false; });
   canvas.addEventListener('pointerup', (e) => {
     if (start && start.id === e.pointerId && !(held && held.used) && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 12 && performance.now() - start.t < 600) taps.push({ x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' });

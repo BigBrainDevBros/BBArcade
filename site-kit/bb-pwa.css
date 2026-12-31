@@ -114,3 +114,30 @@ html.bb-standalone .bb-credit {
 @media (max-height: 460px) and (pointer: coarse) {
   #bb-portal-link { display: none; }
 }
+
+/* Shared collapsible mobile tray helpers (theme-agnostic) */
+.bb-tray-toggle { display: none; touch-action: manipulation; }
+@media (max-width: 760px), (pointer: coarse) {
+  .bb-tray-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .bb-tray:not(.open) { display: none !important; }
+}
+
+/* Shared subtle active indicator dot on native AUTO buttons */
+[aria-label="AUTO"][aria-pressed="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: bbAutoPulse 1.4s ease-in-out infinite;
+}
+@keyframes bbAutoPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [aria-label="AUTO"][aria-pressed="true"]::before { animation: none; }
+}
+

@@ -315,6 +315,51 @@
     app.addEventListener('mousemove', ev => { if (!c) return; pt = G.touch ? null : { x: ev.clientX, y: ev.clientY, ok: !(ev.target.closest && ev.target.closest('#overlays')) }; if (due) return; due = true; soon(() => { due = false; hoverAt(); }); });
     app.addEventListener('mouseleave', () => { pt = null; hoverAt(); });
     root.addEventListener('resize', () => { UI.hideTip(); if (c) layoutHand(); });
+
+    /* 触屏：上滑直接出牌（指到对手身上就打它，只有一个对手时自动锁定） */
+    let drag = null;
+    app.addEventListener('touchstart', ev => {
+      if (!c || G.busy || c.over || ev.touches.length !== 1) return;
+      const el = ev.target.closest && ev.target.closest('#hand .card');
+      if (!el) return;
+      const uid = +el.dataset.uid, k = c.hand.find(x => x.uid === uid);
+      if (!k || !c.canPlay(k, null)) return;
+      const t = ev.touches[0];
+      drag = { uid, el, k, x0: t.clientX, y0: t.clientY, dragging: false };
+    }, { passive: true });
+    app.addEventListener('touchmove', ev => {
+      if (!drag || !ev.touches.length) return;
+      const t = ev.touches[0], dy = drag.y0 - t.clientY, dx = t.clientX - drag.x0;
+      if (!drag.dragging && dy > 28) {
+        drag.dragging = true;
+        sel = drag.uid;
+        paintTargets();
+        drag.el.style.zIndex = '60';
+      }
+      if (drag.dragging) {
+        ev.preventDefault();
+        drag.el.style.transform = `translate(calc(var(--x, 0) + ${dx.toFixed(0)}px), ${(-dy).toFixed(0)}px) scale(1.18)`;
+      }
+    }, { passive: false });
+    const endDrag = ev => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      d.el.style.transform = '';
+      d.el.style.zIndex = '';
+      if (!d.dragging || !c || G.busy || c.over || !ev.changedTouches.length) return;
+      const t = ev.changedTouches[0], dy = d.y0 - t.clientY;
+      if (dy > 64) {
+        if (!C[d.k.id].t) { doPlay(d.k, null); return; }
+        const hit = document.elementFromPoint(t.clientX, t.clientY);
+        const foeEl = hit && hit.closest && hit.closest('.unit.foe');
+        const foe = foeEl ? foeOf(+foeEl.dataset.uid) : null;
+        if (foe && !foe.dead && c.canPlay(d.k, foe)) { doPlay(d.k, foe); return; }
+        const foes = c.alive();
+        if (foes.length === 1 && c.canPlay(d.k, foes[0])) { doPlay(d.k, foes[0]); return; }
+      }
+    };
+    app.addEventListener('touchend', endDrag, { passive: true });
+    app.addEventListener('touchcancel', endDrag, { passive: true });
   };
   UI.combatOff = () => { c = null; sel = null; };
 })(typeof window !== 'undefined' ? window : globalThis);

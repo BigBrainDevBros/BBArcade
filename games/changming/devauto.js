@@ -70,20 +70,20 @@
     return Math.round(score * 10) / 10;
   }
 
-  function incomingDamage(enemies) {
+  function intentDmgOf(c, e) {
+    if (!e || e.dead || e.hp <= 0) return 0;
+    var it = (c && typeof c.intent === 'function') ? c.intent(e) : e.intent;
+    if (!it) return 0;
+    if (typeof it.dmg === 'number') return it.dmg * (it.hits || 1);
+    if (typeof it.d === 'number') return it.d * (it.n || it.hits || 1);
+    if (it.type === 'attack' && typeof it.val === 'number') return it.val * (it.hits || 1);
+    return 0;
+  }
+
+  function incomingDamage(c, enemies) {
     if (!Array.isArray(enemies)) return 0;
     var sum = 0;
-    for (var i = 0; i < enemies.length; i++) {
-      var e = enemies[i];
-      if (!e || e.dead || e.hp <= 0) continue;
-      if (e.intent && typeof e.intent.dmg === 'number') {
-        sum += e.intent.dmg * (e.intent.hits || 1);
-      } else if (e.intent && typeof e.intent.d === 'number') {
-        sum += e.intent.d * (e.intent.n || e.intent.hits || 1);
-      } else if (e.intent && e.intent.type === 'attack' && typeof e.intent.val === 'number') {
-        sum += e.intent.val * (e.intent.hits || 1);
-      }
-    }
+    for (var i = 0; i < enemies.length; i++) sum += intentDmgOf(c, enemies[i]);
     return sum;
   }
 
@@ -117,45 +117,61 @@
         needsTarget: !!(def && def.t),
         dmg: cardDmg(card, def, vals),
         block: cardBlock(card, def, vals),
-        type: (def && def.type) || card.type || ''
+        type: (def && def.type) || card.type || '',
+        draw: (vals.draw || card.draw || 0)
       });
     }
     if (!playable.length) return { action: 'endTurn' };
 
-    // 1. Lethal check
-    for (var p = 0; p < playable.length; p++) {
-      if (playable[p].dmg <= 0) continue;
-      for (var j = 0; j < enemies.length; j++) {
-        if (playable[p].dmg >= enemies[j].hp) {
-          return { action: 'play', index: playable[p].i, card: playable[p].card, target: playable[p].needsTarget || !cardsMap ? enemies[j] : null };
+    // 1. Free 0-cost draw / buff / power cards first
+    for (var z = 0; z < playable.length; z++) {
+      if (playable[z].cost === 0 && (playable[z].draw > 0 || playable[z].type === 'pow' || playable[z].type === 'power' || playable[z].type === 'buff')) {
+        return { action: 'play', index: playable[z].i, card: playable[z].card, target: playable[z].needsTarget ? enemies[0] : null };
+      }
+    }
+
+    // 2. Lethal check: prioritize killing highest incoming-damage enemy first
+    var threats = enemies.slice().sort(function (a, b) { return intentDmgOf(c, b) - intentDmgOf(c, a) || a.hp - b.hp; });
+    for (var j = 0; j < threats.length; j++) {
+      for (var p = 0; p < playable.length; p++) {
+        if (playable[p].dmg >= threats[j].hp) {
+          return { action: 'play', index: playable[p].i, card: playable[p].card, target: playable[p].needsTarget || !cardsMap ? threats[j] : null };
         }
       }
     }
 
-    // 2. Defense check
-    var needBlock = incomingDamage(enemies) - ((c.player && c.player.block) || 0);
+    // 3. Defense check using live enemy intent
+    var needBlock = incomingDamage(c, enemies) - ((c.player && c.player.block) || 0);
     if (needBlock > 0) {
       var bestBlk = null;
       for (var b = 0; b < playable.length; b++) {
-        if (playable[b].block > 0 && (!bestBlk || playable[b].block > bestBlk.block)) bestBlk = playable[b];
+        var blk = playable[b].block;
+        if (blk <= 0) continue;
+        if (!bestBlk) { bestBlk = playable[b]; continue; }
+        var curGap = Math.abs(bestBlk.block - needBlock);
+        var nextGap = Math.abs(blk - needBlock);
+        if ((blk >= needBlock && bestBlk.block < needBlock) || (blk >= needBlock && bestBlk.block >= needBlock && nextGap < curGap) || (blk < needBlock && blk > bestBlk.block)) {
+          bestBlk = playable[b];
+        }
       }
-      if (bestBlk) return { action: 'play', index: bestBlk.i, card: bestBlk.card, target: bestBlk.needsTarget ? enemies[0] : null };
+      if (bestBlk) return { action: 'play', index: bestBlk.i, card: bestBlk.card, target: bestBlk.needsTarget ? threats[0] : null };
     }
 
-    // 3. Powers / buffs / draw early
+    // 4. Powers / buffs / draw early
     for (var q = 0; q < playable.length; q++) {
       var t = playable[q].type;
-      if (t === 'pow' || t === 'power' || t === 'buff' || (playable[q].card.draw && playable[q].card.draw > 0)) {
-        return { action: 'play', index: playable[q].i, card: playable[q].card, target: playable[q].needsTarget ? enemies[0] : null };
+      if (t === 'pow' || t === 'power' || t === 'buff' || playable[q].draw > 0) {
+        return { action: 'play', index: playable[q].i, card: playable[q].card, target: playable[q].needsTarget ? threats[0] : null };
       }
     }
 
-    // 4. Highest damage-per-energy attack targeting lowest-HP living enemy
-    var target = enemies.slice().sort(function (a, b) { return a.hp - b.hp; })[0];
+    // 5. Highest damage-per-energy attack (with AoE multiplier) targeting highest-threat / lowest-HP enemy
+    var target = threats[0];
     var bestAtk = null;
     var bestScore = -1;
     for (var k = 0; k < playable.length; k++) {
-      var dpe = playable[k].dmg > 0 ? playable[k].dmg / Math.max(0.5, playable[k].cost) : (playable[k].block > 0 ? 0.4 : 0.2);
+      var mult = (!playable[k].needsTarget && playable[k].dmg > 0 && enemies.length >= 2) ? enemies.length : 1;
+      var dpe = playable[k].dmg > 0 ? (playable[k].dmg * mult) / Math.max(0.5, playable[k].cost) : (playable[k].block > 0 ? 0.4 : 0.2);
       if (dpe > bestScore) { bestScore = dpe; bestAtk = playable[k]; }
     }
     if (bestAtk) {
@@ -186,6 +202,7 @@
   function stepCombat(CM) {
     var cm = CM.G.combat;
     if (!cm || cm.over || cm.phase !== 'player' || CM.G.busy) return false;
+    if (CM.G.run && CM.G.run.mode === 'race') return false;
 
     if (CM.tactics && typeof CM.tactics.suggest === 'function') {
       try {
