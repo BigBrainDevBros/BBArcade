@@ -5,6 +5,7 @@ import { h, openPanel, itemIcon, uiIcon, badge, button, iconButton, tooltip, loa
 import { cssV2 } from './info.js';
 import { textField } from './social.js';
 import { parseRequest, formatRequest, dailyCoopGoal, REQUEST_ITEMS } from '../data/community.js';
+import { nickEl } from './remark.js';
 
 const NEXT = { spring: 'summer', summer: 'autumn', autumn: 'winter', winter: 'spring' };
 
@@ -127,7 +128,7 @@ export default function register(ui, game) {
       list.appendChild(h('div', { class: 'tn-v-post', dataset: { key: 'req:' + n.id } },
         h('span', { class: 'tn-inset tn-b-avabox' }, avatar(n.mine ? game.state.look : n.look)),
         h('div', { class: ['tn-v-note', n.mine && 'mine'] },
-          h('div', { class: 'tn-v-notehead' }, h('b', null, n.mine ? '我' : n.name), badge(req.kind), h('span', { class: 'tn-muted tn-small' }, agoText(n.at, now)), h('span', { class: 'tn-gap' }),
+          h('div', { class: 'tn-v-notehead' }, h('b', null, n.mine ? '我' : nickEl(n.uid, n.name)), badge(req.kind), h('span', { class: 'tn-muted tn-small' }, agoText(n.at, now)), h('span', { class: 'tn-gap' }),
             n.mine ? iconButton({ icon: 'close', title: '撤回', class: 'tn-v-del', onClick: () => remove(n) }) : null),
           h('div', { class: 'tn-row tn-nt-row tn-nt-item' },
             itemIcon(req.item), h('b', null, itemName(req.item) + ' ×' + req.n),
@@ -169,7 +170,7 @@ export default function register(ui, game) {
       list.appendChild(h('div', { class: 'tn-v-post', dataset: { key: 'n:' + n.id } },
         h('span', { class: 'tn-inset tn-b-avabox' }, avatar(n.mine ? game.state.look : n.look)),
         h('div', { class: ['tn-v-note', n.mine && 'mine'] },
-          h('div', { class: 'tn-v-notehead' }, h('b', null, n.mine ? '我' : n.name), req && C.ITEMS && C.ITEMS[req.item] ? badge(req.kind) : null, h('span', { class: 'tn-muted tn-small' }, agoText(n.at, now)), h('span', { class: 'tn-gap' }), del),
+          h('div', { class: 'tn-v-notehead' }, h('b', null, n.mine ? '我' : nickEl(n.uid, n.name)), req && C.ITEMS && C.ITEMS[req.item] ? badge(req.kind) : null, h('span', { class: 'tn-muted tn-small' }, agoText(n.at, now)), h('span', { class: 'tn-gap' }), del),
           req && C.ITEMS && C.ITEMS[req.item]
             ? h('div', { class: 'tn-row tn-nt-row' }, itemIcon(req.item), h('b', null, itemName(req.item) + ' ×' + req.n), req.note ? h('span', { class: 'tn-muted tn-small' }, req.note) : null)
             : h('p', { class: 'tn-v-notetext' }, n.text))));

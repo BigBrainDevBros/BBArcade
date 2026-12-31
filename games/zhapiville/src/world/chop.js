@@ -1,6 +1,8 @@
 /* 左键就是动手：在野外按一下左键砍一下，按住就一直砍到砍完；石头、矿、挥剑也一样。
    ---- 左键按下去算什么（按下的那一刻就定，不等松手）----
    - 指着树、石头、矿、草、花，够得着：动手。够不着的不管，还是老规矩：走过去，到了接着动手（按住不放也走过去）。
+   - 怪贴到身边了（combat.threat：一剑够得着的，前后左右都算；刚被打飞、要扑回来的也算）：先打怪，指着树、石头、水、近处的空地、别人都一样，自己转过去。
+     指着门、亭子、自行车、大史莱姆的除外；远处的（超过 90）也除外：那是想走开。
    - 指着怪，够得着：转过去挥剑。够不着的：老规矩，走过去再挥。
    - 什么也没指着、离自己很近：面前正对着一棵没砍完的树，就砍它；不然朝鼠标那边挥一下剑。远一点的空地照旧是走过去。
      多近算近：平时 44 像素（不到三格）。身边有怪的时候 90，而且先打怪、不砍树，免得打着打着自己走开了。
@@ -10,6 +12,9 @@
    ---- 要砍几下 ----
    只是演出来的：前几下在这儿数，最后一下才照旧发一次 gather。给多少、多久再长、存档，跟从前按一下一模一样。
    E、空格、手指点：按一下就自己一下一下砍完，和从前一样只用按一次；走开就停，砍过几下记着，回来接着砍。
+   ---- 砍到一半来了怪 ----
+   这时候再动手（点、按着、E、空格、手指），或者被撞了一下，手上的活马上放下（fend）：抡到一半的不算，砍过的几下留着。
+   身边没怪了，自己接着砍；被撞开了就走回去。自己走开、换地方、放了太久就算了。
    出错就关掉自己，退回从前的一下采完。 */
 import { zOf } from '../engine/gfx.js';
 
@@ -21,11 +26,17 @@ const WORK = {
 const GAP = 0.36;             /* 一下接一下隔多久（秒） */
 const LOCK = 330;             /* 抡这一下站着不动多久（毫秒）：比 GAP 短一点点，想走随时走得开 */
 const LAND = 0.1;             /* 抡起来到砍上去 */
-const FORGET = 20;            /* 砍了一半放着，过多久当没砍过 */
+const FORGET = 40;            /* 砍了一半放着，过多久当没砍过 */
 const NEAR = 44, FIGHT = 90;  /* 点空地：多近算挥剑（平时、身边有怪） */
 const FACED = 30, AHEAD = 64; /* 对着树点空地：身边这么近都算砍它；朝着它那边的再远点也算 */
+const CALM = 0.35, WAIT = 15; /* 怪没了，过多久接着砍；最多记多久（秒） */
+const BACK = 60;              /* 被撞开多远以内，会自己走回去 */
 const SHAKE = 0.42;           /* 树抖多久 */
 const DIRV = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+
+/** 指着 t 的时候，贴身的怪要不要先来：树、石头、水、别人都让；门、亭子、自行车、大史莱姆不让（想跑的人要跑得掉） */
+const YIELD = { node: 1, mob: 1, water: 1, peer: 1 };
+export const yields = (t) => !t || !!YIELD[t.type];
 
 export const hitsOf = (kind) => (WORK[kind] || [1])[0];
 
@@ -33,7 +44,7 @@ export function createChop(ctx) {
   let core = null, dead = false;
   try { core = makeChop(ctx); } catch (e) { dead = true; console.warn('[chop] 没开：' + (e && e.message)); }
   const safe = (name, dflt) => (...a) => { if (dead) return typeof dflt === 'function' ? dflt(...a) : dflt; try { return core[name](...a); } catch (e) { dead = true; try { core.stop(); } catch (x) { /* 已经坏了 */ } console.warn('[chop] 出错，先关掉：' + (e && e.message)); return typeof dflt === 'function' ? dflt(...a) : dflt; } };
-  return { tick: safe('tick'), click: safe('click', false), work: safe('work', (t) => ctx.reap(t)), draw: safe('draw'), shift: safe('shift'), tool: safe('tool', null), swinging: safe('swinging', null), stop: safe('stop'),
+  return { tick: safe('tick'), click: safe('click', false), poke: safe('poke', false), work: safe('work', (t) => ctx.reap(t)), draw: safe('draw'), shift: safe('shift'), tool: safe('tool', null), swinging: safe('swinging', null), stop: safe('stop'), fend: safe('fend'),
     get on() { return !dead && core.on; }, get swings() { return core ? core.swings : 0; }, debug: () => core && core.debug() };
 }
 
@@ -41,6 +52,7 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
   let press = null, mode = '';          /* 正按着的这一下，和它在干什么：'chop' 砍 / 'swing' 挥剑 / ''（不归这儿管） */
   let job = null;                       /* 正在砍的 { t, id, auto 自己砍完, want 还欠几下 } */
   let swing = null, cd = 0, swings = 0, time = 0;
+  let after = null, calm = 0, hurts = combat.hurts(); /* after：打完怪要接着砍的 { t, id, auto, press 要还按着这一下才算, at } */
   const cuts = new Map();               /* 砍到第几下了：地方 + 节点 → { n, at } */
   const shaking = new Map();            /* 正在抖的：节点 → { p, r, t, side, soft } */
 
@@ -51,12 +63,14 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
   /** 按在 (w.x, w.y) 上、指着 t：'chop' / 'swing' / 'go'（够不着，按住了就走过去）/ ''；第二个是对着的东西 */
   function judge(w, t) {
     if (!wild()) return ['', null];
+    if (t && t.type === 'mob' && inReach(t)) return ['swing', t];
+    if (yields(t) && combat.threat() && Math.hypot(w.x - player.x, w.y - (player.y - 9)) <= FIGHT) return ['swing', null];
     if (t && t.type === 'node') {
       if (t.node.gone || foreign(t)) return ['', t];                       /* 采不了的：照旧点一下说一句为什么 */
       if (!inReach(t)) return ['go', t];
       return ripe(t) ? ['chop', t] : combat.active() ? ['swing', null] : ['', t];
     }
-    if (t && t.type === 'mob') return inReach(t) ? ['swing', t] : ['go', t];
+    if (t && t.type === 'mob') return ['go', t];
     if (t) return ['', t];
     const dx = w.x - player.x, dy = w.y - (player.y - 9), d = Math.hypot(dx, dy), v = DIRV[player.dir], f = probeTarget();
     if (combat.active() && busyFight() && d <= FIGHT) return ['swing', null];      /* 怪都贴上来了：先打怪，别去砍旁边的树 */
@@ -73,18 +87,23 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
     if (h !== press) {
       press = h; mode = '';
       if (h && can && !h.over) {
-        const w = toWorld(h.x, h.y), [what, t] = judge(w, pointTarget(w.x, w.y));
-        if (what === 'chop') { if (hitsOf(t.node.kind) > 1 || player.lock <= 0) { mode = what; claim(h); begin(t, false); } }     /* 上一把草还没割完就点了下一把：留给 takeTaps 排队，别丢了 */
-        else if (what === 'swing') { mode = what; claim(h); slash(w, t); }
+        const w = toWorld(h.x, h.y), at = pointTarget(w.x, w.y), [what, t] = judge(w, at);
+        if (what === 'chop') { if (hitsOf(t.node.kind) > 1 || player.lock <= 0) { mode = what; claim(h); begin(t, !!h.touch); } }     /* 手指点一下就自己砍完：触屏也算“按住”以后，不分开的话点一下只砍一下，打完怪也不会接着砍 */     /* 上一把草还没割完就点了下一把：留给 takeTaps 排队，别丢了 */
+        else if (what === 'swing') { if (t || combat.threat()) fend(at); mode = what; claim(h); slash(w, t); }
         else if (what === 'go') { mode = what; h.go = t; }
       }
     }
     if (swing && !job && combat.swinging()) swing = null;                   /* 砍完马上去打怪：换回剑 */
-    if (!can) { drop(); if (press) mode = ''; return; }
+    if (!can) { drop(); after = null; if (press) mode = ''; return; }
+    const n = combat.hurts(), foe = combat.threat();
+    if (n !== hurts) { hurts = n; if (job) fend(); }                         /* 被撞了：先把手上的活放下 */
     if (moving() && !(job && job.hit)) drop();                                                   /* 自己走开了：不砍了（砍过的几下记着） */
+    if (moving()) after = null;
+    if (mode === 'chop' && press && foe) { fend(); mode = 'swing'; }         /* 按着砍树，怪贴上来了：换成打怪 */
+    if (after) resume(dt, foe);
     if (mode === 'go' && press && press.long) { claim(press); mode = ''; go(press.go); }     /* 按住远处的树、怪：走过去 */
     if (!mode && !job && press && (press.used || press.long) && !moving() && combat.active() && busyFight()) { mode = 'swing'; claim(press); }     /* 走到怪跟前了、树砍完了、怪自己凑过来了，还按着：接着挥 */
-    if (mode === 'swing' && player.lock <= 0 && combat.canSwing()) { const p = input.pointer; slash(toWorld(p.x, p.y), null); }
+    if (mode === 'swing' && player.lock <= 0 && combat.canSwing() && (foe || !after)) { const p = input.pointer; slash(toWorld(p.x, p.y), null); }
     if (job && job.hit && swing && swing.t >= LAND) land();
     if (job && !job.hit && cd <= 0 && player.lock <= 0) {
       if (!ripe(job.t) || !inReach(job.t)) drop();
@@ -98,8 +117,30 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
   function click(w, t) {
     const [what, q] = judge(w, t);
     if (what === 'chop') { halt(); begin(q, false); return true; }
-    if (what === 'swing') { halt(); slash(w, q); return true; }
+    if (what === 'swing') { if (q || combat.threat()) fend(); halt(); slash(w, q); return true; }
     return false;
+  }
+  /** 手指点：怪贴在身边就先打怪；别的照旧（走过去、砍） */
+  function poke(w, t) { return !!combat.threat() && judge(w, t)[0] === 'swing' && click(w, t); }
+
+  /** 让开：手上的活放下，抡到一半的不算，砍过的几下留着；打完怪接着砍（resume）。t：按住的时候指着的那棵，本来没在砍也记上 */
+  function fend(t) {
+    calm = 0;
+    if (job) {
+      const held = !job.auto && mode === 'chop' && press;
+      after = job.auto || held ? { t: job.t, id: job.id, auto: job.auto, press: held || null, at: time } : null;
+      if (player.lock > 0 && swing) player.lock = 0;                       /* 抡斧子那一下的硬直不算了：马上就能还手 */
+      job = null; swing = null; if (mode === 'chop') mode = '';
+    } else if (press && ripe(t) && inReach(t)) after = { t, id: keyOf(t), auto: !!press.touch, press: press.touch ? null : press, at: time };     /* 手指早就抬起来了，不能等它“还按着”才接着砍 */
+  }
+  function resume(dt, foe) {
+    if (after.press ? after.press !== press : job) { after = null; return; }
+    if (foe) { calm = 0; after.at = time; return; }
+    if ((calm += dt) < CALM || player.lock > 0) return;
+    const { t, auto, at } = after, far = Math.hypot(t.wx - player.x, t.wy - player.y); after = null;
+    if (time - at > WAIT || !ripe(t)) return;
+    if (inReach(t)) { if (press && !auto) { mode = 'chop'; claim(press); } begin(t, auto); }
+    else if (far <= BACK) { if (press) mode = ''; go(t); }
   }
   /** E、手指点、走到了跟前：一下一下自己砍完 */
   function work(t) { begin(t, true); }
@@ -144,8 +185,7 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
   function slash(w, t) {
     if (t) { combat.attack(t.mob); return; }
     const dx = w.x - player.x, dy = w.y - (player.y - 9);
-    if (player.lock <= 0 && Math.hypot(dx, dy) > 4) player.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-    combat.swing();
+    combat.strike(Math.hypot(dx, dy) > 4 ? (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up') : undefined);
   }
 
   /* ---------------- 树抖一下 ---------------- */
@@ -169,15 +209,15 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
   }
 
   return {
-    tick, click, work, draw,
+    tick, click, poke, fend, work, draw,
     /** 手上现在拿着的家伙（砍着的时候把剑换下来）；swinging 给 held.js 画，别人那边靠 swings 知道又抡了一下 */
     tool: () => (job || swing ? (job ? WORK[job.t.node.kind][1] : swing.tier) : null),
     swinging: () => (swing ? { t: swing.t * 0.72, dir: swing.dir, tier: swing.tier } : null),
     get swings() { return swings; },
     get on() { return !!job; },
     /** 换地方：手上的活放下，抖着的放回去 */
-    stop() { job = null; swing = null; mode = ''; for (const k of [...shaking.keys()]) still(k); },
+    stop() { job = null; swing = null; after = null; mode = ''; for (const k of [...shaking.keys()]) still(k); },
     shift() {},                    /* 坐标都是现算的（地方自己的坐标 + 那个地方在哪儿），换原点不用管 */
-    debug: () => ({ job, mode, cuts, shaking, swing }),
+    debug: () => ({ job, mode, cuts, shaking, swing, after }),
   };
 }

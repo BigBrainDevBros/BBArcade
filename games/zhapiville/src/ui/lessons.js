@@ -252,8 +252,8 @@ export default function register(ui, game) {
   let waiting = false, againAt = 0;
   function tick() {
     if (!game.state || !game.world) return;
-    /* 开头剧情在放：这一课从放完那一刻才开始算 */
-    if (ui.story && ui.story.playing()) { waiting = true; mount(); show(null); aim(null); mini.hidden = true; return; }
+    /* 开头剧情在放、正在守家门：这一课从完了那一刻才开始算 */
+    if ((ui.story && ui.story.playing()) || (ui.rush && (ui.rush.playing() || ui.rush.due()))) { waiting = true; mount(); show(null); aim(null); mini.hidden = true; return; }
     if (waiting) { waiting = false; panelAt = Date.now(); }
     mount(); walked(); think();
     const p = currentPanel(), f = document.querySelector('.tn-b-fishing');

@@ -7,6 +7,7 @@
 import { h, px, openPanel, openByName, uiIcon, button, iconButton, divider, sfx, currentPanel, loadingState, avatar, toast } from './core.js';
 import { cssV2 } from './info.js';
 import { pix } from './pix.js';
+import { nickEl } from './remark.js';
 export { pix };
 
 
@@ -160,7 +161,7 @@ export default function register(ui, game) {
     return h('div', { class: ['tn-card', 'tn-b-person', 'tn-v-friend', 'tn-v-invrow', !f.online && 'away'], dataset: { key: 'inv:' + f.uid } },
       h('div', { class: 'tn-inset tn-b-avabox' }, avatar(f.look, { class: 'tn-b-ava' })),
       h('div', { class: 'tn-col' },
-        h('span', { class: 'tn-name' }, String(f.name || '朋友')),
+        h('span', { class: 'tn-name' }, nickEl(f.uid, f.name || '朋友')),
         h('span', { class: 'tn-muted tn-small tn-row' }, uiIcon(same ? 'home' : 'tram'), townName(f.town) + (same ? ' · 同镇' : ''))),
       h('span', { class: ['tn-b-on', f.online && 'yes'] }, h('i'), f.online ? '在线' : '不在'),
       iconButton({ icon: 'home', title: '去这家串门', class: 'tn-v-visit', onClick: () => { const w = game.world; if (!w || !w.travel) return; ui.close(); w.travel({ to: 'home', uid: f.uid, town: f.town }); } }));

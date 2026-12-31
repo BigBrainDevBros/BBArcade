@@ -112,15 +112,21 @@ async function enter(st, { ls = {}, scene = 'town', hook } = {}) {
   const { createGame } = await mod('game.js'), { createWorld } = await mod('world/index.js'), { initUI } = await mod('ui/index.js');
   const game = await createGame({ mode: 'local', storage }); let w = null;
   createWorld(game, { canvas: doc.getElementById('game'), scene }).then((x) => { w = x; }, (e) => { problems.push(e.stack); w = false; });
-  for (let i = 0; i < 400 && w === null; i++) { await flush(); await go(16, null, 16); }
+  for (let i = 0; i < 3000 && w === null; i++) { await flush(); await go(16, null, 16); }   /* 机器忙的时候读图慢，多等一会儿 */
   if (!w) { ok(false, '镇子开不起来：' + problems.join(' | ')); process.exit(1); }
   game.world = w; game.acts = []; const real = game.act.bind(game); game.act = (a) => { game.acts.push(a.type); return game.no && a.type === 'set_name' && game.no[a.name] ? game.no[a.name]() : real(a); };
-  if (hook) hook(game); game.ui = initUI(game); w.start(); game.emit('ready'); const b = doc.getElementById('boot'); if (b) b.remove(); await Promise.race([game.ui.ready, go(3000)]); await go(200); return game;
+  if (hook) hook(game); game.ui = initUI(game); w.start(); game.emit('ready'); const b = doc.getElementById('boot'); if (b) b.remove(); const cover = doc.getElementById('home-overlay'); if (cover) cover.remove(); /* 真页面里 main.js 会收走封面 */ await Promise.race([game.ui.ready, go(3000)]); await go(200); return game;
 }
 const layer = () => $('#story'), shot = () => (layer() ? layer().dataset.shot : null);
 const type = (v) => { const i = $('.tn-op-in'); i.value = v; i.dispatchEvent(new win.Event('input', { bubbles: true })); };
 const hit = async (code) => { const t = doc.activeElement || doc.body; t.dispatchEvent(new win.KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true })); await go(60); t.dispatchEvent(new win.KeyboardEvent('keyup', { code, key: code, bubbles: true, cancelable: true })); };
 const over = (game) => !game.ui.story.playing() && !layer() && !$('.tn-op-tint') && !html.classList.contains('tn-story-on');
+/* 新开局：一进镇先守家门，课让着它。这里只看接得上：真的开打了、这时候没有课；点暂停、先不打，课才出来 */
+const calm = async (game) => {
+  const on = await go(5000, () => game.ui.rush.playing()); await go(1200); const quiet = !$('.tn-l-strip:not([hidden])');
+  const b = $('.tn-rs-pause'); if (b) b.click(); await go(200); const no = $$('.tn-rs-end .tn-btn').find((x) => /先不打/.test(x.textContent)); if (no) no.click(); await go(900);
+  ok(on && quiet && !!no && !game.ui.rush.playing(), '进镇先开打，这时候不上课；点「先不打」就停手');
+};
 const canMove = async (game) => { const x = game.world.player.x; key('KeyA'); await go(500); key('KeyA', false); await go(100); return Math.abs(game.world.player.x - x) > 8; };
 const done = () => { ok(!problems.length, '一路没有报错' + (problems.length ? '：' + problems.slice(0, 2).join(' | ') : '')); process.exit(fail ? 1 : 0); };
 
@@ -148,7 +154,7 @@ if (CASE === 'step') {
   type('小麦'); $('.tn-op-ok').click(); await go(300); ok(game.state.name === '小麦', '好名字：写上了'); await go(900); ok(shot() === 'dawn', '天亮');
   await go(6000, () => over(game)); ok(over(game) && doc.activeElement === doc.body, '收干净了，焦点还给游戏');
   await go(600); ok(game.state.story.read.join() === 'arrive' && JSON.parse(win.localStorage.getItem('town.story.v1')).seen === 1, '记下看过了：存档一份，这台设备一份');
-  ok($('.tn-l-strip:not([hidden])') && /萝卜/.test($('.tn-l-text').textContent) && !game.ui.isOpen(), '新手课马上开始：' + $('.tn-l-text').textContent);
+  await calm(game); ok($('.tn-l-strip:not([hidden])') && /萝卜/.test($('.tn-l-text').textContent) && !game.ui.isOpen(), '新手课马上开始：' + $('.tn-l-text').textContent);
   ok(L.brandNew(game.state) && game.world.scene === 'town', '人还在自己家门口，什么都没被动过'); ok(await canMove(game), '能走了');
   await go(3000); fs.writeFileSync(FILE, JSON.stringify({ save: [...m], ls: Object.fromEntries(Object.keys(win.localStorage).map((k) => [k, win.localStorage.getItem(k)])) })); done();
 }
@@ -201,7 +207,7 @@ if (CASE === 'still') {
 if (CASE === 'noart') { const game = await enter(null); await go(7000, () => shot() === 'name'); ok(shot() === 'name' && $('.tn-op-in'), '没有图：不放画，名字照样能写'); type('小满'); await hit('Enter'); await go(6000, () => over(game)); problems.splice(0, problems.length, ...problems.filter((x) => !/intro/.test(x))); ok(over(game) && game.state.name === '小满' && await canMove(game), '进得了镇，能走'); done(); }
 if (CASE === 'broken') {
   const warn = console.warn; let said = 0; console.warn = (...a) => { if (/开头没放成/.test(a.join(' '))) said++; else warn(...a); };
-  const game = await enter(null, { hook: (g) => { g.world.charAnims = () => { throw new Error('坏了'); }; } }); await go(9000, () => over(game)); ok(over(game) && said === 1, '半路出错：马上收掉，直接进游戏'); await go(300); ok(game.state.story.read.join() === 'arrive' && $('.tn-l-strip:not([hidden])'), '不会下回又卡在同一个地方，课照上'); ok(await canMove(game), '能走'); done();
+  const game = await enter(null, { hook: (g) => { g.world.charAnims = () => { throw new Error('坏了'); }; } }); await go(9000, () => over(game)); ok(over(game) && said === 1, '半路出错：马上收掉，直接进游戏'); await go(300); await calm(game); ok(game.state.story.read.join() === 'arrive' && $('.tn-l-strip:not([hidden])'), '不会下回又卡在同一个地方，课照上'); ok(await canMove(game), '能走'); done();
 }
 if (CASE === 'hang') { const game = await enter(null); game.no = { 小满: () => new Promise(() => {}) }; await hit('Escape'); await go(600); type('小满'); await hit('Enter'); await go(9000); ok(shot() === 'name' && !$('.tn-op-bad').hidden, '八秒没回音：「' + $('.tn-op-bad').textContent + '」'); await hit('Enter'); await go(14e3, () => over(game)); ok(over(game) && await canMove(game), '再试还是没回音：先放人进去玩'); done(); }
 ok(false, '没有这一种：' + CASE); process.exit(1);

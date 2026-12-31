@@ -1,0 +1,33 @@
+/* 备注（remark.js）：备注在前，真名小一号跟在后面；一行写备注的框；头顶那张小名片 */
+#ui .tn-rk { display: inline-flex; color: inherit; font-size: inherit; align-items: baseline; gap: .4em; min-width: 0; max-width: 100%; vertical-align: bottom; white-space: nowrap; }
+#ui .tn-rk > .tn-rk-t { color: inherit; font-size: inherit; flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; }
+#ui .tn-rk > .tn-rk-n { color: inherit; flex: 0 4 auto; min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; font-size: .78em; font-weight: 700; opacity: .72; }
+
+/* 那支笔：挨着名字，小小一颗 */
+.tn-rk-pen.tn-ibtn { flex: none; width: calc(11 * var(--u)); height: calc(11 * var(--u)); border-width: calc(2 * var(--u)); padding: 0; }
+.tn-rk-pen.tn-ibtn .tn-ico { --s: 1; }
+
+/* 写备注的一行 */
+.tn-rk-edit { display: flex; align-items: center; gap: calc(2 * var(--u)); min-width: 0; }
+.tn-rk-edit > .tn-v-field { flex: 1; min-width: 0; }
+.tn-rk-b.tn-ibtn { flex: none; width: calc(14 * var(--u)); height: calc(14 * var(--u)); border-width: calc(2 * var(--u)); padding: 0; }
+.tn-rk-b.tn-ibtn .tn-ico { --s: calc(var(--px) - 1); }
+/* 邻居那一页：写的时候，这一行后面的按钮先让开 */
+.tn-v-friend > .tn-rk-edit { grid-column: 2 / -1; padding-right: calc(2 * var(--u)); }
+.tn-v-friend .tn-v-pname { min-width: 0; gap: calc(3 * var(--u)); }
+.tn-v-friend .tn-v-pname > .tn-name { min-width: 0; }
+
+/* 头顶的名片 */
+.tn-who { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: auto; display: flex; align-items: center; gap: calc(3 * var(--u)); padding: calc(2 * var(--u)); max-width: calc(150 * var(--u)); }
+.tn-who[hidden] { display: none; }
+.tn-who.edit { width: calc(132 * var(--u)); }
+.tn-who .tn-rk-edit { flex: 1; }
+.tn-who-n { display: grid; min-width: 0; line-height: 1.2; }
+.tn-who-n small { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tn-who .tn-rk-pen.tn-ibtn { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+.tn-who .tn-rk-pen.tn-ibtn .tn-ico { --s: calc(var(--px) - 1); }
+.tn-who::after { content: ''; position: absolute; left: var(--tip, 50%); bottom: calc(-7 * var(--u)); width: calc(6 * var(--u)); height: calc(3 * var(--u)); margin-left: calc(-3 * var(--u)); background: #2B2228;
+  clip-path: polygon(0 0, 100% 0, 100% 33.4%, 83.4% 33.4%, 83.4% 66.7%, 66.7% 66.7%, 66.7% 100%, 33.4% 100%, 33.4% 66.7%, 16.7% 66.7%, 16.7% 33.4%, 0 33.4%); }
+.tn-who.below::after { bottom: auto; top: calc(-7 * var(--u)); transform: scaleY(-1); }
+.tn-who.pop > * { animation: tn-who-pop 160ms steps(4) both; }
+@keyframes tn-who-pop { from { transform: translateY(calc(3 * var(--u))); opacity: 0; } }

@@ -16,7 +16,7 @@ const SITE = path.resolve(process.argv[2]);
 const HELPERS = ['ci', 'site', 'faceoff-lib', 'zhapiville-page', 'zhapiville-chat-ui', 'zhapiville-level-town', 'zhapiville-shoes-town'];
 const NEEDS = {
   jsdom: ['run', 'merge', 'rename', 'zhapiville-eve-input', 'zhapiville-eve-rules', 'zhapiville-hold', 'zhapiville-hold-lesson', 'zhapiville-hud', 'zhapiville-oneworld-fx', 'zhapiville-oneworld-walk', 'zhapiville-recipes', 'zhapiville-story', 'zhapiville-today'],
-  '@napi-rs/canvas': ['zhapiville-sword'],
+  '@napi-rs/canvas': ['zhapiville-sword', 'zhapiville-fightback'],
   'happy-dom': ['changming/gate'],
   'playwright-core': ['faceoff-link'],
   '旁边要有 FaceOff、BladeShadow 两个仓库': ['mobile-compat'],

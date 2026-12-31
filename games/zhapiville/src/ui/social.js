@@ -1,12 +1,14 @@
 /* 好友和留言本。
    - 'friends'（翻页签上叫「邻居」）：一人一行，头像、名字、住哪、在不在线，右边直接去串门；好友在上，同镇的人在下，点加号就成好友。
      城里别的人都是真人玩家：没人的时候名单就是空的，话照实说。
+     名字右边一支笔：给 TA 写个备注，只有自己看得见（remark.js）。
      每一行名字后面能再挂一小块：ui.people.extra((人) => 元素 | null)，人 = { uid, name, look, town, online, slot?, friend }。
    - 'guestbook'（参数 { uid }）：这家主人是谁、留言列表；别人家能写一句（40 字，一天一条），自己家只能看。 */
 import { h, openPanel, uiIcon, itemIcon, button, iconButton, divider, tooltip, sfx, currentPanel, loadingState, errorState, emptyState, avatar, agoText, errText } from './core.js';
 import { cssV2 } from './info.js';
 import { aloneBox, canInvite } from './invite.js';
 import { folkMarks, visit } from './folk.js';
+import { nick, nickEl, tagOf, tagEditor, tagButton, focusTag } from './remark.js';
 
 export default function register(ui, game) {
   cssV2();
@@ -29,16 +31,16 @@ export function textField({ max, placeholder, value = '', onInput, onEnter, key 
 
 // ===================================================================== 好友
 function registerFriends(ui, game) {
-  const st = { status: 'idle', list: [], people: [], name: '', err: '', busy: false };
+  const st = { status: 'idle', list: [], people: [], name: '', err: '', busy: false, tag: null };      // tag：正在给谁写备注 { uid, text }
   const F = () => game.backend.friends;
 
   ui.registerPanel('friends', () => {
-    st.err = '';
+    st.err = ''; st.tag = null;
     const p = openPanel({ name: 'friends', title: '邻居', icon: 'friends', width: 250, cls: 'tn-v-friends', render });
     load();
     return p;
   });
-  function rerender() { const p = currentPanel(); if (p && p.name === 'friends') { const a = document.activeElement; const typing = a && a.dataset && a.dataset.key === 'fname'; p.rerender(); if (typing) { const i = p.body.querySelector('[data-key="fname"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } } }
+  function rerender() { const p = currentPanel(); if (p && p.name === 'friends') { const a = document.activeElement; const typing = a && a.dataset && ['fname', 'tag'].includes(a.dataset.key) && a.dataset.key; p.rerender(); if (typing) { const i = p.body.querySelector('[data-key="' + typing + '"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } } }
   async function load() {
     if (st.status !== 'ok') { st.status = 'loading'; rerender(); }
     try {
@@ -79,17 +81,20 @@ function registerFriends(ui, game) {
   function row(m) {
     const C = game.content, same = m.town === game.state.town, n = m.plot && m.plot.cells ? Object.values(m.plot.cells).filter((c) => c && c.crop) : [];
     const more = extras.map((f) => { try { return f(m); } catch (e) { return null; } }).filter(Boolean);
-    return h('div', { class: ['tn-card', 'tn-b-person', 'tn-v-friend', !m.online && 'away'], dataset: { key: (m.friend ? 'f:' : 'm:') + m.uid } },
-      h('div', { class: 'tn-inset tn-b-avabox' }, avatar(m.look, { class: 'tn-b-ava' })),
+    const call = nick(m.uid, m.name), face = h('div', { class: 'tn-inset tn-b-avabox' }, avatar(m.look, { class: 'tn-b-ava' }));
+    const card = (...kids) => h('div', { class: ['tn-card', 'tn-b-person', 'tn-v-friend', !m.online && 'away'], dataset: { key: (m.friend ? 'f:' : 'm:') + m.uid } }, face, ...kids);
+    if (st.tag && st.tag.uid === m.uid) return card(tagEditor({ uid: m.uid, name: m.name, value: st.tag.text, onInput: (v) => { if (st.tag) st.tag.text = v; }, done: () => { st.tag = null; rerender(); } }));
+    const name = h('span', { class: 'tn-name' }, nickEl(m.uid, m.name)); if (tagOf(m.uid)) tooltip(name, call);
+    return card(
       h('div', { class: 'tn-col' },
-        h('span', { class: 'tn-row' }, h('span', { class: 'tn-name' }, m.name), more),
+        h('span', { class: 'tn-row tn-v-pname' }, name, game.backend.remarks ? tagButton(m.uid, () => { st.tag = { uid: m.uid, text: tagOf(m.uid) }; rerender(); const p = currentPanel(); if (p) focusTag(p.body); }) : null, more),
         h('span', { class: 'tn-muted tn-small tn-row' }, uiIcon(same ? 'home' : 'tram'), same ? (m.slot >= 0 ? (game.world && game.world.homeLabel ? game.world.homeLabel(m.slot, m.town || game.state.town) : (m.slot + 1) + ' 号') : '同镇') : C.townName ? C.townName(m.town) : m.town,
           n.length ? h('span', { class: 'tn-b-crops' }, itemIcon(mainCrop(n)), n.length + ' 格') : null)),
       h('span', { class: ['tn-b-on', m.online && 'yes'] }, h('i'), m.online ? '在线' : '不在'),
-      iconButton({ icon: 'market', title: '看 ' + m.name + ' 的摊位', class: 'tn-v-visit', onClick: () => ui.open('market', { seller: m.uid, sellerName: m.name }) }),
-      iconButton({ icon: 'home', title: '去 ' + m.name + ' 家串门', class: 'tn-v-visit', onClick: () => visit(game, m) }),
+      iconButton({ icon: 'market', title: '看 ' + call + ' 的摊位', class: 'tn-v-visit', onClick: () => ui.open('market', { seller: m.uid, sellerName: m.name }) }),
+      iconButton({ icon: 'home', title: '去 ' + call + ' 家串门', class: 'tn-v-visit', onClick: () => visit(game, m) }),
       m.friend ? iconButton({ icon: 'close', title: '不再关注', class: 'tn-v-del', onClick: () => remove(m) })
-        : iconButton({ icon: 'plus', title: '加 ' + m.name + ' 为好友', class: 'tn-v-visit tn-v-addp', onClick: () => add(m.name) }));
+        : iconButton({ icon: 'plus', title: '加 ' + call + ' 为好友', class: 'tn-v-visit tn-v-addp', onClick: () => add(m.name) }));
   }
   /** 地里种得最多的那样（显示一个小图标） */
   function mainCrop(cells) {
@@ -116,7 +121,7 @@ function registerFriends(ui, game) {
   async function remove(f) {
     let r;
     try { r = await F().remove(f.uid); } catch (e) { r = { ok: false, error: { msg: '没连上，等会儿再试' } }; }
-    if (r && r.ok) { ui.toast('不再关注' + f.name + '了', 'info'); st.list = st.list.filter((x) => x.uid !== f.uid); rerender(); }
+    if (r && r.ok) { ui.toast('不再关注' + nick(f.uid, f.name) + '了', 'info'); st.list = st.list.filter((x) => x.uid !== f.uid); rerender(); }
     else ui.toast(errText(r, '没删掉'), 'bad');
   }
 }
@@ -154,7 +159,7 @@ function registerGuestbook(ui, game) {
 
     body.appendChild(h('div', { class: 'tn-card tn-b-who tn-v-host' },
       h('div', { class: 'tn-inset tn-b-uico' }, avatar(mine ? game.state.look : hm.look)),
-      h('div', { class: 'tn-col' }, h('span', { class: 'tn-muted tn-small' }, mine ? '我家的留言本' : '主人'), h('span', { class: 'tn-name' }, mine ? game.state.name : hm.name)),
+      h('div', { class: 'tn-col' }, h('span', { class: 'tn-muted tn-small' }, mine ? '我家的留言本' : '主人'), h('span', { class: 'tn-name' }, mine ? game.state.name : nickEl(hm.uid, hm.name))),
       h('span', { class: 'tn-gap' }),
       h('span', { class: 'tn-v-bookico' }, uiIcon('pix:book'), h('b', { class: 'tn-num' }, String(st.list.length)))));
 
@@ -163,7 +168,7 @@ function registerGuestbook(ui, game) {
       const signed = st.list.some((x) => x.mine && game.rules.time.dayIndex(x.at) === day);
       if (signed) body.appendChild(h('p', { class: 'tn-hint-line' }, uiIcon('check'), '今天已经写过了，明天再来。'));
       else {
-        const field = textField({ max, placeholder: '给' + hm.name + '留一句话', value: st.text, key: 'sign', onInput: (v) => { st.text = v; }, onEnter: () => sign() });
+        const field = textField({ max, placeholder: '给' + nick(hm.uid, hm.name) + '留一句话', value: st.text, key: 'sign', onInput: (v) => { st.text = v; }, onEnter: () => sign() });
         body.appendChild(h('div', { class: 'tn-v-addrow' }, field, button({ label: st.busy ? '正在写…' : '写上', icon: 'note', disabled: st.busy, onClick: sign })));
         body.appendChild(h('p', { class: 'tn-muted tn-small tn-v-under' }, '一天只能写一条，写了就擦不掉。'));
       }
@@ -173,9 +178,9 @@ function registerGuestbook(ui, game) {
     const list = h('div', { class: 'tn-v-notes' });
     for (const x of st.list) {
       /* 我家的留言本：谁写的，点一下就去 TA 家坐坐，也给 TA 留一句 */
-      const back = mine && !x.mine && x.uid && x.look ? iconButton({ icon: 'home', title: '去' + x.name + '家回访', class: 'tn-v-visit', onClick: () => visit(game, x) }) : null;
+      const back = mine && !x.mine && x.uid && x.look ? iconButton({ icon: 'home', title: '去' + nick(x.uid, x.name) + '家回访', class: 'tn-v-visit', onClick: () => visit(game, x) }) : null;
       const note = h('div', { class: ['tn-v-note', x.mine && 'mine'] },
-        h('div', { class: 'tn-v-notehead' }, h('b', null, x.mine ? '我' : x.name), h('span', { class: 'tn-gap' }), h('span', { class: 'tn-muted tn-small' }, agoText(x.at, now)), back),
+        h('div', { class: 'tn-v-notehead' }, h('b', null, x.mine ? '我' : nickEl(x.uid, x.name)), h('span', { class: 'tn-gap' }), h('span', { class: 'tn-muted tn-small' }, agoText(x.at, now)), back),
         h('p', { class: 'tn-v-notetext' }, x.text));
       // 后端给了 look（或者是我自己写的）就在左边画个小头像，和留言板一个样子
       const look = x.mine ? game.state.look : x.look;

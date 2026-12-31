@@ -5,6 +5,7 @@
    数据走 game.backend.town.project() / donate(item, n)，捐完 game.world.refresh()。 */
 import { h, openPanel, itemIcon, uiIcon, vilIcon, anyIcon, button, stepper, itemName, num, sfx, currentPanel, loadingState, errorState, errText, tooltip, useCss, loadSheets, px } from './core.js';
 import { cssV2 } from './info.js';
+import { nickEl } from './remark.js';
 import { building, standing } from './village.js';
 
 const PERK_ICON = { clock_tower: 'ui:star', fountain: 'item:can', boat: 'ui:fish', bakery: 'item:bread', market: 'ui:market', greenhouse: 'item:tomato', lighthouse: 'ui:fish', garden: 'ui:pix:egg', fountain2: 'item:can', clock2: 'ui:heart', boat2: 'item:goldfish', observatory: 'ui:star' };
@@ -45,7 +46,7 @@ export default function register(ui, game) {
     }
 
     // ---------------- 上面那幅画：等级、谁捐得多、正在修的、下一项
-    const top = p.top || [], who = (t, i) => h('span', { class: ['tn-g-who', t.me && 'me'] }, h('b', { class: ['tn-v-rank', 'r' + (i + 1)] }, String(i + 1)), h('span', { class: 'tn-g-nm' }, t.name), h('b', { class: 'tn-num' }, num(t.n)));
+    const top = p.top || [], who = (t, i) => h('span', { class: ['tn-g-who', t.me && 'me'] }, h('b', { class: ['tn-v-rank', 'r' + (i + 1)] }, String(i + 1)), h('span', { class: 'tn-g-nm' }, t.me ? t.name : nickEl(t.uid, t.name)), h('b', { class: 'tn-num' }, num(t.n)));
     const scene = h('div', { class: 'tn-g-stage' }, h('span', { class: 'tn-g-lv', role: 'img', 'aria-label': '村庄 ' + level + ' 级' }, vilIcon('v_lv_' + level, u)),
       top.length ? h('div', { class: 'tn-g-sky', 'aria-label': '谁捐得多' }, top.slice(0, 3).map(who)) : null,
       h('span', { class: 'tn-g-now' }, building(p.key, pct, 88 * u, 48 * u)));

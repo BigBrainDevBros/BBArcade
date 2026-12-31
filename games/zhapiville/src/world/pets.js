@@ -12,6 +12,7 @@
    规则在 rules/pet.js，收藏册和破壳的画面在 ui/pet.js。这里出了错只关掉这里，不影响别的。 */
 import { Z, zOf } from '../engine/gfx.js';
 import { createNear, dxOf, dyOf } from './near.js';
+import { both } from '../net/remarks.js';
 import { createPetRoom } from './petroom.js';
 
 const STEP = 5, CRUMBS = 24;             /* 隔几像素记一个脚印；记多少个 */
@@ -27,6 +28,7 @@ export function createPets(ctx) {
   const { game, art, effects, player, peers, cur, say } = ctx, around = createNear(ctx);
   const ok = !(art.byName.pets || { missing: true }).missing;
   const PETS = game.content.PETS || {}, own = Object.prototype.hasOwnProperty;
+  const call = (m) => both(game.backend.remarks ? game.backend.remarks.of(m.uid) : '', m.name || '邻居');      /* 备注（真名） */
   const soft1 = { alpha: 1 }, soft2 = { alpha: 1 };           /* 每帧改里头的数，不用每帧新造 */
   let time = 0, view = null, viewAt = -1, viewOf = null;
   let me = null, meKey = '', yard = [], yardKey = '', pips = -9, pipN = 0, joyT = -9, busy = false, glintAt = 0;
@@ -290,7 +292,7 @@ export function createPets(ctx) {
 
   /* ---------------- 对着窝 ---------------- */
   function hint(spot, mine, owner) {
-    if (!mine) return { text: owner ? owner.name + '家的窝' : '空空的窝', can: false };
+    if (!mine) return { text: owner ? call(owner) + '家的窝' : '空空的窝', can: false };
     const v = look(); if (!v) return null;
     if (v.egg && v.egg.ready) return { text: '蛋要破壳了', can: true };
     if (v.gift) return { text: '收下它叼来的东西', can: true };
@@ -298,7 +300,7 @@ export function createPets(ctx) {
     return { text: '看看小动物', can: true };
   }
   async function use(spot, mine, owner) {
-    if (!mine) return game.ui.toast(owner ? owner.name + '家的窝' : '空空的窝', 'info');
+    if (!mine) return game.ui.toast(owner ? call(owner) + '家的窝' : '空空的窝', 'info');
     const v = look(); if (!v || busy) return;
     busy = true;
     try {

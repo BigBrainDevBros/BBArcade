@@ -5,6 +5,7 @@
      谁给你留了言、什么卖掉了），一样都没有就不出来。点哪张，路就照到哪儿。
    规则在 src/rules/today.js、pet.js；这里只读，不改存档。本地记一件事：localStorage['town.today.v1'] = { seen: 上回在的时候 }。 */
 import { h, uiRoot, uiIcon, anyIcon, useCss, sfx, toast, tooltip, itemName, avatar } from './core.js';
+import { nick, tagOf } from './remark.js';
 
 const KEY = 'town.today.v1';
 const AWAY_MS = 3 * 3600e3, WAIT_MS = 2500, STAY_MS = 90e3;
@@ -148,10 +149,10 @@ export default function register(ui, game) {
     if (who.length) {
       /* 帮得最多的那位：画 TA 的脸。住同一个镇就把路照到 TA 家门口，去回个礼；别的镇的、认不出的，照到自己地里 */
       const top1 = who.sort((a, b) => got.helped[b] - got.helped[a])[0], m = got.folk.get(got.uid[top1]);
-      out.push({ id: 'helped', icon: 'item:can', face: m && m.look, badge: m ? 'item:can' : 'ui:heart', name: top1, tip: who.join('、') + '帮你浇了水' + (m ? '，去TA家看看' : ''),
-        want: m ? { id: 'pin:thank', title: '去' + top1 + '家', icon: 'ui:heart', step: { scene: 'town', spot: 'door', slot: m.slot, icon: 'ui:heart' } } : { id: 'pin:field', title: '看看地里', icon: 'item:can', step: field('item:can') } });
+      out.push({ id: 'helped', icon: 'item:can', face: m && m.look, badge: m ? 'item:can' : 'ui:heart', name: tagOf(got.uid[top1]) || top1, tip: who.map((n) => nick(got.uid[n], n)).join('、') + '帮你浇了水' + (m ? '，去TA家看看' : ''),
+        want: m ? { id: 'pin:thank', title: '去' + nick(got.uid[top1], top1) + '家', icon: 'ui:heart', step: { scene: 'town', spot: 'door', slot: m.slot, icon: 'ui:heart' } } : { id: 'pin:field', title: '看看地里', icon: 'item:can', step: field('item:can') } });
     }
-    if (got.book.length) out.push({ id: 'book', icon: 'pix:book', face: got.book[0].look, badge: got.book[0].look ? 'pix:book' : 'ui:chat', name: got.book[0].name, tip: '给你留了言', want: { id: 'pin:book', title: '看看留言本', icon: 'pix:book', step: { scene: 'town', spot: 'door', own: true, icon: 'pix:book' } } });
+    if (got.book.length) out.push({ id: 'book', icon: 'pix:book', face: got.book[0].look, badge: got.book[0].look ? 'pix:book' : 'ui:chat', name: tagOf(got.book[0].uid) || got.book[0].name, tip: (tagOf(got.book[0].uid) ? nick(got.book[0].uid, got.book[0].name) : '') + '给你留了言', want: { id: 'pin:book', title: '看看留言本', icon: 'pix:book', step: { scene: 'town', spot: 'door', own: true, icon: 'pix:book' } } });
     const coins = got.sold.reduce((a, e) => a + (e.coins || 0), 0);
     if (coins > 0) out.push({ id: 'sold', icon: 'item:' + got.sold[0].item, badge: 'ui:coin', n: coins, coin: true, tip: '卖掉了' + itemName(got.sold[0].item), want: { id: 'pin:market', title: '交易行', icon: 'ui:market', step: { scene: 'town', spot: 'market', icon: 'ui:market' } } });
     return out.slice(0, 5);

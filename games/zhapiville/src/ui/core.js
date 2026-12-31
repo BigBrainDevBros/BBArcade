@@ -65,7 +65,7 @@ export function uiRoot() {
 // ---------------------------------------------------------------------------
 // 图集
 // ---------------------------------------------------------------------------
-const SHEETS = { items: 'items', icons: 'ui_icons', props: 'props', terrain: 'terrain', xmas: 'xmas', shoes: 'shoes', pets: 'pets', party: 'party', lux: 'lux', village: 'village' };
+const SHEETS = { items: 'items', icons: 'ui_icons', props: 'props', terrain: 'terrain', xmas: 'xmas', shoes: 'shoes', pets: 'pets', party: 'party', lux: 'lux', village: 'village', rush: 'rush' };
 const sheetData = {};        // key → { url, w, h, frames }
 let sheetsPromise = null;
 
@@ -163,6 +163,10 @@ export function uiIcon(name, scale) {
 export function propIcon(frame, scale) { return iconEl('props', frame, scale, 'tn-prop'); }
 /** 村庄成长的图（village.png：新房子、等级牌、活动的小图标和画） */
 export function vilIcon(frame, scale) { return iconEl('village', frame, scale, 'tn-prop'); }
+/** 守家门的图（rush.png：挑的本事 b_<名字>、小王冠） */
+export function rushIcon(frame, scale) { return iconEl('rush', frame, scale, 'tn-prop'); }
+/** 敲钟那一套里的图（party.png：王冠） */
+export function partyIcon(frame, scale) { return iconEl('party', frame, scale, 'tn-prop'); }
 /** 图集里一帧多大：{ w, h }；还没读到是 null */
 export function frameSize(sheet, frame) { const sh = sheetData[sheet]; return (sh && sh.frames[frame]) || null; }
 /** 图集里的一帧单独抠成一张小图（dataURL），给要横向平铺的东西用（比如铁轨）。读不到就兑现成 '' */

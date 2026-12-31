@@ -838,6 +838,8 @@ export function createLive(opts) {
     listings, list, buy, cancel, takeSales, ackSales, openOps, ackOps, stalls, rent, tickets, ticket, gifts, give, wildTaken, wildTake,
     notes, postNote, removeNote, inviteLink, presence,
     nameOk: (name) => askName(db, name),
+    /** 我写过备注的人里，谁把账号并进了另一个号：{ 并掉的号: 留下的号 }。库里还没装上就抛错，remarks.js 当作没有 */
+    mergedUids: () => q(db.rpc('cz_tags_moved', {})),
     xmas: liveXmas(q, db),
     chat: liveChat(q, db, { cleanName, cleanLook }),
     post: livePost(q, db, { cleanName, cleanLook }),
