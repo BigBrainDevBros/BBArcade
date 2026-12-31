@@ -1,0 +1,33 @@
+name: Gameplay Feedback And Suggestions
+description: Share gameplay feedback, feature suggestions, or improvement requests.
+labels: ["type:feedback"]
+body:
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - platform
+        - zhapiville
+        - faceoff
+        - bladeshadow
+        - changming
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - feedback
+        - feature
+        - improvement
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      placeholder: Share your idea or feedback clearly.
+    validations:
+      required: true

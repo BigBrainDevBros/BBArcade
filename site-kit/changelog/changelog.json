@@ -1,0 +1,240 @@
+{
+  "meta": {
+    "title": "Big Brain Arcade Changelog",
+    "infrastructureAuthor": "AMFI-Disable",
+    "baselineVersion": "v1.0.0",
+    "updatedAt": "2026-12-30"
+  },
+  "contributors": {
+    "AMFI-Disable": { "color": "#f59e0b", "role": "Infrastructure & Platform" },
+    "AMFI-Quiet": { "color": "#fb923c", "role": "Platform & Releases" },
+    "LuffyXing55": { "color": "#2fe0cf", "role": "Core Arcade & Games" },
+    "HilbertQiu": { "color": "#a78bfa", "role": "Independent Projects" },
+    "Antigravity": { "color": "#60a5fa", "role": "AI Engineering" },
+    "Claude": { "color": "#fb7185", "role": "AI Engineering" },
+    "Copilot": { "color": "#34d399", "role": "AI Engineering" }
+  },
+  "games": [
+    { "id": "all", "label": "All" },
+    { "id": "platform", "label": "Platform" },
+    { "id": "zhapiville", "label": "ZhapiVille" },
+    { "id": "faceoff", "label": "FaceOff" },
+    { "id": "bladeshadow", "label": "BladeShadow" },
+    { "id": "changming", "label": "ChangMing" }
+  ],
+  "releases": [
+    {
+      "version": "v1.0.0",
+      "date": "2026-12-30",
+      "game": "platform",
+      "isTest": false,
+      "title": "Big Brain Arcade v1.0.0 Baseline Release",
+      "summary": "Establishes v1.0.0 as the unified release baseline across Platform, ZhapiVille, FaceOff, BladeShadow, and ChangMing with shared authentication, PWA support, mobile touch gestures, autonomous AUTO Mode, diagnostics, feedback, and hierarchical changelog attribution using GitHub usernames.",
+      "sections": {
+        "features": [
+          {
+            "game": "platform",
+            "text": "Unified four-game ecosystem with shared account kit, cross-game progression layer, live homepage Latest Changelog widget, and dedicated Changelog history page.",
+            "contributors": ["AMFI-Disable", "LuffyXing55", "Antigravity"]
+          },
+          {
+            "game": "platform",
+            "text": "Centralized privacy-scrubbed error diagnostics (BB.diag), community feedback modal, and automated GitHub issue triage with FNV-1a deduplication.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "zhapiville",
+            "text": "Shared town multiplayer with real players, cloud saves, character and home customization, drag-to-farm/gather gestures, and two-finger bike toggle.",
+            "contributors": ["LuffyXing55", "Claude", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Unified 3D tactical arena shooter across 1v1, 3v3, 5v5 Beta, and Zombie Co-op with shared BBArcade login, compact mobile weapon pill, and collapsible 4-slot drawer.",
+            "contributors": ["AMFI-Disable", "LuffyXing55", "Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Ink-wash martial-arts fighter with 21 heroes, rollback netplay, shared BBArcade account linking, flick-up Ultimate cast, and horizontal flick-to-dodge.",
+            "contributors": ["AMFI-Disable", "LuffyXing55", "Antigravity"]
+          },
+          {
+            "game": "changming",
+            "text": "Shadow-puppet deckbuilder with shared cloud saves, leaderboards, online race mode, and single-motion drag-up-to-play card controls.",
+            "contributors": ["LuffyXing55", "Claude", "Antigravity"]
+          }
+        ],
+        "improvements": [
+          {
+            "game": "platform",
+            "text": "Added native iOS PWA shell, safe-area support, shared swipe-down-to-dismiss modal gestures, and network-first changelog refresh behavior.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "zhapiville",
+            "text": "Grouped Bike and Neighbors into a collapsible mobile quick tray, hid keyboard keycaps on touchscreens, and added multi-pet care rotation in AUTO Mode.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Upgraded AUTO Mode with obstacle jump recovery, range-aware burst fire, ADS, tactical reload, and ranked-match isolation.",
+            "contributors": ["Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Added mobile collapsible home-screen side cards, clutch Ultimate AUTO trigger, auto-resume from pause, and strict ranked isolation.",
+            "contributors": ["Antigravity"]
+          },
+          {
+            "game": "changming",
+            "text": "Collapsed large relic bars behind a compact mobile toggle pill and upgraded AUTO Mode intent calculation, 0-cost sequencing, lethal priority, and AoE scoring.",
+            "contributors": ["Antigravity"]
+          }
+        ],
+        "fixes": [
+          {
+            "game": "platform",
+            "text": "Aligned per-game changelog filtering to match item-level game tags across consolidated summaries and chronological blocks.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          }
+        ],
+        "technical": [
+          {
+            "game": "platform",
+            "text": "Reset release versioning to the v1.0.0 baseline across all four games and standardized contributor attribution on GitHub usernames with individual color coding.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
+            "text": "Updated AGENTS.md, readme.md, and organization guidelines across BBArcade, FaceOff, BladeShadow, and .github while preserving Git history.",
+            "contributors": ["AMFI-Disable"]
+          }
+        ]
+      },
+      "blocks": [
+        {
+          "id": "blk-v100-platform",
+          "date": "2026-12-30",
+          "time": "20:15 UTC",
+          "game": "platform",
+          "title": "Platform Baseline, Diagnostics & Hierarchical Changelog",
+          "items": [
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Unified four-game ecosystem with shared account kit, cross-game progression layer, live homepage Latest Changelog widget, and dedicated Changelog history page.",
+              "contributors": ["AMFI-Disable", "LuffyXing55", "Antigravity"]
+            },
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Centralized privacy-scrubbed error diagnostics (BB.diag), community feedback modal, and automated GitHub issue triage with FNV-1a deduplication.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "platform",
+              "text": "Added native iOS PWA shell, safe-area support, shared swipe-down-to-dismiss modal gestures, and network-first changelog refresh behavior.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            },
+            {
+              "category": "fixes",
+              "game": "platform",
+              "text": "Aligned per-game changelog filtering to match item-level game tags across consolidated summaries and chronological blocks.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            },
+            {
+              "category": "technical",
+              "game": "platform",
+              "text": "Reset release versioning to the v1.0.0 baseline across all four games and standardized contributor attribution on GitHub usernames with individual color coding.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-v100-zhapiville",
+          "date": "2026-12-30",
+          "time": "20:12 UTC",
+          "game": "zhapiville",
+          "title": "ZhapiVille Baseline Snapshot",
+          "items": [
+            {
+              "category": "features",
+              "game": "zhapiville",
+              "text": "Shared town multiplayer with real players, cloud saves, character and home customization, drag-to-farm/gather gestures, and two-finger bike toggle.",
+              "contributors": ["LuffyXing55", "Claude", "Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "zhapiville",
+              "text": "Grouped Bike and Neighbors into a collapsible mobile quick tray, hid keyboard keycaps on touchscreens, and added multi-pet care rotation in AUTO Mode.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-v100-faceoff",
+          "date": "2026-12-30",
+          "time": "20:10 UTC",
+          "game": "faceoff",
+          "title": "FaceOff Baseline Snapshot",
+          "items": [
+            {
+              "category": "features",
+              "game": "faceoff",
+              "text": "Unified 3D tactical arena shooter across 1v1, 3v3, 5v5 Beta, and Zombie Co-op with shared BBArcade login, compact mobile weapon pill, and collapsible 4-slot drawer.",
+              "contributors": ["AMFI-Disable", "LuffyXing55", "Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "faceoff",
+              "text": "Upgraded AUTO Mode with obstacle jump recovery, range-aware burst fire, ADS, tactical reload, and ranked-match isolation.",
+              "contributors": ["Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-v100-bladeshadow",
+          "date": "2026-12-30",
+          "time": "20:08 UTC",
+          "game": "bladeshadow",
+          "title": "BladeShadow Baseline Snapshot",
+          "items": [
+            {
+              "category": "features",
+              "game": "bladeshadow",
+              "text": "Ink-wash martial-arts fighter with 21 heroes, rollback netplay, shared BBArcade account linking, flick-up Ultimate cast, and horizontal flick-to-dodge.",
+              "contributors": ["AMFI-Disable", "LuffyXing55", "Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "bladeshadow",
+              "text": "Added mobile collapsible home-screen side cards, clutch Ultimate AUTO trigger, auto-resume from pause, and strict ranked isolation.",
+              "contributors": ["Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-v100-changming",
+          "date": "2026-12-30",
+          "time": "20:05 UTC",
+          "game": "changming",
+          "title": "ChangMing Baseline Snapshot",
+          "items": [
+            {
+              "category": "features",
+              "game": "changming",
+              "text": "Shadow-puppet deckbuilder with shared cloud saves, leaderboards, online race mode, and single-motion drag-up-to-play card controls.",
+              "contributors": ["LuffyXing55", "Claude", "Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "changming",
+              "text": "Collapsed large relic bars behind a compact mobile toggle pill and upgraded AUTO Mode intent calculation, 0-cost sequencing, lethal priority, and AoE scoring.",
+              "contributors": ["Antigravity"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

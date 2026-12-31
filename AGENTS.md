@@ -22,4 +22,13 @@ node tests/ci.mjs /tmp/bb-site
 node tests/dev-portal.mjs
 node tests/zhapiville-mobile.mjs
 node tests/mobile-compat.mjs
+node tests/dev-infra.mjs /tmp/bb-site
 ```
+
+## Diagnostics, Issue Management, And Changelog
+
+- **Error Diagnostics**: Use `BB.diag.report()` (`site-kit/bb-diag.js`, introduced by `AMFI-Disable`) for unexpected runtime, AUTO Mode, or Developer Mode errors. Always scrub secrets, tokens, emails, and user paths.
+- **Automated Issue Triage**: Incoming bug reports and community feedback are structured with `<!-- bb-triage-meta ... -->`, deduplicated by FNV-1a fingerprint, labeled (`game:*`, `type:*`, `severity:*`, `priority:*`), and linked under `[Tracker] <Game> Issues` via `tools/triage-issue.mjs` and `.github/workflows/issue-triage.yml`.
+- **Versioning Baseline**: `v1.0.0` is the unified SemVer release baseline across **Platform**, **ZhapiVille**, **FaceOff**, **BladeShadow**, and **ChangMing**.
+- **Unified Changelog**: Update `site-kit/changelog/changelog.json` (infrastructure introduced by `AMFI-Disable`) after verified user-facing changes, grouping chronological `blocks[]` under major `releases[]` with consolidated `summary` and `sections` (`features`, `improvements`, `fixes`, `technical`).
+- **Contributor Attribution**: Always use GitHub usernames (e.g., `AMFI-Disable`, `AMFI-Quiet`, `LuffyXing55`, `HilbertQiu`) rather than personal names in changelog attribution while preserving individual color coding and existing Git history.

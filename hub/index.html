@@ -26,6 +26,8 @@
 <link rel="stylesheet" href="bb/bb-eco-ui.css">
 <link rel="stylesheet" href="bb/bb-dev-ui.css">
 <link rel="stylesheet" href="bb/bb-credit.css">
+<link rel="stylesheet" href="bb/bb-feedback.css">
+<link rel="stylesheet" href="bb/bb-changelog-home.css">
 <link rel="stylesheet" href="bb/bb-pwa.css">
 <link rel="stylesheet" href="bb/hub-cozyville.css">
 <link rel="stylesheet" href="bb/hub-faceoff.css">
@@ -54,6 +56,34 @@
   </section>
 </main>
 
+<section class="bb-site-footer" id="bb-site-footer" aria-label="Big Brain Arcade Footer">
+  <div class="bb-ft-inner">
+    <div class="bb-ft-brand">
+      <span class="bb-ft-ver" id="bb-ft-ver">Big Brain Arcade v1.0.0</span>
+    </div>
+    <nav class="bb-ft-cols" aria-label="Footer Navigation">
+      <div class="bb-ft-col">
+        <span class="bb-ft-h">Games</span>
+        <a href="zhapiville/">ZhapiVille</a>
+        <a href="faceoff/">FaceOff</a>
+        <a href="bladeshadow/">BladeShadow</a>
+        <a href="changming/">ChangMing</a>
+      </div>
+      <div class="bb-ft-col">
+        <span class="bb-ft-h">Releases</span>
+        <a href="changelog/">Releases</a>
+        <a href="changelog/#history">Changelog History</a>
+        <button type="button" class="bb-ft-link-btn" id="bb-ft-whatsnew">What's New</button>
+      </div>
+      <div class="bb-ft-col">
+        <span class="bb-ft-h">Community</span>
+        <button type="button" class="bb-ft-link-btn" id="bb-ft-feedback">Feedback</button>
+        <a href="https://github.com/BigBrainDevBros/BBArcade" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+  </div>
+</section>
+
 <footer class="bb-credit">作者 <b>Luffy</b> · 与 Claude 协作</footer>
 
 <div class="warp" id="warp" hidden>
@@ -76,6 +106,9 @@
 <script src="bb/bb-eco-ui.js"></script>
 <script src="bb/bb-dev.js"></script>
 <script src="bb/bb-dev-ui.js"></script>
+<script src="bb/bb-diag.js"></script>
+<script src="bb/bb-feedback.js"></script>
+<script src="bb/bb-changelog-home.js"></script>
 <script src="bb/bb-pwa.js"></script>
 <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("./sw.js").catch(function(){});</script>
 </body>

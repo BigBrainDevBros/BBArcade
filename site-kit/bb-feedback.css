@@ -1,0 +1,140 @@
+/* Minimalistic community feedback modal for Big Brain Arcade.
+ * Author: Even (community feedback UI & diagnostic attachment flow).
+ * Theme-matches the Hub & mobile safe areas without cluttering in-game HUDs.
+ */
+.bb-fb-fab-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 12px 10px;
+  font: 600 12px/1.2 system-ui, -apple-system, "PingFang SC", sans-serif;
+}
+.bb-fb-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 184, 92, 0.35);
+  background: rgba(16, 18, 36, 0.72);
+  color: #f4efe6;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bb-fb-link:hover { border-color: rgba(230, 184, 92, 0.7); color: #ffd980; }
+
+.bb-fb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(5, 7, 16, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 12px calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+}
+.bb-fb-backdrop[hidden] { display: none !important; }
+
+.bb-fb-card {
+  width: min(460px, 100%);
+  max-height: 86dvh;
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid rgba(230, 184, 92, 0.42);
+  background: #111428;
+  color: #f4efe6;
+  padding: 16px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.58);
+  font: 400 14px/1.45 system-ui, -apple-system, "PingFang SC", sans-serif;
+}
+.bb-fb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.bb-fb-head h2 { margin: 0; font-size: 17px; font-weight: 700; color: #ffd980; }
+.bb-fb-x {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4efe6;
+  font-size: 18px;
+  cursor: pointer;
+}
+.bb-fb-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.bb-fb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.bb-fb-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(244, 239, 230, 0.72);
+}
+.bb-fb-field select,
+.bb-fb-field input,
+.bb-fb-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4efe6;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: max(16px, 14px);
+}
+.bb-fb-field textarea { min-height: 92px; resize: vertical; }
+.bb-fb-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(244, 239, 230, 0.85);
+  margin-bottom: 14px;
+}
+.bb-fb-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.bb-fb-btn {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4efe6;
+  padding: 0 14px;
+  font: 700 14px/1 inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bb-fb-btn.pri {
+  background: #e6b85c;
+  border-color: #ffd980;
+  color: #161006;
+}
+.bb-fb-msg {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #2fe0cf;
+  min-height: 16px;
+}
+@media (min-width: 680px) {
+  .bb-fb-backdrop { align-items: center; }
+}
