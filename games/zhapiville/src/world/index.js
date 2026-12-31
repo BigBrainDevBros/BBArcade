@@ -35,6 +35,7 @@ import { createMusic } from '../engine/music.js';
 import { season } from '../rules/time.js';
 import { createGuide } from './guide.js';
 import { createLevelUp } from './levelup.js';
+import { createTies } from './ties.js';
 import { createToll, winterArt } from './toll.js';
 import { createVillage } from './village.js';
 import { createBike } from './bike.js';
@@ -750,6 +751,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     if (art.anim(name)) effects.push({ anim: name, x: wx, y: wy, t: 0 });
   }
   const lvup = createLevelUp({ game });
+  const ties = createTies({ game, player, peers, time: () => time, spark });   /* 互相打招呼、名字旁的小心 */
   /* 收到东西时在头顶飘字 */
   game.on('events', (list) => {
     if (!game.ui || !game.ui.floatText || !Array.isArray(list)) return;
@@ -878,7 +880,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       if (moved && !rides && stride(player, dt)) { game.sfx.play('step'); if (fast) kick(player, shoe); }
       if (!moved && path) { path = null; pending = null; }
     } else { player.moving = false; setDash(false); }
-    player.update(dt);
+    player.update(dt); ties.update();
 
     if (frozen) {
       /* 挥剑那一下动不了，这时候再按就记下来，收刀马上接下一刀 */
@@ -928,10 +930,11 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     const h = held.pose(a, tier, swing), f = h ? h.frame : a.frame();
     const sh = art.has('shadow') ? art.frame('shadow') : null;
     if (sh) soft.add(sh, a.x, a.y, Z.shadow, { alpha: 1 });
-    if (f) dyn.add(f, a.x, a.y, zOf(a.y), { flipX: a.dir === 'left' });
+    const up = h ? 0 : ties.hop(a);      /* 互相打了招呼，蹦一下 */
+    if (f) dyn.add(f, a.x, a.y - up, zOf(a.y), { flipX: a.dir === 'left' });
     else dyn.add(art.frame('ph'), a.x, a.y, zOf(a.y));
     if (h) held.draw(dyn, a, h);
-    mayor.wear(dyn, uid, a, f, a.dir, 0, tall(f), named);
+    mayor.wear(dyn, uid, a, f, a.dir, 0, tall(f), named, up);
     if (a.emote && art.has(a.emote)) dyn.add(art.frame(a.emote), a.x, a.y - 30 - tall(f) + Math.round(Math.sin(time * 6) * 1), Z.fx);
   }
   function draw() {
@@ -999,7 +1002,7 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       seen.add(key);
     };
     if (!game.paused && cur) {
-      for (const [uid, p] of peers) if (p.actor) put('p:' + uid, p.actor.name, p.actor.x, p.actor.y - 31 - tall(p.actor.frame()) - bike.lift(p.actor), PEER_LABEL_FAR, 'nm');
+      for (const [uid, p] of peers) if (p.actor) put('p:' + uid, p.actor.name, p.actor.x, p.actor.y - 31 - tall(p.actor.frame()) - bike.lift(p.actor), PEER_LABEL_FAR, 'nm' + ties.cls(uid));
       /* 广场：有人租了的摊位，把摊主的名字标在棚子上头（自己的写“我的摊位”） */
       const plaza = cur !== house && out.get('plaza');
       if (plaza) for (const st of plaza.map.stalls) {
@@ -1134,11 +1137,11 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
           /* 对方头顶刚冒出一个新表情（打招呼、帮浇水…）：这边也冒一下。
              “刚刚”按两边的钟算（4 秒以内）；两台设备的钟对不上时，只要比上一次见到的新也算。旧的不重播。 */
           if (at && at !== p.emoteAt) {
-            if (emote && (fresh || (p.emoteAt > 0 && at > p.emoteAt))) p.actor.say(emote, 1.6);
+            if (emote && (fresh || (p.emoteAt > 0 && at > p.emoteAt))) { p.actor.say(emote, 1.6); ties.said(uid, emote); }
             p.emoteAt = at;
           }
         }
-        for (const uid of gone) peers.delete(uid);
+        for (const uid of gone) { peers.delete(uid); ties.gone(uid); }
       });
     } catch (e) { /* 这个后端没有 presence */ }
   }

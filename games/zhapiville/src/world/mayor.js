@@ -19,9 +19,9 @@ export function createMayorArt(ctx) {
   return {
     is,
     /** 画完一个人以后叫一声。f 是刚画的那一帧（骑着车是 null），lift 是人被抬高了多少，tall 是帽子高出来多少，name 是头顶有没有名字 */
-    wear(dyn, uid, a, f, dir, lift, tall, name) {
+    wear(dyn, uid, a, f, dir, lift, tall, name, hop = 0) {
       if (!is(uid)) return;
-      if (f && f.key) { const s = 'my_s' + (((a.look && a.look.hairStyle) | 0)) + '/' + f.key; if (art.has(s)) dyn.add(art.frame(s), a.x, a.y, zOf(a.y) + 0.0001, { flipX: dir === 'left' }); }
+      if (f && f.key) { const s = 'my_s' + (((a.look && a.look.hairStyle) | 0)) + '/' + f.key; if (art.has(s)) dyn.add(art.frame(s), a.x, a.y - hop, zOf(a.y) + 0.0001, { flipX: dir === 'left' }); }
       if (a.emote) return;                                 // 冒表情的时候让一让
       const up = name ? Math.ceil(19 / Math.max(1, gfx.view.css || 3)) : 0, bob = Math.round(Math.sin(time() * 2.4));
       dyn.add(at('my_medal', 7, time()), a.x, a.y - 31 - tall - lift - up + bob, Z.fx);

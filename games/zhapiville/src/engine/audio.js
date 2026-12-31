@@ -118,6 +118,10 @@ export function createSfx() {
     chop() { tone('triangle', 210 + Math.random() * 30, 95, 0.08, 0.3); noise(520, 1.1, 0.06, 0.38, 0, 'lowpass'); noise(1900 + Math.random() * 400, 1.8, 0.035, 0.16); },
     fell() { tone('triangle', 190, 70, 0.14, 0.34); noise(420, 1, 0.1, 0.45, 0, 'lowpass'); noise(2100, 1.6, 0.04, 0.18); noise(3200, 0.6, 0.26, 0.09, 0.05); noise(300, 0.9, 0.12, 0.3, 0.2, 'lowpass'); },
     mine() { tone('square', 1180, 900, 0.05, 0.1); noise(3200, 2, 0.05, 0.18); tone('triangle', 240, 160, 0.08, 0.2); },
+    /* 交情：快门咔嚓、盖章、互相打招呼 */
+    shutter() { noise(3200, 1.6, 0.04, 0.26); noise(1700, 1.4, 0.05, 0.22, 0.09); [784, 988, 1319].forEach((f, i) => tone('triangle', f, f, i === 2 ? 0.34 : 0.1, 0.16, 0.3 + i * 0.09)); },
+    stamp() { tone('triangle', 170, 80, 0.09, 0.34); noise(380, 1, 0.07, 0.34, 0, 'lowpass'); tone('sine', 1319, 1319, 0.12, 0.08, 0.08); },
+    hello() { tone('triangle', 659, 880, 0.08, 0.18); tone('triangle', 988, 1319, 0.12, 0.18, 0.12); },
   };
   return {
     play(name) { if (!ctx || !VOL.fx || ctx.state !== 'running') return; const fn = bank[name]; if (fn) { try { fn(); } catch (e) { /* 声音出错不影响玩 */ } } },

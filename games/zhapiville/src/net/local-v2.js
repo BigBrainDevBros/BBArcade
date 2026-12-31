@@ -7,6 +7,7 @@ import { ECON, PROJECTS, PRIZES, SOCIAL, CONTESTS, townName } from '../data/cont
 import { dayIndex, dayStart, season, msToNextSeason, DAY_MS } from '../rules/time.js';
 import { err, NET_MSG } from './util.js';
 import { goodFolk, folkAdd, folkOf } from './folk.js';
+import { KIND, goodTies, oldTies, tieAdd, tieOf } from './ties.js';
 
 export const SOCIAL_KEY = 'town.social.v1';
 const CLAIM_MS = 3000;
@@ -40,9 +41,22 @@ export function createLocalV2(ctx) {
   soc.invited = Array.isArray(soc.invited) ? soc.invited : [];                   // 已经知道的、我请来的人
   soc.seq = soc.seq || 0;
   soc.folk = goodFolk(soc.folk);                              // 我和每个人之间发生过的事（folk.js）
+  /* 交情（ties.js）。以前的存档没有这一栏：从帮过的水、签过的名各带一格过来；这一格不弹合影 */
+  if (soc.ties && typeof soc.ties === 'object') soc.ties = goodTies(soc.ties);
+  else { soc.ties = oldTies(soc.folk, soc.signed, clock()); for (const t of Object.values(soc.ties)) t.s = 1; }
   delete soc.helped; delete soc.signs; delete soc.npcHelpAt;  // 以前给假邻居记的账
   const save = () => store.set(SOCIAL_KEY, soc);
   const state = () => ctx.getState();
+  /** 和这个人来往了一下：今天那一格（或者 at 那天的）盖上一笔。重复的不算 */
+  const tieFns = new Set();
+  const tell = (uid, more) => { for (const fn of [...tieFns]) { try { fn(uid, more || {}); } catch (x) { if (typeof console !== 'undefined') console.error('[town] 交情监听器出错', x); } } };
+  function met(uid, kind, at) {
+    if (!uid || uid === state().uid) return false;
+    const was = tieOf(soc.ties, uid);
+    if (!tieAdd(soc.ties, uid, kind, at, clock())) return false;
+    const t = tieOf(soc.ties, uid);
+    save(); tell(uid, { day: t.n > was.n, up: t.lv > was.lv }); return true;
+  }
   const apply = (r, extra = []) => { if (!r.ok) return r; ctx.setState(r.state, r.events.concat(extra)); save(); return { ok: true }; };
 
   // 最近一次看到的各家（帮浇水时要对着那家的地判断）
@@ -301,6 +315,7 @@ export function createLocalV2(ctx) {
       let who = new Map();
       if (ids.length) { try { who = new Map(((await P.people(ids)) || []).map((p) => [p.uid, p])); } catch (x) { /* 没脸也能看字 */ } }
       const of = (x) => who.get(x.from) || {};
+      for (const x of rows) if (x.from && x.text) { if (uid === st.uid) met(x.from, KIND.signIn, x.at); else if (x.from === st.uid) met(uid, KIND.signOut, x.at); }
       return rows.map((x) => ({ uid: x.from, name: of(x).name || x.name, look: of(x).look || null, town: of(x).town || null, text: x.text, at: x.at, mine: x.from === st.uid })).sort((a, b) => b.at - a.at).slice(0, 30);
     },
     async sign(uid, text) {
@@ -313,7 +328,7 @@ export function createLocalV2(ctx) {
       try { res = await P.sign(uid, { name: st.name, text: t, at: now, day: dayIndex(now) }); } catch (x) { return off(); }
       if (!res || !res.ok) return e((res && res.code) || 'no_home');
       soc.signed[uid] = dayIndex(now);
-      save();
+      save(); met(uid, KIND.signOut, now);
       return { ok: true };
     },
   };
@@ -336,7 +351,7 @@ export function createLocalV2(ctx) {
       const r = rules.helpCost(state(), now);
       if (!r.ok) return r;
       m.helps = (m.helps || []).concat([{ x, y, by: st.name, at: now, mine: true }]);
-      folkAdd(soc.folk, uid, 'b', 1, now);
+      folkAdd(soc.folk, uid, 'b', 1, now); met(uid, KIND.waterOut, now);
       return apply(r, [{ type: 'help_water', uid, name: m.name, x, y }]);
     },
   };
@@ -354,6 +369,7 @@ export function createLocalV2(ctx) {
       soc.gotHelps = soc.gotHelps.concat(fresh.map((h) => h.id)).slice(-400);
       /* 是谁帮的：规则只认名字，这里把账号号补上，界面才画得出那个人、才去得了 TA 家 */
       for (const ev of r.events) if (ev.type === 'helped') { const f = fresh.find((h) => h.by === ev.by && h.from); if (f) { ev.uid = f.from; folkAdd(soc.folk, f.from, 'a', ev.n, now); } }
+      for (const h of fresh) if (h.from) met(h.from, KIND.waterIn, h.at);
       apply(r);
     }
     // 云存档存成功了才从库里删：没存成就留着，换台设备进来还收得到
@@ -502,7 +518,25 @@ export function createLocalV2(ctx) {
   };
 
   /** 我和某个人之间：{ a: TA 帮我浇过几格, b: 我帮 TA 浇过几格, at } */
-  const folk = { of: (uid) => folkOf(soc.folk, uid) };
+  const folk = {
+    of: (uid) => folkOf(soc.folk, uid),
+    /** 交情（形状见 ties.js 的 tieOf） */
+    tie: (uid) => tieOf(soc.ties, uid),
+    /** 来往过的人，最熟的在前。名字样子现查；查不到的（号没了）不列 */
+    async list() {
+      const ids = Object.keys(soc.ties).map((uid) => ({ uid, ...tieOf(soc.ties, uid) })).sort((a, b) => b.lv - a.lv || b.n - a.n || b.days[b.days.length - 1][0] - a.days[a.days.length - 1][0]).slice(0, 60);
+      if (!ids.length) return [];
+      const by = new Map(((await P.people(ids.map((x) => x.uid))) || []).map((p) => [p.uid, p]));
+      return ids.filter((x) => by.has(x.uid)).map((x) => { const p = by.get(x.uid); return { ...x, name: p.name, look: p.look, town: p.town, online: !!p.online }; });
+    },
+    /** 升了级还没看过合影的人 */
+    fresh: () => Object.keys(soc.ties).filter((uid) => { const t = tieOf(soc.ties, uid); return t.lv > t.seen; }),
+    saw(uid) { const t = Object.prototype.hasOwnProperty.call(soc.ties, uid) && soc.ties[uid], lv = t ? tieOf(soc.ties, uid).lv : 0; if (t && t.s < lv) { t.s = lv; save(); tell(uid); } },
+    met,
+    /** fn(uid, { day 多了一格, up 熟了一级 })。合影看过了也叫一声，两样都没有 */
+    onChange(fn) { tieFns.add(fn); return () => tieFns.delete(fn); },
+  };
+  let asked = false;
 
   let ticking = false;
   async function tick(now) {
@@ -511,8 +545,9 @@ export function createLocalV2(ctx) {
       try { await projectNow(); } catch (x) { /* 没连上：下次再说 */ }
       await takeHelps(now);
       await checkInvited();
+      if (!asked) { asked = true; try { for (const x of (await P.signs(state().uid)) || []) if (x.from && x.text) met(x.from, KIND.signIn, x.at); } catch (x) { asked = false; } }   // 进来看一次自己家的留言本：谁来写过，也算来往
     } finally { ticking = false; }
   }
 
-  return { wild, stalls, fares, town2, home, help, rank, friends, folk, notes, invite, claimNode, stampLevel, stallActive, applyOp, tick, welcome, soc: () => soc, resetSoc() { soc = { stall: null, project: { gifts: {}, legacyDone: [], seen: null }, friends: [], notes: [], lastNoteAt: 0, signed: {}, invited: [], seq: 0, folk: {} }; } };
+  return { wild, stalls, fares, town2, home, help, rank, friends, folk, notes, invite, claimNode, stampLevel, stallActive, applyOp, tick, welcome, soc: () => soc, resetSoc() { soc = { stall: null, project: { gifts: {}, legacyDone: [], seen: null }, friends: [], notes: [], lastNoteAt: 0, signed: {}, invited: [], seq: 0, folk: {}, ties: {} }; } };
 }

@@ -10,6 +10,7 @@ import { createLive } from './town-live.js';
 import { createXmas } from './xmas.js';
 import { createChat } from './chat.js';
 import { createPost } from './post.js';
+import { KIND } from './ties.js';
 import { createMayor } from './mayor.js';
 import { createTownPlan } from './townplan.js';
 import { createFun } from './fun.js';
@@ -96,6 +97,13 @@ export function createLocal(opts = {}) {
   const townplan = createTownPlan({ P, mayor, getState: () => state });   // 镇规划：村长定的街名、风景、公共地
   const fun = createFun({ P, getState: () => state, clock, keep: tabNote('town.fun.v1') });   // 敲钟玩一局
   const v2 = createLocalV2({ store, clock, P, getState: () => state, setState, commit, ops: () => ops, emit: (evt, d) => bus.emit(evt, d) });
+
+  /* 交情的另外两处：信箱里的字条（收到的、塞出去的）、一起敲完一局钟 */
+  const mailTies = () => { for (const n of post.rows()) v2.folk.met(n.uid, KIND.noteIn, n.at); };
+  post.onChange(mailTies);
+  const putNote = post.put;
+  post.put = async function (uid, ...a) { const r = await putNote.call(post, uid, ...a); if (r && r.ok) v2.folk.met(String(uid), KIND.noteOut, r.note.at); return r; };
+  fun.on((e) => { const r = e.type === 'end' && e.result; if (r && !r.stale && r.me && r.me.n > 0) for (const x of r.rows) if (!x.me && x.n > 0) v2.folk.met(x.uid, KIND.bell, clock()); });
 
   /* 挂单、买、撤单、捐、租摊：每件带一个操作号，库里做成了没做成都对得上账，一件只算一次（见 ops.js）。
      这里是“把库里的结果算进背包”。正常时先查过够不够才去做；补算的时候东西可能已经用掉了，就有多少扣多少 */
