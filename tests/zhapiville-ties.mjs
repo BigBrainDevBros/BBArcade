@@ -144,6 +144,7 @@ for (const p of [A, B]) { p.b.state.plot.cells = cells(); p.b.state.town = 'T1';
 await run(8000);
 section('两边记的一样');
 {
+  ok(!('ties' in (soc(A) || {})), '还没来往过：存档里没有这一栏（空的一栏，合并账号时会盖住另一个号的）');
   const kinds = (p, q) => tie(p, q).kinds;
   await A.b.town.members(); let r = await A.b.help.water(B.uid, 0, 0); ok(code(r) === 'ok' && kinds(A, B) === KIND.waterOut && A.heard.length === 1 && A.heard[0][1].day && A.heard[0][1].up, '我帮 TA 浇水：我这边马上多一格，刚认识（' + code(r) + '）');
   await A.b.help.water(B.uid, 1, 0); ok(tie(A, B).n === 1 && A.heard.length === 1, '再浇一格地：还是今天这一格，不再吱声');

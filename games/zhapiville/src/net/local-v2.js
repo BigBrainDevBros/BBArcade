@@ -47,7 +47,7 @@ export function createLocalV2(ctx) {
   else { soc.ties = oldTies(soc.folk, soc.signed, clock()); for (const t of Object.values(soc.ties)) t.s = 1; }
   soc.tags = goodTags(soc.tags); if (!Object.keys(soc.tags).length) delete soc.tags;   // 我给别人写的备注（remarks.js）；一条都没有就不留这一栏
   delete soc.helped; delete soc.signs; delete soc.npcHelpAt;  // 以前给假邻居记的账
-  const save = () => store.set(SOCIAL_KEY, soc);
+  const save = () => store.set(SOCIAL_KEY, soc.ties && !Object.keys(soc.ties).length ? { ...soc, ties: undefined } : soc);   // 一格都没有就不写这一栏：合并账号时，空的一栏会盖住另一个号攒下的
   const state = () => ctx.getState();
   /** 和这个人来往了一下：今天那一格（或者 at 那天的）盖上一笔。重复的不算 */
   const tieFns = new Set();
