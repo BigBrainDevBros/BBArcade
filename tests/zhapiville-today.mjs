@@ -89,9 +89,9 @@ async function enter(st, { now = T0, ls = {}, book } = {}) {
   const game = await createGame({ mode: 'local', storage }); let w = null;
   if (book) game.backend.home.guestbook = async () => book;
   createWorld(game, { canvas: doc.getElementById('game'), scene: 'town' }).then((x) => { w = x; }, (e) => { problems.push(e.stack); w = false; });
-  for (let i = 0; i < 400 && w === null; i++) { await flush(); await go(16, null, 16); }
+  for (let i = 0; i < 3000 && w === null; i++) { await flush(); await go(16, null, 16); }   /* 机器忙的时候读图慢，多等一会儿 */
   if (!w) { ok(false, '镇子开不起来：' + problems.join(' | ')); process.exit(1); }
-  game.world = w; game.ui = initUI(game); w.start(); game.emit('ready'); const b = doc.getElementById('boot'); if (b) b.remove();
+  game.world = w; game.ui = initUI(game); w.start(); game.emit('ready'); const b = doc.getElementById('boot'); if (b) b.remove(); const cover = doc.getElementById('home-overlay'); if (cover) cover.remove(); /* 真页面里 main.js 会收走封面 */
   return game;
 }
 const news = () => $$('.tn-y-back:not([hidden]) .tn-y-n').map((b) => b.dataset.key.slice(5));
@@ -103,6 +103,9 @@ if (CASE === 'fresh') {
   ok(game.ui.story.playing() && !$('.tn-l-strip:not([hidden])'), '新号先放开头剧情，这时候还不上课');
   await press('Escape'); await go(700); $('.tn-op-in').value = '小禾'; await press('Enter'); await go(9000, () => !game.ui.story.playing());
   ok(!game.ui.story.playing() && game.state.name === '小禾' && !$('#story'), '写好门牌，天亮，进镇');
+  /* 新开局：进镇先守家门，课让着它。这一组看的是课，所以点暂停、先不打 */
+  ok(await go(5000, () => game.ui.rush.playing()) && !$('.tn-l-strip:not([hidden])'), '进镇先开打，这时候不上课');
+  $('.tn-rs-pause').click(); await go(200); $$('.tn-rs-end .tn-btn').find((x) => /先不打/.test(x.textContent)).click(); await go(100); ok(!game.ui.rush.playing(), '点「先不打」就停手');
   const born = T; let opened = 0; await go(1500, () => { if (game.ui.isOpen()) opened++; return false; });
   ok(!opened && !$('.tn-panel'), '一进门没有东西自己弹出来：不捏脸、不看信、没有欢迎页');
   ok(ui.classList.contains('tn-fresh') && !['level', 'bag', 'coins', 'today', 'hotbar'].some((x) => ui.classList.contains('f-' + x)), '界面先收着，只留一条教学');

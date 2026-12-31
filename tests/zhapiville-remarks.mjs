@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 《扎啤小镇》给别的玩家写备注（net/remarks.js、ui/remark.js、ui/social.js）。
-   用法：node tests/zhapiville-remarks.mjs <游戏文件夹>        不用装任何包
+   用法：node tests/zhapiville-remarks.mjs <游戏文件夹或网站文件夹>        不用装任何包
    前半：真的 local.js + town-live.js 在假 Supabase（fake-cz-db.js）上跑，两个玩家，查改名、换设备、合并账号、老存档，和“备注有没有漏给别人”。
    后半：一个很小的假 DOM（只有造节点、听事件），点笔、写、存、改、删、按 Esc。它不排版，画面长什么样这里看不出来。
    数据库那一段（cz_tags_moved、bb_merge_cz）在 tests/zhapiville-remarks.sql。 */
@@ -8,8 +8,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-if (!process.argv[2]) { console.error('用法：node tests/zhapiville-remarks.mjs <游戏文件夹>'); process.exit(2); }
-const HERE = path.dirname(fileURLToPath(import.meta.url)), GAME = path.resolve(process.argv[2]), mod = (p) => import(pathToFileURL(path.join(GAME, 'src', p)).href);
+if (!process.argv[2]) { console.error('用法：node tests/zhapiville-remarks.mjs <游戏文件夹或网站文件夹>'); process.exit(2); }
+const HERE = path.dirname(fileURLToPath(import.meta.url)), GIVEN = path.resolve(process.argv[2]);
+/* 自动上线给的是整个网站的文件夹，自己跑常给游戏文件夹，两样都认 */
+const GAME = !fs.existsSync(path.join(GIVEN, 'src')) && fs.existsSync(path.join(GIVEN, 'zhapiville/src')) ? path.join(GIVEN, 'zhapiville') : GIVEN, mod = (p) => import(pathToFileURL(path.join(GAME, 'src', p)).href);
 const FakeCz = createRequire(import.meta.url)('./fake-cz-db.js');
 let pass = 0, fail = 0;
 const ok = (c, what) => { if (c) { pass++; console.log('  ✓ ' + what); } else { fail++; console.log('  ✗ ' + what); } };

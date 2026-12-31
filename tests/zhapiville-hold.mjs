@@ -89,7 +89,7 @@ await lay(() => null, { inv: { [SEED]: 40 }, tool: SEED });
 { const x0 = me.x; press(at(6, 2)); await go(900); ok(!acts.length && me.x === x0 && !toasts.length, '没锄过的地：按住什么都不做，也不走开'); release(at(6, 2)); await go(600); ok(!acts.length && !toasts.length, '也不刷提示'); }
 await lay(bare, { tool: 'hoe', inv: { [SEED]: 5 } }); { S().plot.cells = {}; game.emit('state', S()); press(at(3, 2)); await go(2500); release(at(3, 2)); await go(300); ok(!acts.length, '拿着锄头按住：和以前一样，不会连着锄'); }
 await lay(ripe, { tool: SEED, inv: { [SEED]: 5 } }); { press(at(3, 2)); await go(2500); release(at(3, 2)); await go(300); ok(!acts.length, '一地熟的：按住不会连着收'); press(at(3, 2)); await go(80); release(at(3, 2)); await go(500); ok(acts.length === 1 && acts[0].type === 'harvest', '点一下照样收'); }
-await lay(bare, { inv: { [SEED]: 40 }, tool: SEED }); { press(at(3, 2), { button: 2, buttons: 2 }); await go(2000); release(at(3, 2), { button: 2 }); ok(!acts.length, '右键按住不算'); press(at(3, 2), { pointerType: 'touch' }); await go(2000); release(at(3, 2), { pointerType: 'touch' }); ok(!acts.length, '手指按住不算'); }
+await lay(bare, { inv: { [SEED]: 40 }, tool: SEED }); { press(at(3, 2), { button: 2, buttons: 2 }); await go(2000); release(at(3, 2), { button: 2 }); ok(!acts.length, '右键按住不算'); press(at(3, 2), { pointerType: 'touch' }); await go(2000); release(at(3, 2), { pointerType: 'touch' }); ok(acts.length > 1 && acts.every((a) => a.type === 'plant'), '手指按住也连着种（Even 12-30 加的触屏手势）：' + acts.length + ' 格'); }
 
 section('边走边按住');
 await lay(bare, { inv: { [SEED]: 48 }, tool: SEED, stand: [0, 2] });

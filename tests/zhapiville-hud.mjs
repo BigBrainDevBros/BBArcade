@@ -87,7 +87,11 @@ const rule = (f, sel) => { const t = fs.readFileSync(path.join(GAME, 'src', 'ui'
 const wide = (t) => { const i = t.search(/(^|[ ;])width:/); return i < 0 ? '?' : t.slice(t.indexOf(':', i) + 1).split(';')[0].trim(); };
 
 section('一眼看到的');
-ok($$('.tn-topright > *').map((b) => b.getAttribute('aria-label')).join() === '背包（B）,邻居,菜单（Esc）', '右上角三个按钮：背包、邻居、菜单');
+/* Even 12-30 把自行车和邻居收进了「···」：平常看得见的是 ···、背包、菜单，AUTO 只有开发者看得见 */
+const name = (b) => b.getAttribute('aria-label') || b.className;
+ok($$('.tn-topright > *').filter((b) => !b.hidden).map(name).join() === 'tn-quick-tray,更多快捷按钮,背包（B）,菜单（Esc）', '右上角三个按钮：更多、背包、菜单');
+ok($$('.tn-quick-tray > *').length === 2 && $$('.tn-quick-tray > *').map(name).includes('邻居') && !$('.tn-quick-tray').classList.contains('open'), '收起来的是两样：自行车、邻居，平常不摊开');
+press($('.tn-tray-btn')); const spread = $('.tn-quick-tray').classList.contains('open') && $('.tn-tray-btn').getAttribute('aria-expanded') === 'true'; press($('.tn-tray-btn')); ok(spread && !$('.tn-quick-tray').classList.contains('open'), '点一下「···」摊开，再点一下收回去');
 ok(moved.length === 1, '老号头一回见：说一声按钮搬去哪儿了');
 const left = $('.tn-v-leftrow');
 ok(left && ![...left.children].some((e) => e.style.display !== 'none' && !e.hidden), '没事要办的时候，左上角两个框下面什么都不挂');
@@ -96,7 +100,7 @@ const box = rule('panels-v2.css', '#ui:not(.tn-fresh) .tn-leftcol > .tn-status')
 ok(wide(box) === wide(row) && row.includes('flex-wrap: wrap') && rule('panels-v2.css', '.tn-v-leftrow > *').includes('max-width: 100%'), '那一排和上面的框写着一样宽，放不下就换行，凸不出去');
 
 section('两下以内到得了');
-const [bagB, nearB, setB] = $$('.tn-topright > *'), pages = ui.book.pages();
+const by = (l) => $$('.tn-topright button').find((b) => name(b) === l), bagB = by('背包（B）'), nearB = by('邻居'), setB = by('菜单（Esc）'), pages = ui.book.pages();
 ok(pages.map((p) => p.label).join() === '背包,手艺,邻居,小镇,信箱,菜单', '六张翻页签');
 for (const [b, first] of [[bagB, 'bag'], [nearB, 'friends'], [setB, 'menu']]) { await shut(); press(b); await go(500); ok(at() === first && $$('.tn-bk-tab').length === 6, '点一下右上角：' + first); }
 for (const p of pages) for (const panel of p.panels) {
@@ -149,7 +153,7 @@ section('邻居：谁帮谁浇过水');
   await shut(); ui.open('friends'); await go(500); const r1 = $('[data-key="m:t-1"]'), r2 = $('[data-key="m:t-2"]');
   ok(r1 && [...r1.querySelectorAll('.tn-f-m b')].map((b) => b.textContent).join() === '12,3' && r2 && !r2.querySelector('.tn-f-m'), '来往过的画两个数，没来往的什么也不画');
   let went = null; const w = game.world, tr = w && w.travel; if (w) w.travel = (to) => { went = to; };
-  press(r1.querySelector('.tn-v-visit:not(.tn-v-addp)')); await go(300); ok(went && went.uid === 't-1' && went.to === 'home' && !ui.isOpen(), '点小房子：关上面板，去 TA 家');
+  press([...r1.querySelectorAll('.tn-v-visit')].find((b) => /串门/.test(b.getAttribute('aria-label') || b.title))); await go(300); ok(went && went.uid === 't-1' && went.to === 'home' && !ui.isOpen(), '点小房子：关上面板，去 TA 家');
   if (w) w.travel = tr; game.backend.town.members = T0; game.backend.folk.of = F0; await shut(); }
 
 section('提示条让开面板的标题和页签');
