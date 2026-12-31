@@ -22,120 +22,423 @@
   ],
   "releases": [
     {
+      "version": "v2.4.1-test.1",
+      "date": "2026-12-30",
+      "game": "platform",
+      "isTest": true,
+      "title": "Test Release: Hierarchical Changelog & Live Homepage Sync",
+      "summary": "Clearly labelled test release verifying hierarchical chronological blocks under major releases, consolidated game/category summaries, color-coded contributor attribution, and live refresh updates on the BBArcade homepage.",
+      "sections": {
+        "features": [
+          {
+            "game": "platform",
+            "text": "Added a live-refreshing Latest Changelog widget and dedicated Changelog button directly on the BBArcade homepage.",
+            "contributors": ["Even", "Antigravity"]
+          },
+          {
+            "game": "platform",
+            "text": "Grouped individual chronological change blocks under major releases with consolidated game and category summaries.",
+            "contributors": ["Even", "Antigravity"]
+          }
+        ],
+        "improvements": [
+          {
+            "game": "platform",
+            "text": "Enabled cache-busted network-first changelog fetching so every page refresh displays the newest published release.",
+            "contributors": ["Even", "Antigravity"]
+          }
+        ],
+        "fixes": [
+          {
+            "game": "platform",
+            "text": "Aligned per-game changelog filtering so selecting a game filters both consolidated summaries and chronological blocks.",
+            "contributors": ["Antigravity"]
+          }
+        ],
+        "technical": [
+          {
+            "game": "platform",
+            "text": "Published test release v2.4.1-test.1 with prerelease semver validation and service worker v14 precache updates.",
+            "contributors": ["Even", "Antigravity"]
+          }
+        ]
+      },
+      "blocks": [
+        {
+          "id": "blk-20261230-test-sync",
+          "date": "2026-12-30",
+          "time": "20:05 UTC",
+          "game": "platform",
+          "title": "Live Refresh Cache-Busting & Test Release Verification",
+          "items": [
+            {
+              "category": "improvements",
+              "game": "platform",
+              "text": "Forced network-first fetches for changelog.json in sw.js and appended refresh timestamps on homepage and changelog loads.",
+              "contributors": ["Even", "Antigravity"]
+            },
+            {
+              "category": "technical",
+              "game": "platform",
+              "text": "Published test release v2.4.1-test.1 and extended tests/dev-infra.mjs to validate prerelease tags, blocks, and summaries.",
+              "contributors": ["Even", "Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-20261230-home-widget",
+          "date": "2026-12-30",
+          "time": "19:55 UTC",
+          "game": "platform",
+          "title": "Homepage Latest Changelog Card & Changelog Button",
+          "items": [
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Added bb-changelog-home.js and bb-changelog-home.css to display the latest release directly below the arcade cabinets.",
+              "contributors": ["Even", "Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-20261230-hierarchy",
+          "date": "2026-12-30",
+          "time": "19:50 UTC",
+          "game": "platform",
+          "title": "Hierarchical Release & Chronological Block Schema",
+          "items": [
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Structured major releases with consolidated summaries, game-tagged items, and collapsible chronological update blocks.",
+              "contributors": ["Even", "Antigravity"]
+            },
+            {
+              "category": "fixes",
+              "game": "platform",
+              "text": "Fixed game filter matching to evaluate item-level game tags across multi-game releases.",
+              "contributors": ["Antigravity"]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "v2.4.0",
       "date": "2026-12-30",
       "game": "platform",
       "title": "Diagnostics, Feedback, Issue Triage & Unified Changelog",
+      "summary": "Established BBArcade's centralized privacy-scrubbed diagnostics, structured community feedback modal, automated GitHub issue triage, and unified changelog infrastructure.",
       "sections": {
         "features": [
           {
+            "game": "platform",
             "text": "Introduced centralized privacy-scrubbed error diagnostics (BB.diag) with FNV-1a fingerprinting across all four games.",
             "contributors": ["Even", "Antigravity"]
           },
           {
+            "game": "platform",
             "text": "Added minimalistic community feedback and bug report modal wired to structured GitHub issues with optional scrubbed diagnostics.",
             "contributors": ["Even", "Antigravity"]
           },
           {
+            "game": "platform",
             "text": "Launched the unified Antigravity-inspired changelog with version timelines, category badges, game filtering, and color-coded contributor attribution.",
             "contributors": ["Even", "Antigravity"]
           }
         ],
         "technical": [
           {
+            "game": "platform",
             "text": "Added automated GitHub issue triage, duplicate detection, and parent tracker linking via tools/triage-issue.mjs and GitHub Actions.",
             "contributors": ["Even", "Antigravity"]
           },
           {
+            "game": "platform",
             "text": "Updated AGENTS.md and agent standards across BBArcade, FaceOff, BladeShadow, and .github.",
             "contributors": ["Even"]
           }
         ]
-      }
+      },
+      "blocks": [
+        {
+          "id": "blk-20261230-triage",
+          "date": "2026-12-30",
+          "time": "18:30 UTC",
+          "game": "platform",
+          "title": "Automated Issue Triage & Agent Standards",
+          "items": [
+            {
+              "category": "technical",
+              "game": "platform",
+              "text": "Added automated GitHub issue triage, duplicate detection, and parent tracker linking via tools/triage-issue.mjs and GitHub Actions.",
+              "contributors": ["Even", "Antigravity"]
+            },
+            {
+              "category": "technical",
+              "game": "platform",
+              "text": "Updated AGENTS.md and agent standards across BBArcade, FaceOff, BladeShadow, and .github.",
+              "contributors": ["Even"]
+            }
+          ]
+        },
+        {
+          "id": "blk-20261230-diag-changelog",
+          "date": "2026-12-30",
+          "time": "18:00 UTC",
+          "game": "platform",
+          "title": "Diagnostics, Feedback Modal & Unified Changelog Launch",
+          "items": [
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Introduced centralized privacy-scrubbed error diagnostics (BB.diag) with FNV-1a fingerprinting across all four games.",
+              "contributors": ["Even", "Antigravity"]
+            },
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Added minimalistic community feedback and bug report modal wired to structured GitHub issues with optional scrubbed diagnostics.",
+              "contributors": ["Even", "Antigravity"]
+            },
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Launched the unified Antigravity-inspired changelog with version timelines, category badges, game filtering, and color-coded contributor attribution.",
+              "contributors": ["Even", "Antigravity"]
+            }
+          ]
+        }
+      ]
     },
     {
       "version": "v2.3.0",
       "date": "2026-12-29",
       "game": "platform",
       "title": "Autonomous AUTO Mode Upgrade",
+      "summary": "Upgraded autonomous AUTO Mode intelligence, active-state feedback, and ranked isolation across ChangMing, FaceOff, BladeShadow, and ZhapiVille.",
       "sections": {
         "features": [
           {
+            "game": "platform",
             "text": "Added shared subtle pulsing active indicator for native AUTO buttons across all four games.",
             "contributors": ["Even", "Antigravity"]
           }
         ],
         "improvements": [
           {
-            "text": "ChangMing: upgraded live enemy intent calculation, 0-cost sequencing, highest-threat lethal priority, AoE scoring, and online race isolation.",
+            "game": "changming",
+            "text": "Upgraded live enemy intent calculation, 0-cost sequencing, highest-threat lethal priority, AoE scoring, and online race isolation.",
             "contributors": ["Antigravity"]
           },
           {
-            "text": "FaceOff: added obstacle jump recovery, range-aware burst fire, ADS, tactical reload, and ranked-match isolation.",
+            "game": "faceoff",
+            "text": "Added obstacle jump recovery, range-aware burst fire, ADS, tactical reload, and ranked-match isolation.",
             "contributors": ["Antigravity"]
           },
           {
-            "text": "BladeShadow: added clutch Ultimate trigger, auto-resume from pause, and strict ranked isolation.",
+            "game": "bladeshadow",
+            "text": "Added clutch Ultimate trigger, auto-resume from pause, and strict ranked isolation.",
             "contributors": ["Antigravity"]
           },
           {
-            "text": "ZhapiVille: added in-flight action guard and multi-pet care rotation.",
+            "game": "zhapiville",
+            "text": "Added in-flight action guard and multi-pet care rotation.",
             "contributors": ["Antigravity"]
           }
         ]
-      }
+      },
+      "blocks": [
+        {
+          "id": "blk-20261229-auto-games",
+          "date": "2026-12-29",
+          "time": "21:15 UTC",
+          "game": "platform",
+          "title": "Per-Game AUTO AI & Competitive Isolation",
+          "items": [
+            {
+              "category": "improvements",
+              "game": "changming",
+              "text": "Upgraded live enemy intent calculation, 0-cost sequencing, highest-threat lethal priority, AoE scoring, and online race isolation.",
+              "contributors": ["Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "faceoff",
+              "text": "Added obstacle jump recovery, range-aware burst fire, ADS, tactical reload, and ranked-match isolation.",
+              "contributors": ["Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "bladeshadow",
+              "text": "Added clutch Ultimate trigger, auto-resume from pause, and strict ranked isolation.",
+              "contributors": ["Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "zhapiville",
+              "text": "Added in-flight action guard and multi-pet care rotation.",
+              "contributors": ["Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-20261229-auto-ui",
+          "date": "2026-12-29",
+          "time": "20:45 UTC",
+          "game": "platform",
+          "title": "Native AUTO Active Indicator",
+          "items": [
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Added shared subtle pulsing active indicator for native AUTO buttons across all four games.",
+              "contributors": ["Even", "Antigravity"]
+            }
+          ]
+        }
+      ]
     },
     {
       "version": "v2.2.0",
       "date": "2026-12-29",
       "game": "platform",
       "title": "Mobile Touch Gestures",
+      "summary": "Introduced native-feeling touch gestures across the arcade to reduce taps and streamline mobile gameplay on iPhone.",
       "sections": {
         "features": [
           {
+            "game": "platform",
             "text": "Added shared swipe-down-to-dismiss gesture for modals and sheets across the arcade.",
             "contributors": ["Even", "Antigravity"]
           },
           {
-            "text": "ChangMing: single-motion drag-up-to-play cards with enemy drop targeting.",
+            "game": "changming",
+            "text": "Added single-motion drag-up-to-play cards with enemy drop targeting.",
             "contributors": ["Antigravity"]
           },
           {
-            "text": "ZhapiVille: continuous drag-to-farm/gather taps and two-finger quick bike toggle.",
+            "game": "zhapiville",
+            "text": "Added continuous drag-to-farm/gather taps and two-finger quick bike toggle.",
             "contributors": ["Antigravity"]
           },
           {
-            "text": "BladeShadow: flick-up Ultimate cast, horizontal flick-to-dodge, and portrait-friendly Lobby and Armory.",
+            "game": "bladeshadow",
+            "text": "Added flick-up Ultimate cast, horizontal flick-to-dodge, and portrait-friendly Lobby and Armory.",
             "contributors": ["Antigravity"]
           },
           {
-            "text": "FaceOff: compact weapon pill with tap-to-swap Primary/Secondary and collapsible 4-slot drawer.",
+            "game": "faceoff",
+            "text": "Added compact weapon pill with tap-to-swap Primary/Secondary and collapsible 4-slot drawer.",
             "contributors": ["Antigravity"]
           }
         ]
-      }
+      },
+      "blocks": [
+        {
+          "id": "blk-20261229-gestures-combat",
+          "date": "2026-12-29",
+          "time": "17:40 UTC",
+          "game": "platform",
+          "title": "Action & Card Game Touch Controls",
+          "items": [
+            {
+              "category": "features",
+              "game": "changming",
+              "text": "Added single-motion drag-up-to-play cards with enemy drop targeting.",
+              "contributors": ["Antigravity"]
+            },
+            {
+              "category": "features",
+              "game": "bladeshadow",
+              "text": "Added flick-up Ultimate cast, horizontal flick-to-dodge, and portrait-friendly Lobby and Armory.",
+              "contributors": ["Antigravity"]
+            },
+            {
+              "category": "features",
+              "game": "faceoff",
+              "text": "Added compact weapon pill with tap-to-swap Primary/Secondary and collapsible 4-slot drawer.",
+              "contributors": ["Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-20261229-gestures-shared",
+          "date": "2026-12-29",
+          "time": "17:10 UTC",
+          "game": "platform",
+          "title": "Shared Sheet Dismiss & ZhapiVille Drag Actions",
+          "items": [
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Added shared swipe-down-to-dismiss gesture for modals and sheets across the arcade.",
+              "contributors": ["Even", "Antigravity"]
+            },
+            {
+              "category": "features",
+              "game": "zhapiville",
+              "text": "Added continuous drag-to-farm/gather taps and two-finger quick bike toggle.",
+              "contributors": ["Antigravity"]
+            }
+          ]
+        }
+      ]
     },
     {
       "version": "v2.1.0",
       "date": "2026-12-29",
       "game": "platform",
       "title": "Minimalistic Mobile UI Consolidation",
+      "summary": "Consolidated secondary mobile controls into clean collapsible trays across ZhapiVille, BladeShadow, and ChangMing while preserving desktop layouts.",
       "sections": {
         "improvements": [
           {
-            "text": "ZhapiVille: grouped Bike and Neighbors inside a collapsible mobile quick tray and hid keyboard keycaps on touchscreens.",
+            "game": "zhapiville",
+            "text": "Grouped Bike and Neighbors inside a collapsible mobile quick tray and hid keyboard keycaps on touchscreens.",
             "contributors": ["Even", "Antigravity"]
           },
           {
-            "text": "BladeShadow: added a mobile-only toggle to collapse home-screen side cards and declutter small viewports.",
+            "game": "bladeshadow",
+            "text": "Added a mobile-only toggle to collapse home-screen side cards and declutter small viewports.",
             "contributors": ["Antigravity"]
           },
           {
-            "text": "ChangMing: collapsed large relic bars behind a compact toggle pill on mobile and smoothed disabled End Turn contrast.",
+            "game": "changming",
+            "text": "Collapsed large relic bars behind a compact toggle pill on mobile and smoothed disabled End Turn contrast.",
             "contributors": ["Antigravity"]
           }
         ]
-      }
+      },
+      "blocks": [
+        {
+          "id": "blk-20261229-ui-trays",
+          "date": "2026-12-29",
+          "time": "14:20 UTC",
+          "game": "platform",
+          "title": "Collapsible Mobile Quick Trays",
+          "items": [
+            {
+              "category": "improvements",
+              "game": "zhapiville",
+              "text": "Grouped Bike and Neighbors inside a collapsible mobile quick tray and hid keyboard keycaps on touchscreens.",
+              "contributors": ["Even", "Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "bladeshadow",
+              "text": "Added a mobile-only toggle to collapse home-screen side cards and declutter small viewports.",
+              "contributors": ["Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "changming",
+              "text": "Collapsed large relic bars behind a compact toggle pill on mobile and smoothed disabled End Turn contrast.",
+              "contributors": ["Antigravity"]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
