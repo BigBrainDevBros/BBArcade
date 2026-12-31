@@ -10,18 +10,35 @@
 <body>
 <header class="cl-head">
   <div class="cl-head-in">
-    <a class="cl-back" href="../">Back to Arcade</a>
+    <nav class="cl-topbar" aria-label="Breadcrumb">
+      <a class="cl-back" href="../">&larr; Big Brain Arcade</a>
+      <span class="cl-brand-ver" id="cl-brand-ver">Big Brain Arcade v1.0.0</span>
+    </nav>
     <h1>Changelog</h1>
-    <p class="cl-sub">Features, improvements, fixes, and technical updates across Big Brain Arcade.</p>
     <div class="cl-filters" id="cl-games" role="tablist" aria-label="Filter by game"></div>
     <div class="cl-controls">
       <div class="cl-cats" id="cl-cats" aria-label="Filter by category"></div>
-      <input class="cl-search" id="cl-search" type="search" placeholder="Search releases..." aria-label="Search releases">
+      <input class="cl-search" id="cl-search" type="search" placeholder="Search..." aria-label="Search releases">
     </div>
   </div>
 </header>
-<main class="cl-main" id="cl-list" aria-live="polite"></main>
-<footer class="cl-foot">Big Brain Arcade</footer>
+<main class="cl-main" id="history">
+  <div id="cl-list" class="cl-list" aria-live="polite"></div>
+</main>
+<footer class="cl-foot">
+  <div class="cl-foot-in">
+    <span class="cl-foot-ver" id="cl-foot-ver">Big Brain Arcade v1.0.0</span>
+    <nav class="cl-foot-links" aria-label="Footer Navigation">
+      <a href="../">Arcade</a>
+      <a href="../zhapiville/">ZhapiVille</a>
+      <a href="../faceoff/">FaceOff</a>
+      <a href="../bladeshadow/">BladeShadow</a>
+      <a href="../changming/">ChangMing</a>
+      <a href="#history">Releases</a>
+      <a href="https://github.com/BigBrainDevBros/BBArcade" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</footer>
 <script src="changelog.js"></script>
 </body>
 </html>

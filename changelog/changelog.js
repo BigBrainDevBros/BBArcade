@@ -10,13 +10,19 @@
     features: 'New Features',
     improvements: 'Improvements',
     fixes: 'Bug Fixes',
-    technical: 'Technical Changes'
+    technical: 'Technical'
   };
 
   var state = { game: 'all', cat: 'all', q: '', data: null };
 
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function formatVer(v) {
+    var s = String(v || 'v1.0.0').trim();
+    if (!s) return 'v1.0.0';
+    return 'v' + s.replace(/^[vV]+/, '');
   }
 
   function gameLabel(id) {
@@ -98,8 +104,7 @@
   function renderReleases() {
     var d = state.data;
     var out = [];
-    d.releases.forEach(function (rel, idx) {
-      var affectedGames = {};
+    d.releases.forEach(function (rel) {
       var secHtml = [];
 
       Object.keys(CAT_LABELS).forEach(function (cat) {
@@ -111,7 +116,6 @@
         if (!filtered.length) return;
         var li = filtered.map(function (it) {
           var gId = (it.game || rel.game || 'platform').toLowerCase();
-          affectedGames[gId] = true;
           var chips = contribChips(it.contributors);
           return '<li class="cl-item">' +
             '<div class="cl-item-head"><span class="cl-game-tag">' + esc(gameLabel(gId)) + '</span><span>' + esc(it.text) + '</span></div>' +
@@ -128,10 +132,8 @@
           return matchesGame(it.game || blk.game, rel.game) && matchesSearch(it, rel, blk.title);
         });
         if (!bItems.length) return;
-        var gId = (blk.game || rel.game || 'platform').toLowerCase();
         var li = bItems.map(function (it) {
           var ig = (it.game || blk.game || rel.game || 'platform').toLowerCase();
-          affectedGames[ig] = true;
           var chips = contribChips(it.contributors);
           return '<li class="cl-item">' +
             '<div class="cl-item-head">' +
@@ -156,26 +158,21 @@
 
       if (!secHtml.length && !blocksHtml.length) return;
 
-      var gamePills = Object.keys(affectedGames).map(function (gid) {
-        return '<span class="cl-game-pill">' + esc(gameLabel(gid)) + '</span>';
-      }).join('');
-
-      var testBadge = rel.isTest ? '<span class="cl-test-badge">Test Release</span>' : '';
+      var ver = formatVer(rel.version);
+      var testBadge = rel.isTest ? '<span class="cl-test-badge">Test</span>' : '';
       var summaryHtml = rel.summary ? '<p class="cl-summary">' + esc(rel.summary) + '</p>' : '';
       var blocksSection = blocksHtml.length
-        ? '<details class="cl-blocks"' + (idx === 0 ? ' open' : '') + '>' +
-            '<summary class="cl-blocks-toggle">Chronological Updates (' + blocksHtml.length + (blocksHtml.length === 1 ? ' block' : ' blocks') + ')</summary>' +
+        ? '<details class="cl-blocks">' +
+            '<summary class="cl-blocks-toggle">Chronological Updates (' + blocksHtml.length + ')</summary>' +
             '<div class="cl-blocks-list">' + blocksHtml.join('') + '</div>' +
           '</details>'
         : '';
 
       out.push(
         '<article class="cl-release' + (rel.isTest ? ' is-test' : '') + '">' +
-          '<div class="cl-rail"><span class="cl-ver">' + esc(rel.version) + '</span><time class="cl-date">' + esc(rel.date) + '</time>' + testBadge + '</div>' +
+          '<div class="cl-rail"><span class="cl-ver">' + esc(ver) + '</span><time class="cl-date">' + esc(rel.date) + '</time>' + testBadge + '</div>' +
           '<div class="cl-card">' +
-            '<h2>' + esc(rel.title) + '</h2>' +
             summaryHtml +
-            (gamePills ? '<div class="cl-game-pills">' + gamePills + '</div>' : '') +
             secHtml.join('') +
             blocksSection +
           '</div>' +
@@ -195,6 +192,14 @@
     .then(function (r) { return r.json(); })
     .then(function (data) {
       state.data = data;
+      var latest = data.releases && data.releases[0];
+      if (latest) {
+        var label = 'Big Brain Arcade ' + formatVer(latest.version);
+        var bVer = document.getElementById('cl-brand-ver');
+        var fVer = document.getElementById('cl-foot-ver');
+        if (bVer) bVer.textContent = label;
+        if (fVer) fVer.textContent = label;
+      }
       renderFilters();
       renderReleases();
     })
