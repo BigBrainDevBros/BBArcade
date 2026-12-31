@@ -1,7 +1,7 @@
 /* Service Worker for Big Brain Arcade PWA.
    Precaches core Hub shell, uses stale-while-revalidate for static assets
    for fast cold Home Screen launches, and provides a clean offline fallback. */
-const CACHE = 'bb-arcade-v13';
+const CACHE = 'bb-arcade-v14';
 const SHELL = [
   './',
   './index.html',
@@ -12,6 +12,8 @@ const SHELL = [
   './bb/bb-diag.js',
   './bb/bb-feedback.css',
   './bb/bb-feedback.js',
+  './bb/bb-changelog-home.css',
+  './bb/bb-changelog-home.js',
   './bb/bb-pwa.css',
   './bb/bb-pwa.js',
   './changelog/'
@@ -40,9 +42,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   /* 没带 ?v= 的脚本和样式先取新的：不然刚更新完，新页面会配上存着的旧脚本。断网时才用存着的 */
+  const isChangelog = url.pathname.endsWith('/changelog.json');
   const isBareCode = /\.(css|js|json)$/i.test(url.pathname) && !url.searchParams.has('v');
   const isNav = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-  if (isNav || isBareCode) {
+  if (isNav || isBareCode || isChangelog) {
     event.respondWith(
       fetch(req)
         .then((res) => {

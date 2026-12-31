@@ -67,16 +67,25 @@ const cl = JSON.parse(fs.readFileSync(path.join(ROOT, 'site-kit', 'changelog', '
 assert.equal(cl.meta.infrastructureAuthor, 'Even');
 assert(cl.contributors.Even && cl.contributors.Even.color, 'Even contributor color missing');
 assert(Array.isArray(cl.releases) && cl.releases.length >= 4);
+assert.equal(cl.releases[0].isTest, true, 'Top release should be the labelled test release');
 for (const rel of cl.releases) {
-  assert(/^v\d+\.\d+\.\d+$/.test(rel.version), `Invalid version: ${rel.version}`);
+  assert(/^v\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/.test(rel.version), `Invalid version: ${rel.version}`);
   assert(/^\d{4}-\d{2}-\d{2}$/.test(rel.date), `Invalid date: ${rel.date}`);
+  assert(typeof rel.summary === 'string' && rel.summary.length > 0, `Missing summary for ${rel.version}`);
+  assert(Array.isArray(rel.blocks) && rel.blocks.length >= 1, `Missing blocks for ${rel.version}`);
+  for (const blk of rel.blocks) {
+    assert(blk.date && blk.title && Array.isArray(blk.items) && blk.items.length >= 1, `Invalid block in ${rel.version}`);
+  }
 }
 
 // 4. Built-site integration checks (when SITE arg provided)
 if (SITE) {
-  for (const f of ['bb/bb-diag.js', 'bb/bb-feedback.js', 'bb/bb-feedback.css', 'changelog/index.html', 'changelog/changelog.json']) {
+  for (const f of ['bb/bb-diag.js', 'bb/bb-feedback.js', 'bb/bb-feedback.css', 'bb/bb-changelog-home.js', 'bb/bb-changelog-home.css', 'changelog/index.html', 'changelog/changelog.json']) {
     assert(fs.existsSync(path.join(SITE, f)), `Missing built file: ${f}`);
   }
+  const hubHtml = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
+  assert(hubHtml.includes('bb-changelog-home.js'), 'index.html missing bb-changelog-home.js');
+  assert(hubHtml.includes('bb-latest-cl'), 'index.html missing bb-latest-cl section');
   for (const g of ['changming', 'zhapiville', 'faceoff', 'bladeshadow']) {
     const html = fs.readFileSync(path.join(SITE, g, 'index.html'), 'utf8');
     assert(html.includes('bb-diag.js'), `${g}/index.html missing bb-diag.js`);

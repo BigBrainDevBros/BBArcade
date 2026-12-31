@@ -113,13 +113,39 @@ html, body {
 }
 .cl-ver { font-size: 20px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
 .cl-date { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cl-test-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #161006;
+  background: var(--accent);
+}
+.cl-release.is-test .cl-card {
+  border-color: rgba(230, 184, 92, 0.45);
+  box-shadow: 0 0 0 1px rgba(230, 184, 92, 0.12);
+}
 .cl-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 18px;
 }
-.cl-card h2 { margin: 0 0 12px; font-size: 18px; }
+.cl-card h2 { margin: 0 0 8px; font-size: 18px; }
+.cl-summary { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+.cl-game-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.cl-game-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
 .cl-sec { margin-top: 14px; }
 .cl-sec-label {
   display: inline-block;
@@ -144,6 +170,36 @@ html, body {
   border-left: 2px solid var(--border);
   font-size: 14px;
 }
+.cl-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.cl-game-tag {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.07);
+}
+.cl-cat-mini {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.cl-cat-mini.features { color: var(--feat); background: rgba(52, 211, 153, 0.14); }
+.cl-cat-mini.improvements { color: var(--imp); background: rgba(96, 165, 250, 0.14); }
+.cl-cat-mini.fixes { color: var(--fix); background: rgba(251, 113, 133, 0.14); }
+.cl-cat-mini.technical { color: var(--tech); background: rgba(167, 139, 250, 0.14); }
 .cl-contribs { display: flex; flex-wrap: wrap; gap: 5px; }
 .cl-chip {
   font-size: 11px;
@@ -153,6 +209,52 @@ html, body {
   border: 1px solid currentColor;
   background: rgba(255, 255, 255, 0.04);
 }
+.cl-blocks {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.cl-blocks-toggle {
+  cursor: pointer;
+  list-style: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.cl-blocks-toggle::-webkit-details-marker { display: none; }
+.cl-blocks-toggle::after { content: '+'; font-size: 16px; line-height: 1; }
+.cl-blocks[open] .cl-blocks-toggle::after { content: '−'; }
+.cl-blocks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.cl-block {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+}
+.cl-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.cl-block-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.cl-block-time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cl-empty { color: var(--muted); text-align: center; padding: 36px 0; }
 .cl-foot {
   padding: 0 18px calc(24px + env(safe-area-inset-bottom, 0px));
@@ -162,5 +264,5 @@ html, body {
 }
 @media (min-width: 740px) {
   .cl-release { grid-template-columns: 160px 1fr; gap: 24px; align-items: start; }
-  .cl-rail { flex-direction: column; gap: 4px; position: sticky; top: 20px; }
+  .cl-rail { flex-direction: column; align-items: flex-start; gap: 6px; position: sticky; top: 20px; }
 }

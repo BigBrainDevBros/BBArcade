@@ -49,7 +49,7 @@ for (const f of ['favicon.ico', 'apple-touch-icon.png', 'site.webmanifest']) put
 for (const f of fs.readdirSync(path.join(KIT, 'icon')).filter((f) => /^(icon|splash)-.*\.png$/.test(f))) put('site-kit/icon/' + f, 'icon/' + f);
 put('site-kit/vendor/supabase.js', 'bb/vendor/supabase.js');
 for (const f of ['bb-config.js', 'bb-auth.js', 'bb-eco.js', 'bb-dev.js', 'bb-diag.js', 'bb-feedback.js', 'bb-feedback.css', 'bb-pwa.js', 'bb-pwa.css']) put('site-kit/' + f, 'bb/' + f);
-for (const f of ['bb-account.js', 'bb-account.css', 'bb-eco-ui.js', 'bb-eco-ui.css', 'bb-dev-ui.js', 'bb-dev-ui.css']) put('site-kit/hub/' + f, 'bb/' + f);
+for (const f of ['bb-account.js', 'bb-account.css', 'bb-eco-ui.js', 'bb-eco-ui.css', 'bb-dev-ui.js', 'bb-dev-ui.css', 'bb-changelog-home.js', 'bb-changelog-home.css']) put('site-kit/hub/' + f, 'bb/' + f);
 put('site-kit/changelog', 'changelog');
 put('site-kit/cozyville/old', 'cozyville');
 add('add-changming.mjs', path.join(ROOT, 'games', 'changming'));
