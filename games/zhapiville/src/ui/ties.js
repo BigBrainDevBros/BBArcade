@@ -18,6 +18,9 @@ export default function register(ui, game) {
   useCss('tn-ties-css', new URL('./panels-ties.css', import.meta.url).href);
   const F = () => game.backend.folk, art = () => sheet2d('ties'), u = (n) => 'calc(' + n + ' * var(--u))';
 
+  /** 叫 TA 什么：写过备注的用备注（备注那一块还没上的时候就是真名） */
+  const nameOf = (m) => { const R = game.backend.remarks, t = R && R.of ? R.of(m.uid) : ''; return t || m.name; };
+
   /** 图集里的一帧；名字可以以后换（el.set） */
   function cel(name, w, ht, cls) {
     const cv = h('canvas', { class: ['tn-ti-c', cls], width: w, height: ht, 'aria-hidden': 'true', style: { width: u(w), height: u(ht) } }), g = cv.getContext('2d');
@@ -61,7 +64,7 @@ export default function register(ui, game) {
     if (o.tips) tooltip(lo, m.me && m.ta ? '有来有往' : m.me ? '还没等到 TA 的' : '还没回 TA');
     const el = h('article', { class: ['tn-ti-card', 'lv' + lv, o.tips && m.lv > m.seen && 'new'] }, cel('frame', 130, 117, 'tn-ti-bg'), o.go ? h('button', { type: 'button', class: 'tn-ti-pic', 'aria-label': '去' + m.name + '家', dataset: { key: 'tie:' + m.uid }, onClick: o.go }, pic, h('span', { class: 'tn-ti-go' }, uiIcon('door'))) : h('div', { class: 'tn-ti-pic' }, pic),
       h('span', { class: 'tn-ti-tape' }, cel('tape', 26, 8), h('b', null, TIE_NAME[lv])),
-      h('div', { class: 'tn-ti-cap' }, h('span', { class: ['tn-ti-dot', m.online && 'on'] }), h('b', { class: 'tn-ti-name' }, m.name)), lo, o.side || null, row(m, o.tips));
+      h('div', { class: 'tn-ti-cap' }, h('span', { class: ['tn-ti-dot', m.online && 'on'] }), h('b', { class: 'tn-ti-name' }, nameOf(m))), lo, o.side || null, row(m, o.tips));
     return el;
   }
 
@@ -102,7 +105,9 @@ export default function register(ui, game) {
   // ---------------------------------------------------------------- 冒出来的那两样
   const born = Date.now();
   let q = [], box = null, busy = false, hold = 0, booted = false;
-  const quiet = () => busy || Date.now() < hold || currentPanel() || !game.world || uiRoot().classList.contains('tn-fresh') || (typeof document !== 'undefined' && document.hidden);
+  /* 封面、剧情、守家门的时候都不冒（那两样各自在 html 上挂着自己的牌子） */
+  const taken = () => /\btn-(title|story|rush)-on\b/.test(document.documentElement.className) || (ui.story && ui.story.playing && ui.story.playing()) || (ui.rush && ui.rush.playing && ui.rush.playing());
+  const quiet = () => busy || Date.now() < hold || currentPanel() || !game.world || document.hidden || uiRoot().classList.contains('tn-fresh') || taken();
   const push = (uid, kind) => { q = q.filter((x) => x.uid !== uid || (x.kind === 'photo' && kind === 'stamp')); if (!q.some((x) => x.uid === uid)) q.push({ uid, kind }); if (q.length > 6) q.shift(); };
   function heard(uid, e = {}) {
     if (booted) { if (e.up) push(uid, 'photo'); else if (e.day && F().tie(uid).n <= SLOTS) push(uid, 'stamp'); }
@@ -134,7 +139,7 @@ export default function register(ui, game) {
     return put(el, 4200);
   }
   function showStamp(m) {
-    const el = h('div', { class: ['tn-ti-strip', reduceMotion() && 'calm'], role: 'status', 'aria-label': '和' + m.name + '来往 ' + m.n + ' 天' }, avatar(m.look, { w: 18, h: 16 }), h('div', null, h('b', null, m.name), row(m)));
+    const el = h('div', { class: ['tn-ti-strip', reduceMotion() && 'calm'], role: 'status', 'aria-label': '和' + m.name + '来往 ' + m.n + ' 天' }, avatar(m.look, { w: 18, h: 16 }), h('div', null, h('b', null, nameOf(m)), row(m)));
     const on = el.querySelectorAll('.tn-ti-c.on'); if (on.length) on[on.length - 1].classList.add('thunk');
     setTimeout(() => sfx('stamp'), 260);
     return put(el, 2600);
