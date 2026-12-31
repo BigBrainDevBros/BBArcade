@@ -8,6 +8,7 @@ import { h, openPanel, button, tooltip, useCss, sfx, toast, avatar, agoText, err
 import { sheet2d } from './sheet2d.js';
 import { textField } from './social.js';
 import { visit } from './folk.js';
+import { nick, nickEl, uidOf } from './remark.js';
 import { drawTown, hits, widthOf, blockX, skinOf, BW, BH } from './townmap.js';
 import { mergePlan, trimPatch, townInfo, livedIn, STREET_NAME_MAX } from '../net/townplan.js';
 import { FENCES, HOUSE_COLORS, HOUSE_ARCHS, WALL_THEMES, FLOOR_THEMES, archLookOf, cleanYard, yardView } from '../data/yards.js';
@@ -99,7 +100,7 @@ export default function register(ui, game) {
       for (let s = 0; s <= Math.min(STREET_MAX, T.streets + 1); s++) { const t = h('span', { class: ['tn-th-name', s > T.streets && 'next'] }, streetName(T.plan, s)); t.style.left = 'calc(' + (blockX(T.streets, s) + BW / 2) + ' * var(--u))'; strip.append(t); }
       for (const o of hits(tab, T)) {
         const who = o.slot === undefined ? null : by.get(o.slot), on = picked(o);
-        const label = o.slot !== undefined ? homeLabel(o.slot, T.plan) + (who ? ' · ' + who.name : ' · 空着') : o.spot ? SPOTS.find((x) => x.id === o.spot).name + ' · ' + nameOf(DECOR, decorAt(T.plan, o.spot)) : streetName(T.plan, o.s) + (o.s > T.streets ? ' · 还没修' : '');
+        const label = o.slot !== undefined ? homeLabel(o.slot, T.plan) + (who ? ' · ' + nick(who.uid, who.name) : ' · 空着') : o.spot ? SPOTS.find((x) => x.id === o.spot).name + ' · ' + nameOf(DECOR, decorAt(T.plan, o.spot)) : streetName(T.plan, o.s) + (o.s > T.streets ? ' · 还没修' : '');
         const b = h('button', { type: 'button', class: ['tn-th-hit', tab, on && 'on'], 'aria-label': label, 'aria-pressed': on ? 'true' : 'false', dataset: { key: 'm:' + o.id } });
         for (const [k, v] of [['left', o.x], ['top', o.y], ['width', o.w], ['height', o.h]]) b.style[k] = 'calc(' + v + ' * var(--u))';
         if (tab === 'home' || tab === 'public') tooltip(b, label);
@@ -136,7 +137,7 @@ export default function register(ui, game) {
         ok.prepend(pic('ic_stamp', '', 'calc(var(--px) - 1)')); ok.dataset.key = 'save'; no.dataset.key = 'undo'; ok.disabled = saving; side.append(no, ok);
       } else {
         const l = TP() && TP().last(), t = l && what(l.patch, real());
-        if (t) { const e = h('span', { class: 'tn-th-log' }, h('b', null, l.name), ' ' + t + ' · ' + agoText(l.at, game.now())); tooltip(e, l.name + ' ' + t); side.append(e); }
+        if (t) { const by = nick(uidOf(l.name), l.name), e = h('span', { class: 'tn-th-log' }, h('b', null, by), ' ' + t + ' · ' + agoText(l.at, game.now())); tooltip(e, by + ' ' + t); side.append(e); }
       }
       return h('div', { class: 'tn-th-bar' }, row, side);
     }
@@ -172,7 +173,7 @@ export default function register(ui, game) {
     }
     function home(T) {
       const slot = sel.home, s = streetOf(slot), lay = s < 1 ? 'mix' : layoutOf(T.plan, s), k = s < 1 ? 0 : streetLookOf(T.plan, s), who = T.members.find((m) => m.slot === slot), me = who && who.me, y = yardView(me ? game.state.plot && game.state.plot.yard : who && who.plot && who.plot.yard);
-      const id = h('div', { class: 'tn-th-who' }, h('span', { class: 'tn-th-face' }, who ? avatar(who.look) : null, h('b', { class: 'big' }, who ? who.name : '空着')), h('small', null, homeLabel(slot, T.plan), who && who.online && !me ? h('i', { class: 'tn-th-on' }) : null));
+      const id = h('div', { class: 'tn-th-who' }, h('span', { class: 'tn-th-face' }, who ? avatar(who.look) : null, h('b', { class: 'big' }, who ? nickEl(who.uid, who.name) : '空着')), h('small', null, homeLabel(slot, T.plan), who && who.online && !me ? h('i', { class: 'tn-th-on' }) : null));
       if (me) { const g = button({ label: y.shut ? '开院门' : '关院门', title: y.shut ? '现在别人进不来' : '现在谁都能进', small: true, onClick: () => setYard({ shut: !y.shut }) }); g.dataset.key = 'gate'; id.append(g); }
       else if (who) id.append(button({ label: '去看看', small: true, onClick: () => visit(game, who) }));
       const base = h('div', { class: ['tn-th-row home', me && 'me'] }, scene(k, skinOf(slot, s, lay), y, !who), id, me ? h('div', { class: 'tn-th-fences' }, FENCES.map((f) => pick('f:' + f.id, f.name, y.fence === f.id, pic('yard_' + f.id + '_' + (y.shut ? 'shut' : 'open'), '', 'calc(var(--px) - 1)'), () => setYard({ fence: f.id })))) : along(T, s));
@@ -188,7 +189,7 @@ export default function register(ui, game) {
     /** 这条街上都有谁：一排脸，点谁看谁家 */
     function along(T, s) {
       const l = T.members.filter((m) => streetOf(m.slot) === s).sort((a, b) => a.slot - b.slot); if (l.length < 2) return null;
-      return h('div', { class: 'tn-th-faces' }, l.map((m) => pick('w:' + m.slot, m.name, m.slot === sel.home, avatar(m.look), () => { sel.home = m.slot; panel.rerender(); })));
+      return h('div', { class: 'tn-th-faces' }, l.map((m) => pick('w:' + m.slot, nick(m.uid, m.name), m.slot === sel.home, avatar(m.look), () => { sel.home = m.slot; panel.rerender(); })));
     }
     /* 自己家：栅栏、院门、外观和室内主题。点了就换，外面院子和屋里跟着换 */
     async function setYard(o) { const r = await game.backend.act({ type: 'yard', ...o }); if (r.ok) sfx(o.shut === undefined ? 'plank' : 'click'); else { sfx('bad'); toast(errText(r), 'bad'); } }

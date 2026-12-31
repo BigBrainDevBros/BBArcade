@@ -6,6 +6,7 @@
    都不是面板（除了挑一个），不占键盘。 */
 import { h, uiRoot, uiIcon, avatar, useCss, openPanel, tooltip, sfx } from './core.js';
 import { sheet2d, rays, reduceMotion } from './sheet2d.js';
+import { nick, nickEl } from './remark.js';
 
 const RESULT_MS = 8000, NEAR = 15;      // 领奖台停多久；离钟多少格以内算「已经在广场上」
 const INK = '#2B2228', GOLD = '#F6C244', GOLD2 = '#C98A2B', DIM = '#C9AE82', RED = '#E2574C';
@@ -18,7 +19,8 @@ export default function register(ui, game) {
 
   const world = () => (game.world && game.world.party) || null;
   const fun = () => { try { return world() ? world().fun : null; } catch (e) { return null; } };
-  const nameOf = (uid) => { if (uid === (game.state || {}).uid) return '我'; const f = fun(), w = f && f.who(uid); return (w && w.name) || '邻居'; };
+  const real = (uid) => { const f = fun(), w = f && f.who(uid); return (w && w.name) || '邻居'; }, me = (uid) => uid === (game.state || {}).uid;
+  const nameOf = (uid) => (me(uid) ? '我' : nick(uid, real(uid))), nameEl = (uid) => (me(uid) ? '我' : nickEl(uid, real(uid)));
   const lookOf = (uid) => { if (uid === (game.state || {}).uid) return game.state.look; const f = fun(), w = f && f.who(uid); return (w && w.look) || null; };
   const picOf = (g) => (g === 'slime' ? 'scene_slime' : 'scene_star');
   const icoOf = (g) => (g === 'slime' ? 'item_party_slime' : 'item_party_star');
@@ -95,7 +97,7 @@ export default function register(ui, game) {
         const shut = h('button', { type: 'button', class: 'tn-z-x', 'aria-label': '先不去' }, uiIcon('close'));
         shut.addEventListener('click', () => { sfx('close'); gone = v.id; paint(true); });
         const by = h('span', { class: 'tn-z-by' });
-        who = () => { by.textContent = ''; by.append(avatar(lookOf(v.by), { scale: 2 }), h('span', { class: 'tn-z-nm' }, nameOf(v.by)), ico('item_bell')); }; who();
+        who = () => { by.textContent = ''; by.append(avatar(lookOf(v.by), { scale: 2 }), h('span', { class: 'tn-z-nm' }, nameEl(v.by)), ico('item_bell')); }; who();
         card = h('div', { class: 'tn-card tn-z-call', role: 'status' },
           h('span', { class: 'tn-z-frame' }, pic(picOf(v.game), 92, 54)),
           h('div', { class: 'tn-z-mid' }, h('b', { class: 'tn-z-t' }, P.games[v.game].name),
@@ -179,7 +181,7 @@ export default function register(ui, game) {
     const cv = h('canvas', { width: W, height: H, class: 'tn-z-pod', 'aria-hidden': 'true' });
     const names = h('div', { class: 'tn-z-names' });
     const order = [rows[1], rows[0], rows[2]];
-    order.forEach((p, i) => names.appendChild(h('span', { class: ['tn-z-nmc', p && p.me && 'me', 'p' + i] }, p ? h('span', { class: 'tn-z-nm' }, nameOf(p.uid)) : null, p ? h('span', { class: 'tn-z-sc' }, ico(icoOf(r.game)), h('b', { class: 'tn-num' }, String(p.n))) : null)));
+    order.forEach((p, i) => names.appendChild(h('span', { class: ['tn-z-nmc', p && p.me && 'me', 'p' + i] }, p ? h('span', { class: 'tn-z-nm' }, nameEl(p.uid)) : null, p ? h('span', { class: 'tn-z-sc' }, ico(icoOf(r.game)), h('b', { class: 'tn-num' }, String(p.n))) : null)));
     const pay = h('div', { class: 'tn-z-pay' });
     const title = r.game === 'slime' ? (r.won ? '打跑了' : '它溜走了') : P.games[r.game].name;
     const own = mine.place > 3 ? h('span', { class: 'tn-z-own' }, avatar(lookOf(mine.uid), { scale: 2 }), h('b', { class: 'tn-num' }, '第 ' + mine.place), ico(icoOf(r.game)), h('b', { class: 'tn-num' }, String(mine.n))) : null;

@@ -199,6 +199,7 @@ begin
       'project', public.bb_obj(x -> 'project') || jsonb_build_object('gifts', public.bb_tree(public.bb_obj(x #> '{project,gifts}'), public.bb_obj(y #> '{project,gifts}'), 'sum')),
       'signed', public.bb_obj(y -> 'signed') || public.bb_obj(x -> 'signed'));
     if public.bb_obj(x -> 'folk') <> '{}' or public.bb_obj(y -> 'folk') <> '{}' then j := j || jsonb_build_object('folk', ((public.bb_obj(y -> 'folk') || public.bb_obj(x -> 'folk')) - mine) - gone); end if;
+    if public.bb_obj(x -> 'tags') <> '{}' or public.bb_obj(y -> 'tags') <> '{}' then j := j || jsonb_build_object('tags', ((public.bb_obj(y -> 'tags') || public.bb_obj(x -> 'tags')) - mine) - gone); end if;   -- 给别人写的备注：两边的都留着，同一个人听留下的号的
     o := o || jsonb_build_object('town.social.v1', j::text);
   end if;
   -- 算过的账、没领的货款：两边都算，免得哪一笔算两遍或者漏掉

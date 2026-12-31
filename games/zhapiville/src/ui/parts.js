@@ -21,6 +21,7 @@
    village：村庄成长。左上角今天活动的小图标、活动的画（fest 面板）、集市棚换东西（swap 面板）、修好一项时的横幅、留言板上那一行。
    rush：守家门。顶上打到第几波、三选一的卡片、倒下和打赢的牌子；新号放完开头剧情就开打。要排在 story 后头：等它放完。
    mayor：村长。一个面板（公告、投票、这一周的小活动），留言板上一行，投票那两天左上角一只小票箱，换人和贴公告时一条横幅。
+   remark：点一个玩家时头顶那张小名片，在上面给 TA 写备注（邻居那一页也能写）；别的文件显示名字都从它那里问（nick、nickEl）。
    townhall：小镇管理。一张全镇的大图（townmap.js 画），谁住哪儿、街、公共地、扩建；自家的栅栏院门也在这儿换。
    不是面板的共用文件（townmap.js、info.js、fishcard.js、sheet2d.js、letter.js、opening.js）不登记，谁用谁 import。 */
-export const PARTS = ['market', 'cook', 'fishing', 'look', 'notice', 'settings', 'menu', 'account', 'help', 'guide', 'crafts', 'travel', 'project', 'rank', 'social', 'invite', 'xmas', 'chat', 'pet', 'party', 'lux', 'toll', 'today', 'way', 'lessons', 'story', 'rush', 'post', 'keys', 'place', 'map', 'village', 'mayor', 'townhall'];
+export const PARTS = ['market', 'cook', 'fishing', 'look', 'notice', 'settings', 'menu', 'account', 'help', 'guide', 'crafts', 'travel', 'project', 'rank', 'social', 'invite', 'xmas', 'chat', 'pet', 'party', 'lux', 'toll', 'today', 'way', 'lessons', 'story', 'rush', 'post', 'keys', 'place', 'map', 'village', 'mayor', 'townhall', 'remark'];

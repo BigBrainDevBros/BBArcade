@@ -7,6 +7,7 @@
    收发、一天一条、屏蔽词都在 net/post.js 和数据库里，这里只画。 */
 import { h, openPanel, currentPanel, uiIcon, button, tooltip, sfx, toast, avatar, useCss, errText } from './core.js';
 import { sheet2d, reduceMotion } from './sheet2d.js';
+import { nick, nickEl } from './remark.js';
 
 const TINTS = ['a', 'b', 'c', 'd'];
 const tintOf = (uid) => { let n = 0; for (const c of String(uid)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return TINTS[n % 4]; };
@@ -71,9 +72,9 @@ export default function register(ui, game) {
     const me = () => game.state || {};
     const sheet = h('div', { class: 'tn-n-sheet' }), paper = h('div', { class: 'tn-n-paper' }), mail = bigBox(168, 56);
     const foot = h('div', { class: 'tn-n-foot' });
-    const head = h('p', { class: 'tn-n-to' }, h('span', null, '给'), avatar(owner.look, { w: 20, h: 18 }), h('b', null, owner.name || '邻居'));
+    const head = h('p', { class: 'tn-n-to' }, h('span', null, '给'), avatar(owner.look, { w: 20, h: 18 }), h('b', null, nickEl(owner.uid, owner.name)));
     const st = stamp(me().look, me().uid, true, box(203, 12));
-    const panel = openPanel({ name: 'postbox', title: '给' + (owner.name || '邻居') + '塞张字条', coins: false, cls: 'tn-n-panel', onClose: () => { gone = true; clearTimeout(askT); }, render(body) { body.appendChild(sheet); } });
+    const panel = openPanel({ name: 'postbox', title: '给' + nick(owner.uid, owner.name) + '塞张字条', coins: false, cls: 'tn-n-panel', onClose: () => { gone = true; clearTimeout(askT); }, render(body) { body.appendChild(sheet); } });
     sheet.append(paper, mail);
     paper.append(pic('card', 'tn-n-bg'), head);
 
@@ -85,7 +86,7 @@ export default function register(ui, game) {
       if (how !== 'sent') mail.up(false);
     }
     function draft() {
-      const input = h('textarea', { class: 'tn-n-in', rows: 5, maxlength: 120, placeholder: '写一句…', 'aria-label': '写给' + (owner.name || '邻居') + '的话', spellcheck: 'false', dataset: { key: 'note' } });
+      const input = h('textarea', { class: 'tn-n-in', rows: 5, maxlength: 120, placeholder: '写一句…', 'aria-label': '写给' + nick(owner.uid, owner.name) + '的话', spellcheck: 'false', dataset: { key: 'note' } });
       const count = h('span', { class: 'tn-n-count tn-num' }), say = h('span', { class: 'tn-n-bad', role: 'status' });
       const go = button({ label: '塞进去', icon: 'pix:letter', class: 'tn-n-go', onClick: () => send() });
       input.value = drafts.get(uid) || '';
@@ -162,7 +163,7 @@ export default function register(ui, game) {
     let sure = 0, gone = false;
     page = Math.floor(i / per(all));
     const nav = (d) => { const to = all[i + d], b = h('button', { type: 'button', class: ['tn-m-nav', d < 0 ? 'l' : 'r', to && !to.seen && 'new'], hidden: !to, 'aria-label': d < 0 ? '上一封' : '下一封' }, uiIcon(d < 0 ? 'arrow_l' : 'arrow_r')); if (to) b.addEventListener('click', () => ui.open('note', { id: to.id })); return b; };
-    const panel = openPanel({ name: 'note', title: r.name + '塞的字条', coins: false, cls: 'tn-n-panel tn-n-read', onClose: () => { gone = true; clearTimeout(sure); }, render(body) {
+    const panel = openPanel({ name: 'note', title: nick(r.uid, r.name) + '塞的字条', coins: false, cls: 'tn-n-panel tn-n-read', onClose: () => { gone = true; clearTimeout(sure); }, render(body) {
       const paper = h('div', { class: ['tn-n-paper', news && !reduceMotion() && 'pop'] });
       const can = pic('bin'), bin = h('button', { type: 'button', class: 'tn-n-bin', 'aria-label': '扔掉' }, can);
       tooltip(bin, () => (sure ? '再点一下就扔了' : '扔掉'));
@@ -177,7 +178,7 @@ export default function register(ui, game) {
         if (next) ui.open('note', { id: next.id }); else ui.open('mail');
       });
       const back = h('button', { type: 'button', class: 'tn-m-back', 'aria-label': '回到信箱' }, pic('env_w')); tooltip(back, '信箱'); back.addEventListener('click', () => ui.open('mail'));
-      paper.append(pic('card', 'tn-n-bg'), h('p', { class: 'tn-n-to' }, h('b', null, r.name)), h('p', { class: 'tn-n-text' }, r.text), pic('open_' + t, 'tn-n-env', box(178, 82)), stamp(r.look, r.uid, true, box(203, 12)), mark(r.at, box(170, 13)));
+      paper.append(pic('card', 'tn-n-bg'), h('p', { class: 'tn-n-to' }, h('b', null, nickEl(r.uid, r.name))), h('p', { class: 'tn-n-text' }, r.text), pic('open_' + t, 'tn-n-env', box(178, 82)), stamp(r.look, r.uid, true, box(203, 12)), mark(r.at, box(170, 13)));
       const sheet = h('div', { class: 'tn-n-sheet' }, paper, bin, nav(-1), nav(1), back);
       body.appendChild(sheet);
     } });
@@ -195,9 +196,9 @@ export default function register(ui, game) {
     const el = h('div', { class: 'tn-n-shelf' }, h('span', { class: 'tn-n-post' }));
     const turn = (d) => { const b = h('button', { type: 'button', class: 'tn-n-turn', disabled: page + d < 0 || page + d >= pages, 'aria-label': d < 0 ? '前几封' : '后几封' }, uiIcon(d < 0 ? 'arrow_l' : 'arrow_r')); b.addEventListener('click', () => { page += d; sfx('tab'); refresh(); }); return b; };
     const row = h('div', { class: 'tn-n-row' }, all.slice(page * PER, page * PER + PER).map((r) => {
-      const t = tintOf(r.uid), b = h('button', { type: 'button', class: ['tn-n-one', r.seen ? 'read' : 'new'], dataset: { key: 'note:' + r.id }, 'aria-label': r.name + (r.seen ? '塞的，看过了' : '塞的，还没拆') },
-        h('span', { class: 'tn-n-name' }, r.name), h('span', { class: 'tn-n-e' }, pic((r.seen ? 'open_' : 'env_') + t), stamp(r.look, r.uid, false)));
-      b.addEventListener('click', () => ui.open('note', { id: r.id })); tooltip(b, r.name + ' · ' + dayText(r.at)); return b;
+      const t = tintOf(r.uid), b = h('button', { type: 'button', class: ['tn-n-one', r.seen ? 'read' : 'new'], dataset: { key: 'note:' + r.id }, 'aria-label': nick(r.uid, r.name) + (r.seen ? '塞的，看过了' : '塞的，还没拆') },
+        h('span', { class: 'tn-n-name' }, nickEl(r.uid, r.name)), h('span', { class: 'tn-n-e' }, pic((r.seen ? 'open_' : 'env_') + t), stamp(r.look, r.uid, false)));
+      b.addEventListener('click', () => ui.open('note', { id: r.id })); tooltip(b, nick(r.uid, r.name) + ' · ' + dayText(r.at)); return b;
     }));
     if (pages > 1) el.append(turn(-1), row, turn(1)); else el.append(row);
     return el;
@@ -214,7 +215,7 @@ export default function register(ui, game) {
     const row = document.querySelector('.tn-v-leftrow'); if (row && badge.parentNode !== row) row.appendChild(badge);
     const p = P(), n = p ? p.unread() : 0;
     badge.hidden = !n; num.textContent = n > 1 ? n : '';
-    if (fresh && fresh.length) { sfx('ding'); toast(fresh.length > 1 ? '信箱里多了 ' + fresh.length + ' 张字条' : fresh[0].name + '往你家信箱塞了张字条', 'good'); }
+    if (fresh && fresh.length) { sfx('ding'); toast(fresh.length > 1 ? '信箱里多了 ' + fresh.length + ' 张字条' : nick(fresh[0].uid, fresh[0].name) + '往你家信箱塞了张字条', 'good'); }
     refresh();
   }
 
@@ -222,7 +223,7 @@ export default function register(ui, game) {
     write, shelf, open,
     unread: () => (P() ? P().unread() : 0),
     /** 走到别人家信箱跟前，脚下那行小字 */
-    hint: (owner) => { const p = P(); return p && p.on && p.status !== 'off' ? (p.sentTo(owner.uid) ? owner.name + '家的信箱 · 今天塞过了' : '给' + owner.name + '塞张字条') : owner.name + '家的信箱'; },
+    hint: (owner, who = (o) => nick(o.uid, o.name)) => { const p = P(); return p && p.on && p.status !== 'off' ? (p.sentTo(owner.uid) ? who(owner) + '家的信箱 · 今天塞过了' : '给' + who(owner) + '塞张字条') : who(owner) + '家的信箱'; },
   };
   if (P() && P().onChange) P().onChange(look);
   Promise.resolve(ui.ready).then(() => look()); look();

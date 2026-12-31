@@ -84,3 +84,5 @@ html.tn-title-on #labels { opacity: 0.35; }
   padding: 4px 8px 4px; background: var(--ink-soft, rgba(43, 34, 40, .80)); box-shadow: var(--px-ink-badge, inset 0 0 0 2px #2B2228);
   text-shadow: 0 1px 0 #2B2228; clip-path: var(--px-frame-clip); will-change: transform; }
 #labels .nm.me { color: var(--butter, #FFE2A8); }
+/* 写过备注的人：备注在上，真名小小一行在下 */
+#labels .nm small { display: block; margin-top: 3px; font-size: 11px; font-weight: 700; line-height: 1; text-align: center; color: #D9C49A; overflow: hidden; text-overflow: ellipsis; }

@@ -7,6 +7,7 @@ import { ECON, PROJECTS, PRIZES, SOCIAL, CONTESTS, townName } from '../data/cont
 import { dayIndex, dayStart, season, msToNextSeason, DAY_MS } from '../rules/time.js';
 import { err, NET_MSG } from './util.js';
 import { goodFolk, folkAdd, folkOf } from './folk.js';
+import { goodTags, createRemarks } from './remarks.js';
 
 export const SOCIAL_KEY = 'town.social.v1';
 const CLAIM_MS = 3000;
@@ -40,6 +41,7 @@ export function createLocalV2(ctx) {
   soc.invited = Array.isArray(soc.invited) ? soc.invited : [];                   // 已经知道的、我请来的人
   soc.seq = soc.seq || 0;
   soc.folk = goodFolk(soc.folk);                              // 我和每个人之间发生过的事（folk.js）
+  soc.tags = goodTags(soc.tags); if (!Object.keys(soc.tags).length) delete soc.tags;   // 我给别人写的备注（remarks.js）；一条都没有就不留这一栏
   delete soc.helped; delete soc.signs; delete soc.npcHelpAt;  // 以前给假邻居记的账
   const save = () => store.set(SOCIAL_KEY, soc);
   const state = () => ctx.getState();
@@ -219,7 +221,7 @@ export function createLocalV2(ctx) {
       const grow = { level: rules.levelFor(L.done.length), pct: pctOf(L), next: nextOf(L) };
       if (!def) return { key: null, name: null, need: {}, have: {}, done: L.done.slice(), top: [], ...grow };
       const by = new Map();
-      for (const r of L.rows) if (r.key === def.key && r.n > 0 && Object.prototype.hasOwnProperty.call(def.need, r.item)) { const t = by.get(r.uid) || { name: r.name, n: 0, me: r.uid === st.uid }; t.n += r.n; by.set(r.uid, t); }
+      for (const r of L.rows) if (r.key === def.key && r.n > 0 && Object.prototype.hasOwnProperty.call(def.need, r.item)) { const t = by.get(r.uid) || { uid: r.uid, name: r.name, n: 0, me: r.uid === st.uid }; t.n += r.n; by.set(r.uid, t); }
       const top = [...by.values()].sort((a, b) => b.n - a.n);
       // 前五名；自己捐过但没进前五，也接在后面（界面上能看到自己捐了多少）
       const shown = top.slice(0, 5);
@@ -227,7 +229,7 @@ export function createLocalV2(ctx) {
       if (me && !shown.includes(me)) shown.push(me);
       const have = {};
       for (const k of Object.keys(def.need)) have[k] = L.have[k] || 0;
-      return { key: def.key, name: def.name, perk: def.perk, need: { ...def.need }, have, done: L.done.slice(), top: shown.map((t) => (t.me ? { name: st.name, n: t.n, me: true } : { name: t.name, n: t.n })), ...grow };
+      return { key: def.key, name: def.name, perk: def.perk, need: { ...def.need }, have, done: L.done.slice(), top: shown.map((t) => (t.me ? { name: st.name, n: t.n, me: true } : { uid: t.uid, name: t.name, n: t.n })), ...grow };
     },
     async donate(item, n) {
       let L;
@@ -503,6 +505,8 @@ export function createLocalV2(ctx) {
 
   /** 我和某个人之间：{ a: TA 帮我浇过几格, b: 我帮 TA 浇过几格, at } */
   const folk = { of: (uid) => folkOf(soc.folk, uid) };
+  const remarks = createRemarks({ soc: () => soc, save, now: clock, moved: P.mergedUids });
+  let askedTags = false;
 
   let ticking = false;
   async function tick(now) {
@@ -511,8 +515,9 @@ export function createLocalV2(ctx) {
       try { await projectNow(); } catch (x) { /* 没连上：下次再说 */ }
       await takeHelps(now);
       await checkInvited();
+      if (!askedTags) { askedTags = true; await remarks.ask(); }
     } finally { ticking = false; }
   }
 
-  return { wild, stalls, fares, town2, home, help, rank, friends, folk, notes, invite, claimNode, stampLevel, stallActive, applyOp, tick, welcome, soc: () => soc, resetSoc() { soc = { stall: null, project: { gifts: {}, legacyDone: [], seen: null }, friends: [], notes: [], lastNoteAt: 0, signed: {}, invited: [], seq: 0, folk: {} }; } };
+  return { wild, stalls, fares, town2, home, help, rank, friends, folk, remarks, notes, invite, claimNode, stampLevel, stallActive, applyOp, tick, welcome, soc: () => soc, resetSoc() { soc = { stall: null, project: { gifts: {}, legacyDone: [], seen: null }, friends: [], notes: [], lastNoteAt: 0, signed: {}, invited: [], seq: 0, folk: {} }; } };
 }

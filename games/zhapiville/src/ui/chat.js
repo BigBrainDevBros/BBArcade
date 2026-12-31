@@ -5,6 +5,7 @@
    - 话、频道、屏蔽词、能不能发都归 game.backend.chat（net/chat.js）管，这里只管画和按键。
    别人写的字一律当不可信的：只当文字节点放进页面，网址不能点。 */
 import { h, uiRoot, uiIcon, iconButton, avatar, tooltip, toast, sfx, bindKey, isOpen, onPanelChange, useCss, errText } from './core.js';
+import { nick, nickEl, tagOf } from './remark.js';
 
 const ROOMS = ['all', 'town'];
 const ICON = { all: 'pix:globe', town: 'pix:village' }, NAME = { all: '全球', town: '村庄' };
@@ -116,11 +117,11 @@ export default function register(ui, game) {
     const el = h('div', { class: ['tn-ch-row', joined && 'join', r.me && 'me'] },
       sep ? h('div', { class: 'tn-ch-time tn-num' }, h('span', null, sep)) : null,
       joined ? null : avatar(r.look, { w: 16, h: 16, class: 'tn-ch-ava' }),
-      joined ? null : h('div', { class: 'tn-ch-who' }, h('b', { style: { color: r.me ? null : inkOf(r.uid) } }, r.name), room === 'all' ? h('span', null, townName(r.town)) : null),
+      joined ? null : h('div', { class: 'tn-ch-who' }, h('b', { style: { color: r.me ? null : inkOf(r.uid) } }, nickEl(r.uid, r.name)), room === 'all' ? h('span', null, townName(r.town)) : null),
       h('p', null, r.text));
     if (!r.me) {
-      const m = h('button', { type: 'button', class: 'tn-ch-hush', 'aria-label': '不看 ' + r.name + ' 说话' }, uiIcon('pix:hush'));
-      m.addEventListener('click', () => { sfx('click'); chat.mute(r.uid, r.name); toast('不再看 ' + r.name + ' 说话了'); input.focus(); });
+      const m = h('button', { type: 'button', class: 'tn-ch-hush', 'aria-label': '不看 ' + nick(r.uid, r.name) + ' 说话' }, uiIcon('pix:hush'));
+      m.addEventListener('click', () => { sfx('click'); chat.mute(r.uid, r.name); toast('不再看 ' + nick(r.uid, r.name) + ' 说话了'); input.focus(); });
       tooltip(m, '不看 TA 说话');
       el.appendChild(m);
     }
@@ -132,7 +133,7 @@ export default function register(ui, game) {
     for (const r of rows) {
       const sep = !prev ? (now - r.at > GAP_MS ? clockText(r.at, now) : '') : r.at - prev.at > GAP_MS ? clockText(r.at, now) : '';
       const joined = !sep && !!prev && prev.uid === r.uid && r.at - prev.at < JOIN_MS;
-      next.push({ id: r.id, r, joined, sep, sig: [r.name, r.town, r.text, joined, sep, JSON.stringify(r.look)].join('|') });
+      next.push({ id: r.id, r, joined, sep, sig: [r.name, tagOf(r.uid), r.town, r.text, joined, sep, JSON.stringify(r.look)].join('|') });
       prev = r;
     }
     const old = new Map(drawn.map((d) => [d.id, d]));
@@ -166,10 +167,10 @@ export default function register(ui, game) {
   function drawHushed() {
     list.textContent = ''; drawn = [];
     for (const m of chat.muted()) {
-      const b = h('button', { type: 'button', class: 'tn-btn tn-btn-plain tn-ch-back', 'aria-label': '重新看 ' + m.name + ' 说话' }, uiIcon('chat'));
+      const b = h('button', { type: 'button', class: 'tn-btn tn-btn-plain tn-ch-back', 'aria-label': '重新看 ' + nick(m.uid, m.name) + ' 说话' }, uiIcon('chat'));
       b.addEventListener('click', () => { sfx('click'); chat.unmute(m.uid); if (!chat.muted().length) listing = false; draw(); });
       tooltip(b, '重新看 TA 说话');
-      list.appendChild(h('div', { class: 'tn-ch-hrow' }, uiIcon('pix:hush'), h('b', { style: { color: inkOf(m.uid) } }, m.name), b));
+      list.appendChild(h('div', { class: 'tn-ch-hrow' }, uiIcon('pix:hush'), h('b', { style: { color: inkOf(m.uid) } }, nickEl(m.uid, m.name)), b));
     }
   }
   /* 库里还没装上聊天时整个不出来（每两分钟自己再看一眼，装上了就冒出来）：别摆一个打了字也发不出去的框 */
@@ -205,11 +206,12 @@ export default function register(ui, game) {
   function pop(r, where) {
     peek.textContent = '';
     peek._room = where;
-    peek.append(avatar(r.look, { w: 16, h: 16, class: 'tn-ch-ava' }), h('b', { style: { color: inkOf(r.uid) } }, r.name), h('span', null, r.text), uiIcon(ICON[where]));
+    peek.append(avatar(r.look, { w: 16, h: 16, class: 'tn-ch-ava' }), h('b', { style: { color: inkOf(r.uid) } }, tagOf(r.uid) || r.name), h('span', null, r.text), uiIcon(ICON[where]));
     peek.hidden = true; void peek.offsetWidth; peek.hidden = false;   // 换一条：从头弹一次
     if (peekT) clearTimeout(peekT);
     peekT = setTimeout(hidePeek, PEEK_MS);
   }
+  if (game.backend.remarks) game.backend.remarks.onChange(() => draw());        // 刚写了备注：开着的聊天马上换过来
   chat.onChange((fresh) => {
     if (fresh.length) {
       const last = fresh[fresh.length - 1], where = last.room;

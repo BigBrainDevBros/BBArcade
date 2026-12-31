@@ -5,6 +5,7 @@
    ui.open('market', { cat }) 直接停在某一类。 */
 import { h, openPanel, itemIcon, uiIcon, button, stepper, tabs, coins, num, itemName, badge, divider, emptyState, loadingState, errorState, tooltip, sfx, currentPanel } from './core.js';
 import { cssV2, lockTag } from './info.js';
+import { nick, nickEl, tagOf } from './remark.js';
 
 const CATS = [
   { id: 'all', label: '全部', icon: 'ui:search' },
@@ -174,7 +175,7 @@ export default function register(ui, game) {
       const name = st.seller.name || (b.rows[0] && b.rows[0].sellerName) || '这个人';
       const x = h('button', { type: 'button', class: 'tn-v-sellerx', 'aria-label': '看全部的货' }, uiIcon('close'));
       x.addEventListener('click', () => { sfx('tab'); st.seller = null; loadBuy(); });
-      box.appendChild(h('div', { class: 'tn-v-sellerbar' }, uiIcon('stall'), h('span', null, '只看 ', h('b', null, name), ' 的货'), h('span', { class: 'tn-gap' }), x));
+      box.appendChild(h('div', { class: 'tn-v-sellerbar' }, uiIcon('stall'), h('span', null, '只看 ', h('b', null, tagOf(st.seller.uid) ? nickEl(st.seller.uid, name) : name), ' 的货'), h('span', { class: 'tn-gap' }), x));
     }
 
     if (b.status === 'loading' || b.status === 'idle') { box.appendChild(loadingState('正在翻账本…')); return; }
@@ -254,7 +255,7 @@ export default function register(ui, game) {
       h('div', { class: 'tn-inset' }, itemIcon(r.item), h('span', { class: 'tn-b-qty tn-num' }, '×' + r.qty)),
       h('div', { class: 'tn-col tn-b-mwho' },
         h('div', { class: 'tn-row' }, h('span', { class: 'tn-name' }, itemName(r.item)), r.mine ? badge('我的') : null),
-        h('span', { class: 'tn-muted tn-small tn-b-seller' }, uiIcon('user'), r.mine ? '我挂的' : (r.sellerName || '别的玩家')),
+        h('span', { class: 'tn-muted tn-small tn-b-seller' }, uiIcon('user'), r.mine ? '我挂的' : r.sellerName ? nickEl(r.seller, r.sellerName) : '别的玩家'),
         // 种子买回去也得会种：没精通种地的种子标出来
         it.cat === 'seed' ? lockTag(game, r.item) : null,
       ),

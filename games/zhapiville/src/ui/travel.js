@@ -3,6 +3,7 @@
    - 'stall'（参数 { slot }）：空摊位 → 租；自己的 → 还剩多久、我的挂单；别人的 → 这个人的货，直接能买。 */
 import { h, openPanel, itemIcon, uiIcon, propIcon, frameURL, button, stepper, badge, divider, itemName, tooltip, coins, num, sfx, currentPanel, avatar, timeLeft, loadingState, errorState, emptyState, errText } from './core.js';
 import { cssV2 } from './info.js';
+import { nick, nickEl } from './remark.js';
 
 export default function register(ui, game) {
   cssV2();
@@ -126,7 +127,7 @@ function registerStall(ui, game) {
     const r = st.row;
     if (!r.uid) return renderEmpty(body);
     if (r.mine) { panel.setTitle('我的摊位'); return renderMine(body); }
-    panel.setTitle(r.name + '的摊位');
+    panel.setTitle(nick(r.uid, r.name) + '的摊位');
     return renderOther(body);
   }
 
@@ -197,10 +198,10 @@ function registerStall(ui, game) {
     const r = st.row, now = game.now();
     body.appendChild(h('div', { class: 'tn-v-stallhead' }, hero(frameOf(), h('span', { class: 'tn-v-owner' }, avatar(r.look))),
       h('div', { class: 'tn-col tn-v-stallinfo' },
-        h('b', { class: 'tn-v-big' }, r.name),
+        h('b', { class: 'tn-v-big' }, nickEl(r.uid, r.name)),
         h('span', { class: 'tn-muted tn-small' }, st.goods.length ? '摊上摆着 ' + st.goods.length + ' 样货' : '今天还没摆货'),
         r.until ? h('span', { class: 'tn-muted tn-small tn-row' }, uiIcon('clock'), '摆到明早 4 点') : null)));
-    if (!st.goods.length) { body.appendChild(emptyState(r.name + '还没往摊上摆东西，过会儿再来看看', 'stall')); return; }
+    if (!st.goods.length) { body.appendChild(emptyState(nick(r.uid, r.name) + '还没往摊上摆东西，过会儿再来看看', 'stall')); return; }
     const list = h('div', { class: 'tn-b-list tn-v-buylist' });
     for (const x of st.goods) list.appendChild(buyRow(x));
     body.appendChild(list);

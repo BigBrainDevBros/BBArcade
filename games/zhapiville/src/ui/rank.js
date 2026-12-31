@@ -3,6 +3,7 @@
    数据走 game.backend.rank.season() / claim()。 */
 import { h, openPanel, itemIcon, uiIcon, anyIcon, button, tabs, badge, num, sfx, currentPanel, loadingState, errorState, emptyState, avatar, timeLeft, coins, errText, SEASON_ZH } from './core.js';
 import { cssV2, THEME_ICON } from './info.js';
+import { nickEl } from './remark.js';
 
 export default function register(ui, game) {
   cssV2();
@@ -67,7 +68,7 @@ export default function register(ui, game) {
       list.forEach((x, i) => box.appendChild(h('div', { class: ['tn-v-rrow', x.me && 'me', i < 3 && x.score > 0 && 'top'] },
         rankNo(i, x.score),
         h('span', { class: 'tn-inset tn-v-rava' }, avatar(x.me ? game.state.look : x.look)),
-        h('span', { class: 'tn-v-rname' }, h('span', { class: 'tn-v-rn' }, x.me ? game.state.name : x.name), x.me ? badge('我') : null),
+        h('span', { class: 'tn-v-rname' }, h('span', { class: 'tn-v-rn' }, x.me ? game.state.name : nickEl(x.uid, x.name)), x.me ? badge('我') : null),
         h('span', { class: 'tn-gap' }),
         i === 0 && x.score > 0 ? itemIcon('f_trophy') : null,
         h('b', { class: 'tn-num tn-v-rscore' }, num(x.score)))));
