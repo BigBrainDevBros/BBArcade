@@ -88,7 +88,7 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
       press = h; mode = '';
       if (h && can && !h.over) {
         const w = toWorld(h.x, h.y), at = pointTarget(w.x, w.y), [what, t] = judge(w, at);
-        if (what === 'chop') { if (hitsOf(t.node.kind) > 1 || player.lock <= 0) { mode = what; claim(h); begin(t, false); } }     /* 上一把草还没割完就点了下一把：留给 takeTaps 排队，别丢了 */
+        if (what === 'chop') { if (hitsOf(t.node.kind) > 1 || player.lock <= 0) { mode = what; claim(h); begin(t, !!h.touch); } }     /* 手指点一下就自己砍完：触屏也算“按住”以后，不分开的话点一下只砍一下，打完怪也不会接着砍 */     /* 上一把草还没割完就点了下一把：留给 takeTaps 排队，别丢了 */
         else if (what === 'swing') { if (t || combat.threat()) fend(at); mode = what; claim(h); slash(w, t); }
         else if (what === 'go') { mode = what; h.go = t; }
       }
@@ -131,7 +131,7 @@ function makeChop({ game, art, input, player, effects, combat, wild, moving, for
       after = job.auto || held ? { t: job.t, id: job.id, auto: job.auto, press: held || null, at: time } : null;
       if (player.lock > 0 && swing) player.lock = 0;                       /* 抡斧子那一下的硬直不算了：马上就能还手 */
       job = null; swing = null; if (mode === 'chop') mode = '';
-    } else if (press && ripe(t) && inReach(t)) after = { t, id: keyOf(t), auto: false, press, at: time };
+    } else if (press && ripe(t) && inReach(t)) after = { t, id: keyOf(t), auto: !!press.touch, press: press.touch ? null : press, at: time };     /* 手指早就抬起来了，不能等它“还按着”才接着砍 */
   }
   function resume(dt, foe) {
     if (after.press ? after.press !== press : job) { after = null; return; }

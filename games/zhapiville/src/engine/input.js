@@ -31,7 +31,7 @@ export function createInput(canvas) {
   let lastDragTap = { x: -999, y: -999, t: 0 };
   canvas.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true;
     lastDragTap = { x: e.clientX, y: e.clientY, t: performance.now() };
-    held = !e.button ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, long: false, used: false, over: false } : null; });
+    held = !e.button ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, touch: e.pointerType === 'touch', long: false, used: false, over: false } : null; });
   canvas.addEventListener('pointermove', (e) => {
     pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true; pointer.touch = e.pointerType === 'touch';
     if (e.pointerType === 'touch' && start && start.id === e.pointerId) {
