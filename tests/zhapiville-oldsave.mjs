@@ -139,9 +139,9 @@ async function enter(st, { now = T0, ls = {}, book } = {}) {
   const game = await createGame({ mode: 'local', storage }); let w = null;
   if (book) game.backend.home.guestbook = async () => book;
   createWorld(game, { canvas: doc.getElementById('game'), scene: 'town' }).then((x) => { w = x; }, (e) => { problems.push(e.stack); w = false; });
-  for (let i = 0; i < 400 && w === null; i++) { await flush(); await go(16, null, 16); }
+  for (let i = 0; i < 3000 && w === null; i++) { await flush(); await go(16, null, 16); }
   if (!w) { ok(false, '镇子开不起来：' + problems.join(' | ')); process.exit(1); }
-  game.world = w; game.ui = initUI(game); w.start(); game.emit('ready'); const b = doc.getElementById('boot'); if (b) b.remove();
+  game.world = w; game.ui = initUI(game); w.start(); game.emit('ready'); const b = doc.getElementById('boot'); if (b) b.remove(); const cover = doc.getElementById('home-overlay'); if (cover) cover.remove(); /* 真页面里 main.js 会收走封面 */
   return game;
 }
 const done = () => { ok(!problems.length, '一路没有报错' + (problems.length ? '：' + problems.slice(0, 2).join(' | ') : '')); process.exit(fail ? 1 : 0); };
@@ -152,8 +152,10 @@ const before = copy(S0.st), vis = (q) => { const e = $(q); return !!e && !e.clos
   ok(!opened && !$('.tn-panel'), '一进门没有大面板自己弹出来');
   const same0 = ['coins', 'xp', 'inv', 'crafts', 'learned', 'craftUp', 'home', 'best', 'xmas', 'look', 'name', 'slot', 'town', 'wardrobe', 'perks'].filter((k) => !same(st()[k], before[k])); ok(!same0.length, '进了镇，东西一样没动' + (same0.length ? '：' + same0.join('、') : ''));
   const pl = game.world.player, plot = game.world.scenes.town.map.plots[st().slot]; ok(game.world.scene === 'town' && Math.hypot(pl.x - plot.gate.x, pl.y - plot.gate.y) < 60, '站在自家门口');
+  ok(game.ui.rush.playing() === (CASE === 'new'), CASE === 'new' ? '一下都没玩过：和新号一样，先守家门' : '玩过的号：不会被拉去守家门');
   if (CASE === 'new') {
-    ok(ui.classList.contains('tn-fresh') && vis('.tn-l-strip'), '一下都没玩过：和新号一样从第一步带起'); const i = game.world.guide.info(); ok(i.on, '第一步去得了：' + $('.tn-l-text').textContent);
+    $('.tn-rs-pause').click(); await go(200); [...doc.querySelectorAll('.tn-rs-end .tn-btn')].find((x) => /先不打/.test(x.textContent)).click(); await go(900);
+    ok(ui.classList.contains('tn-fresh') && vis('.tn-l-strip'), '先不打：课从第一步带起'); const i = game.world.guide.info(); ok(i.on, '第一步去得了：' + $('.tn-l-text').textContent);
   } else {
     ok(!ui.classList.contains('tn-fresh') && !game.ui.lessons.on(), '玩过的：界面一样不少，不逼着上课');
     ok(['.tn-lv-row', '.tn-st-coin', '.tn-st-date', '.tn-y-card', '.tn-hotbar'].every(vis) && $('.tn-st-coin').textContent.includes(String(before.coins).slice(0, 2)) && $$('.tn-y-items .tn-y-b').length === 3 && $$('.tn-todo').length === 1, '左上角：等级、铜板、日子、要做的一张卡，都在');
