@@ -48,7 +48,7 @@ assert.equal(e1.fingerprint, e2.fingerprint, 'Fingerprints should deduplicate nu
 assert.equal(diag.list('changming')[0].count, 2, 'Deduplicated entry should increment count');
 
 // 2. Test triage-issue.mjs pure helpers
-const body = '<!-- bb-triage-meta {"game":"faceoff","type":"bug","severity":"high","component":"hud","version":"v2.4.0","fingerprint":"abcdef1234","count":3} -->\nCrash on mobile';
+const body = '<!-- bb-triage-meta {"game":"faceoff","type":"bug","severity":"high","component":"hud","version":"v1.0.0","fingerprint":"abcdef1234","count":3} -->\nCrash on mobile';
 const meta = parseIssuePayload('[faceoff] HUD crash', body);
 assert.equal(meta.game, 'faceoff');
 assert.equal(meta.severity, 'high');
@@ -62,19 +62,34 @@ const plan = selectTriagePlan(meta);
 assert.equal(plan.trackerTitle, '[Tracker] FaceOff Issues');
 assert(plan.recommendedAgents.some((a) => a.includes('Copilot')));
 
-// 3. Test changelog.json schema & Even credit
+// 3. Test changelog.json schema, v1.0.0 baseline & GitHub username attribution
 const cl = JSON.parse(fs.readFileSync(path.join(ROOT, 'site-kit', 'changelog', 'changelog.json'), 'utf8'));
-assert.equal(cl.meta.infrastructureAuthor, 'Even');
-assert(cl.contributors.Even && cl.contributors.Even.color, 'Even contributor color missing');
-assert(Array.isArray(cl.releases) && cl.releases.length >= 4);
-assert.equal(cl.releases[0].isTest, true, 'Top release should be the labelled test release');
+assert.equal(cl.meta.infrastructureAuthor, 'AMFI-Disable');
+assert.equal(cl.meta.baselineVersion, 'v1.0.0');
+assert(cl.contributors['AMFI-Disable'] && cl.contributors['AMFI-Disable'].color, 'AMFI-Disable contributor color missing');
+assert(cl.contributors['LuffyXing55'] && cl.contributors['LuffyXing55'].color, 'LuffyXing55 contributor color missing');
+assert(!cl.contributors.Even && !cl.contributors.Luffy, 'Personal names should be replaced with GitHub usernames');
+assert(Array.isArray(cl.releases) && cl.releases.length >= 1);
+assert.equal(cl.releases[0].version, 'v1.0.0', 'Top baseline release should be v1.0.0');
 for (const rel of cl.releases) {
   assert(/^v\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/.test(rel.version), `Invalid version: ${rel.version}`);
   assert(/^\d{4}-\d{2}-\d{2}$/.test(rel.date), `Invalid date: ${rel.date}`);
   assert(typeof rel.summary === 'string' && rel.summary.length > 0, `Missing summary for ${rel.version}`);
   assert(Array.isArray(rel.blocks) && rel.blocks.length >= 1, `Missing blocks for ${rel.version}`);
+  for (const items of Object.values(rel.sections || {})) {
+    for (const it of items) {
+      for (const c of (it.contributors || [])) {
+        assert(cl.contributors[c], `Unknown contributor in sections: ${c}`);
+      }
+    }
+  }
   for (const blk of rel.blocks) {
     assert(blk.date && blk.title && Array.isArray(blk.items) && blk.items.length >= 1, `Invalid block in ${rel.version}`);
+    for (const it of blk.items) {
+      for (const c of (it.contributors || [])) {
+        assert(cl.contributors[c], `Unknown contributor in block ${blk.id}: ${c}`);
+      }
+    }
   }
 }
 

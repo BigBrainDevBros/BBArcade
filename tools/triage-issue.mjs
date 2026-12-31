@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Automated GitHub Issue Triage, Deduplication & Parent Tracker Linking.
- * Author: Even (automated issue management infrastructure).
+ * Author: AMFI-Disable (automated issue management infrastructure).
  * Pure helpers are exported for unit tests; run with `--apply` inside GitHub Actions.
  */
 import fs from 'node:fs';

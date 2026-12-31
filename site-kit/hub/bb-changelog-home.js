@@ -1,6 +1,6 @@
 /* Live Latest Changelog Widget for Big Brain Arcade Homepage.
  * Fetches fresh changelog/changelog.json on every page load/refresh.
- * Author: Even (changelog infrastructure).
+ * Author: AMFI-Disable (changelog infrastructure).
  */
 (function () {
   'use strict';

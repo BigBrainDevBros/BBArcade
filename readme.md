@@ -17,6 +17,13 @@ Pushing to `main` automatically builds, tests, and deploys `bbarcade.fun` throug
 
 Supporting scripts: `tools/build.mjs`, `tests/ci.mjs`, `tools/live.mjs`, and `tools/set-dev-key.mjs`.
 
+## Versioning And Changelog
+
+- **Baseline Version**: `v1.0.0` is the unified SemVer baseline across **Platform**, **ZhapiVille**, **FaceOff**, **BladeShadow**, and **ChangMing**.
+- **Hierarchical Changelog**: `site-kit/changelog/changelog.json` organizes individual chronological update blocks under major releases with consolidated summaries categorized by game and change type (`features`, `improvements`, `fixes`, `technical`).
+- **Live Homepage Sync**: The homepage displays the latest release directly below the arcade cabinets (fetched fresh on every refresh) with a dedicated **Changelog** button leading to `/changelog/`.
+- **Contributor Attribution**: Use GitHub usernames (e.g., `AMFI-Disable`, `AMFI-Quiet`, `LuffyXing55`, `HilbertQiu`) rather than personal names in changelog entries while preserving individual color coding and existing Git history.
+
 ## 一句话说明
 
 - **账号**：BBArcade 账号就是 FaceOff 账号，同一个 Supabase 项目、同一套用户名规则。FaceOff 的老玩家用原来的用户名和密码直接登录；在 BBArcade 新注册的号也能登录 FaceOff。
