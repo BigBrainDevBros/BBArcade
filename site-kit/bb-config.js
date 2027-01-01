@@ -11,3 +11,4 @@
     domains: ['bigbraindevbros.github.io', 'users.noreply.github.com'],
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+window.__BB_FEEDBACK_API__ = 'https://bbarcade-feedback-relay.evengao6688.workers.dev';
