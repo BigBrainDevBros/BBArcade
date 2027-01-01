@@ -170,9 +170,11 @@
       taker = row; return 'taken';
     });
   }
+  /* 测试模式：这一页的进度只在这个标签页里算数，什么都不往云端送 */
+  function testing() { var d = root.BB && root.BB.dev; return !!(d && typeof d.isSandbox === 'function' && d.isSandbox()); }
   function push() {
     if (busy) return busy;
-    if (root.BB && root.BB.dev && typeof root.BB.dev.isSandbox === 'function' && root.BB.dev.isSandbox()) return Promise.resolve(false);
+    if (testing()) return Promise.resolve(false);
     if (!CZ.dirty || !CZ.uid || !A || A.status !== 'in' || CZ.state === 'taken' || CZ.state === 'closed' || CZ.state === 'idle' || CZ.state === 'loading') return Promise.resolve(false);
     var mySeq = seq, stamp = Math.max(Date.now(), CZ.base + 1), save = snapshot();
     if (JSON.stringify(save).length > MAX_BYTES) { set('offline', '存档太大了'); return Promise.resolve(false); }
@@ -209,6 +211,7 @@
   }
   /* 现在就存一次，存完才兑现（退出登录前用） */
   CZ.flush = function () {
+    if (testing()) return Promise.resolve(true);
     if (timer) { clearTimeout(timer); timer = null; }
     var p = busy ? busy.then(function () { return push(); }) : push();
     return Promise.resolve(p).then(function (ok) {
@@ -220,6 +223,7 @@
   };
   /* 关页面、切到后台：用 keepalive 的请求把最后几秒送出去，页面关了也会发完 */
   function beacon() {
+    if (testing()) return;
     if (!CZ.dirty || busy || !CZ.uid || !token || !cfg.url || CZ.state === 'taken' || CZ.state === 'closed' || typeof root.fetch !== 'function') return;
     var stamp = Math.max(Date.now(), CZ.base + 1), text;
     try { text = JSON.stringify({ save: snapshot(), saved_at: stamp, device: page }); } catch (e) { return; }
@@ -232,6 +236,7 @@
   }
   /* 真的要关页面了：告诉同镇的人我走了。这一页已经被别处接管的话不说，人还在别处玩着 */
   function leaveTown() {
+    if (testing()) return;
     if (!CZ.uid || !token || !cfg.url || CZ.state === 'taken' || CZ.state === 'closed' || CZ.state === 'loading' || CZ.state === 'idle' || typeof root.fetch !== 'function') return;
     try {
       root.fetch(cfg.url + '/rest/v1/cz_players?uid=eq.' + encodeURIComponent(CZ.uid), { method: 'PATCH', keepalive: true, headers: { apikey: cfg.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: '{"scene":""}' }).then(function () {}, function () {});
@@ -240,6 +245,7 @@
   /* 回到这一页：别处是不是接着玩过了？ */
   var lastCheck = 0;
   function check() {
+    if (testing()) return;
     if (!CZ.uid || busy || CZ.state === 'taken' || CZ.state === 'closed' || CZ.state === 'loading' || CZ.state === 'idle') return;
     if (Date.now() - lastCheck < 5000) return; lastCheck = Date.now();
     if (CZ.dirty) { schedule(0); return; }       /* 有没交的：交一次，交不进去自然知道 */

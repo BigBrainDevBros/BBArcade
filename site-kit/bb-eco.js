@@ -208,8 +208,12 @@
     return getState();
   }
 
+  /* 测试模式里什么都不记：经验、徽章、每周挑战、名片都不动 */
+  function testing() { return !!(BB.dev && typeof BB.dev.isSandbox === 'function' && BB.dev.isSandbox()); }
+
   async function report(game, kind, amount) {
     if (!GAME_MAP[game]) return { ok: false, reason: 'bad_game' };
+    if (testing()) return { ok: true, sandbox: true };
     kind = String(kind || 'play').slice(0, 24);
     var amt = Math.max(1, Math.min(10, Math.floor(Number(amount) || 1)));
     var wk = isoWeekKey();
@@ -238,9 +242,6 @@
     if (game === 'bladeshadow') awardLocalBadge('bs_first');
 
     var auth = BB.auth;
-    if (BB.dev && typeof BB.dev.isSandbox === 'function' && BB.dev.isSandbox()) {
-      return { ok: true, sandbox: true };
-    }
     if (auth && auth.status === 'in' && auth.client) {
       try {
         var res = await auth.client.rpc('bb_record_activity', { p_game: game, p_kind: kind, p_amount: amt });
@@ -268,6 +269,7 @@
 
   async function updateProfile(patch) {
     if (!patch || typeof patch !== 'object') return { ok: false, error: 'bad_patch' };
+    if (testing()) return { ok: false, error: 'sandbox' };
     var next = Object.assign({}, state.profile);
     if (patch.emblem && isUnlocked('emblems', patch.emblem)) next.emblem = patch.emblem;
     if (patch.title && isUnlocked('titles', patch.title)) next.title = patch.title;
@@ -307,6 +309,7 @@
     var ch = weeklyChallenges();
     var item = ch.items.find(function (x) { return x.id === id; });
     if (!item) return { ok: false, error: 'not_found' };
+    if (testing()) return { ok: false, error: 'sandbox' };
     if (state.weekly.claimed[id]) return { ok: false, error: 'already_claimed' };
     if (challengeProgress(item) < item.goal) return { ok: false, error: 'not_complete' };
     state.weekly.claimed[id] = true;
