@@ -53,6 +53,7 @@
   doc.body.appendChild(shade);
 
   var isOpen = false;
+  var rendering = false;
   var activeTab = 'overview';
   var achFilter = 'all';
   var socialTab = 'board';
@@ -302,44 +303,55 @@
   }
 
   function renderDrawer() {
-    if (!isOpen) return;
-    if (typeof E.harvestLocalStats === 'function') E.harvestLocalStats();
-    var st = E.state();
-    var sum = E.getSummary();
-    var titleEl = doc.getElementById('bb-eco-title');
-    var subEl = doc.getElementById('bb-eco-dsub');
-    var navEl = doc.getElementById('bb-eco-nav');
-    var body = doc.getElementById('bb-eco-db');
+    if (!isOpen || rendering) return;
+    rendering = true;
+    try {
+      var st = E.state() || {};
+      st.profile = st.profile || { title: 'arcade_guest', frame: 'default', theme: 'arcade' };
+      st.badges = Array.isArray(st.badges) ? st.badges : [];
+      st.playedGames = st.playedGames || {};
+      st.weekly = st.weekly || { claimed: {} };
+      st.weekly.claimed = st.weekly.claimed || {};
+      var sum = E.getSummary();
+      var titleEl = doc.getElementById('bb-eco-title');
+      var subEl = doc.getElementById('bb-eco-dsub');
+      var navEl = doc.getElementById('bb-eco-nav');
+      var body = doc.getElementById('bb-eco-db');
+      if (!body) return;
 
-    if (titleEl) titleEl.textContent = t('玩家统计中心', 'Player Statistics');
-    if (subEl) {
-      var who = (A.status === 'in' && A.name) ? A.name : t('本地档案', 'Local Profile');
-      subEl.textContent = who + ' · Lv ' + sum.level.level + ' · ' + sum.achievementsUnlocked + '/' + sum.achievementsTotal + ' ' + t('成就', 'Badges');
+      if (titleEl) titleEl.textContent = t('玩家统计中心', 'Player Statistics');
+      if (subEl) {
+        var who = (A.status === 'in' && A.name) ? A.name : t('本地档案', 'Local Profile');
+        subEl.textContent = who + ' · Lv ' + sum.level.level + ' · ' + sum.achievementsUnlocked + '/' + sum.achievementsTotal + ' ' + t('成就', 'Badges');
+      }
+
+      var navItems = [
+        ['overview', t('概览', 'Overview')],
+        ['games', t('游戏', 'Games')],
+        ['achievements', t('成就', 'Badges')],
+        ['challenges', t('周常', 'Tasks')],
+        ['social', t('排行', 'Ranks')],
+      ];
+      if (navEl) {
+        navEl.innerHTML = navItems.map(function (it) {
+          return '<button type="button" role="tab" aria-selected="' + (activeTab === it[0]) + '" data-tab="' + it[0] + '" class="' + (activeTab === it[0] ? 'on' : '') + '">' + esc(it[1]) + '</button>';
+        }).join('');
+      }
+
+      if (activeTab === 'overview') renderOverview(body, st, sum);
+      else if (activeTab === 'games') renderGames(body, st, sum);
+      else if (activeTab === 'achievements') renderAchievements(body, st);
+      else if (activeTab === 'challenges') renderChallenges(body, st);
+      else if (activeTab === 'social') renderSocial(body, st);
+    } finally {
+      rendering = false;
     }
-
-    var navItems = [
-      ['overview', t('概览', 'Overview')],
-      ['games', t('游戏', 'Games')],
-      ['achievements', t('成就', 'Badges')],
-      ['challenges', t('周常', 'Tasks')],
-      ['social', t('排行', 'Ranks')],
-    ];
-    if (navEl) {
-      navEl.innerHTML = navItems.map(function (it) {
-        return '<button type="button" role="tab" aria-selected="' + (activeTab === it[0]) + '" data-tab="' + it[0] + '" class="' + (activeTab === it[0] ? 'on' : '') + '">' + esc(it[1]) + '</button>';
-      }).join('');
-    }
-
-    if (activeTab === 'overview') renderOverview(body, st, sum);
-    else if (activeTab === 'games') renderGames(body, st, sum);
-    else if (activeTab === 'achievements') renderAchievements(body, st);
-    else if (activeTab === 'challenges') renderChallenges(body, st);
-    else if (activeTab === 'social') renderSocial(body, st);
   }
 
   function openStats(tab) {
     if (tab === 'profile') tab = 'overview';
     activeTab = tab || 'overview';
+    if (typeof E.harvestLocalStats === 'function') E.harvestLocalStats();
     isOpen = true;
     shade.hidden = false;
     renderDrawer();

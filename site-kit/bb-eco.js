@@ -370,11 +370,24 @@
   /* 测试模式里什么都不记：经验、徽章、每周挑战、名片与统计都不动 */
   function testing() { return !!(BB.dev && typeof BB.dev.isSandbox === 'function' && BB.dev.isSandbox()); }
 
+  function statsFingerprint(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    var copy = Object.assign({}, obj);
+    delete copy.updatedAt;
+    return JSON.stringify(copy);
+  }
+
   function syncGameStats(game, rawStats, opts) {
     if (!GAME_MAP[game]) return { ok: false, reason: 'bad_game' };
-    if (testing()) return { ok: true, sandbox: true };
+    if (testing()) return { ok: true, sandbox: true, changed: false };
     var prev = state.stats[game];
+    var prevJson = statsFingerprint(prev);
+    var prevPlayed = !!state.playedGames[game];
     var next = normalizeStats(game, rawStats, prev);
+    var nextJson = statsFingerprint(next);
+    if (nextJson === prevJson && prev && prev.updatedAt) {
+      next.updatedAt = prev.updatedAt;
+    }
     state.stats[game] = next;
     if (hasActivity(game, next)) {
       state.playedGames[game] = true;
@@ -391,16 +404,22 @@
       state.games.faceoff = Object.assign({}, state.games.faceoff || {}, { matches: next.matches, wins: next.wins, kills: next.kills, rp: next.rp, zombieBestWave: next.zombieBestWave });
     }
     var unlocked = evaluateAchievements(!(opts && opts.silent));
-    persist();
-    emit();
-    return { ok: true, stats: next, unlocked: unlocked };
+    var changed = nextJson !== prevJson || !!state.playedGames[game] !== prevPlayed || unlocked.length > 0;
+    var passive = !!(opts && opts.passive);
+    if (changed || !passive) persist();
+    if (!(opts && opts.noEmit) && (changed || !passive)) emit();
+    return { ok: true, stats: next, unlocked: unlocked, changed: changed };
   }
 
+  var harvesting = false;
   /* Passively harvest same-origin localStorage snapshots from all 4 games without mutating them. */
   function harvestLocalStats() {
-    if (testing()) return;
+    if (harvesting || testing()) return false;
     var s = ls();
-    if (!s) return;
+    if (!s) return false;
+    harvesting = true;
+    var anyChanged = false;
+    try {
     var readJson = function (k) {
       try { var v = JSON.parse(s.getItem(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
     };
@@ -408,12 +427,13 @@
     // 1. ChangMing (cm.profile)
     var cmProf = readJson('cm.profile');
     if (cmProf) {
-      syncGameStats('changming', {
+      var rCm = syncGameStats('changming', {
         runs: cmProf.runs, wins: cmProf.wins, best: cmProf.best, bestFloor: cmProf.bestFloor,
         bestWon: cmProf.bestWon, asc: cmProf.asc, bestAsc: cmProf.bestAsc,
         dailyScore: cmProf.daily && cmProf.daily.score, dailyDay: cmProf.daily && cmProf.daily.day,
         tactics: Array.isArray(cmProf.tactics) ? cmProf.tactics.length : 0,
-      }, { silent: true, passive: true });
+      }, { silent: true, passive: true, noEmit: true });
+      if (rCm && rCm.changed) anyChanged = true;
     }
 
     // 2. ZhapiVille (cz.cache.<uid> or town.save.v1)
@@ -428,14 +448,15 @@
     if (!zvSave) zvSave = readJson('town.save.v1');
     if (zvSave) {
       var zs = zvSave.stats || {};
-      syncGameStats('zhapiville', {
+      var rZv = syncGameStats('zhapiville', {
         xp: zvSave.xp, coins: zvSave.coins,
         harvested: zs.harvested, fished: zs.fished, cooked: zs.cooked, sold: zs.sold, gathered: zs.gathered,
         helps: zvSave.helps && zvSave.helps.n,
         homeItems: zvSave.home && Array.isArray(zvSave.home.items) ? zvSave.home.items.length : 0,
         crafts: (Array.isArray(zvSave.crafts) ? zvSave.crafts.length : 0) + (Array.isArray(zvSave.learned) ? zvSave.learned.length : 0),
         hasPet: !!(zvSave.pet && zvSave.pet.kind),
-      }, { silent: true, passive: true });
+      }, { silent: true, passive: true, noEmit: true });
+      if (rZv && rZv.changed) anyChanged = true;
     }
 
     // 3. FaceOff (faceoff.meta.v1, faceoff.acct.v1.*, fo.zombie.records.v1)
@@ -448,7 +469,7 @@
       var zRuns = foZ && Array.isArray(foZ.runs) ? foZ.runs : [];
       var zKills = zRuns.reduce(function (acc, r) { return acc + num(r && r.kills); }, 0);
       var zBest = (foZ && foZ.best && num(foZ.best.wave)) || zRuns.reduce(function (acc, r) { return Math.max(acc, num(r && r.wave)); }, 0);
-      syncGameStats('faceoff', {
+      var rFo = syncGameStats('faceoff', {
         matches: Math.max(num(fc.matches), num(foAcct && foAcct.stats && foAcct.stats.matches)),
         wins: fc.wins, losses: fc.losses, draws: fc.draws,
         kills: fc.kills, deaths: fc.deaths, headshots: fc.headshots, damage: fc.damage,
@@ -459,7 +480,8 @@
         knives: foMeta && Array.isArray(foMeta.knives) ? foMeta.knives.length : 0,
         mapsPlayed: fc.byMap ? Object.keys(fc.byMap).length : 0,
         zombieBestWave: zBest, zombieRuns: zRuns.length, zombieKills: zKills,
-      }, { silent: true, passive: true });
+      }, { silent: true, passive: true, noEmit: true });
+      if (rFo && rFo.changed) anyChanged = true;
     }
 
     // 4. BladeShadow (renying-local-current -> renying-prof-<uid>, or renying-guest-profile)
@@ -471,7 +493,7 @@
       var totalStars = Object.keys(starsObj).reduce(function (acc, k) { return acc + num(starsObj[k]); }, 0);
       var bWins = num(bsProf && (bsProf.netWins != null ? bsProf.netWins : bsProf.wins));
       var bLosses = num(bsProf && (bsProf.netLosses != null ? bsProf.netLosses : bsProf.losses));
-      syncGameStats('bladeshadow', {
+      var rBs = syncGameStats('bladeshadow', {
         rank: bsProf && (bsProf.rank || (bsProf.rk && bsProf.rk.tier)),
         elo: bsProf && (bsProf.rating != null ? bsProf.rating : bsProf.elo),
         wins: bWins, losses: bLosses, matches: bWins + bLosses,
@@ -480,8 +502,14 @@
         skins: bsProf && Array.isArray(bsProf.skins) ? bsProf.skins.length : 0,
         stageStars: totalStars,
         qfxBest: bsProf && bsProf.qfx,
-      }, { silent: true, passive: true });
+      }, { silent: true, passive: true, noEmit: true });
+      if (rBs && rBs.changed) anyChanged = true;
     }
+    } finally {
+      harvesting = false;
+    }
+    if (anyChanged) emit();
+    return anyChanged;
   }
 
   function getSummary() {

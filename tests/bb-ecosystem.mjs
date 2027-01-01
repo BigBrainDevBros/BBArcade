@@ -149,4 +149,127 @@ await check('homepage eco UI removes HUD bar and cabinet stat overlays', async (
   assert.equal(uiCode.includes('E.openStats = openStats'), true, 'openStats API must be exposed');
 });
 
+await check('clicking Stats button with saved localStorage data never recurses or crashes across all 5 tabs', async () => {
+  const elementsById = new Map();
+  const makeEl = (tag) => {
+    const attrs = new Map();
+    const listeners = new Map();
+    let html = '';
+    const el = {
+      tagName: tag.toUpperCase(),
+      _id: '',
+      className: '',
+      type: '',
+      hidden: false,
+      title: '',
+      textContent: '',
+      children: [],
+      get id() { return this._id; },
+      set id(v) { this._id = v; if (v) elementsById.set(v, this); },
+      get innerHTML() { return html; },
+      set innerHTML(v) {
+        html = String(v);
+        for (const m of html.matchAll(/id="([^"]+)"/g)) {
+          if (!elementsById.has(m[1])) {
+            const child = makeEl('div');
+            child.id = m[1];
+          }
+        }
+      },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      appendChild(child) { this.children.push(child); return child; },
+      querySelector(sel) {
+        if (sel === '.bb-eco-dlg') return makeEl('div');
+        return null;
+      },
+      addEventListener(ev, fn) {
+        if (!listeners.has(ev)) listeners.set(ev, []);
+        listeners.get(ev).push(fn);
+      },
+      dispatchEvent(ev) {
+        for (const fn of listeners.get(ev.type) || []) fn(ev);
+      },
+      click() { this.dispatchEvent({ type: 'click', target: this }); },
+    };
+    return el;
+  };
+
+  const doc = {
+    documentElement: makeEl('html'),
+    body: makeEl('body'),
+    createElement: (tag) => makeEl(tag),
+    getElementById: (id) => elementsById.get(id) || null,
+    addEventListener() {},
+  };
+
+  const store = new Map([
+    ['cm.profile', JSON.stringify({ runs: 12, wins: 5, best: 4820, bestFloor: 15, bestAsc: 2 })],
+    ['town.save.v1', JSON.stringify({ xp: 1800, coins: 950, stats: { harvested: 40, fished: 12, cooked: 8, sold: 25, gathered: 18 } })],
+    ['faceoff.meta.v1', JSON.stringify({ career: { matches: 20, wins: 14, kills: 180, deaths: 90, headshots: 60 }, paints: ['a'], knives: ['k'] })],
+    ['renying-guest-profile', JSON.stringify({ rating: 1420, wins: 11, losses: 5, ink: 300, owned: ['h1'], skins: ['s1'] })],
+  ]);
+
+  let lang = 'zh';
+  const prefListeners = [];
+  const sandbox = {
+    window: null,
+    globalThis: null,
+    document: doc,
+    BB: {
+      auth: { status: 'out', user: null, name: 'TestPlayer', client: null, on() {} },
+      dev: { isSandbox: () => false },
+      prefs: {
+        get: (k) => (k === 'lang' ? lang : null),
+        set: () => {},
+        onChange: (fn) => prefListeners.push(fn),
+      },
+    },
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    },
+    console,
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  vm.runInNewContext(code, sandbox, { filename: 'bb-eco.js' });
+  let emitCount = 0;
+  sandbox.BB.eco.on(() => { emitCount++; });
+  vm.runInNewContext(uiCode, sandbox, { filename: 'bb-eco-ui.js' });
+
+  const trigger = doc.getElementById('bb-eco-trigger');
+  const modal = doc.getElementById('bb-eco-modal');
+  const body = doc.getElementById('bb-eco-db');
+  assert.ok(trigger, 'Stats trigger button must be mounted');
+  assert.ok(modal, 'Stats modal must be mounted');
+  assert.equal(modal.hidden, true);
+
+  emitCount = 0;
+  // Simulate clicking the homepage Stats trigger button (previously caused stack overflow)
+  trigger.click();
+  assert.equal(modal.hidden, false, 'Clicking Stats trigger must open the modal');
+  assert.ok(emitCount <= 1, `Expected at most 1 emit on Stats open, got ${emitCount}`);
+  assert.ok(body.innerHTML.includes('bb-st-kpis'), 'Overview KPIs must render');
+
+  // Switch through all 5 tabs and verify no crash or recursive emits
+  for (const tab of ['games', 'achievements', 'challenges', 'social', 'overview']) {
+    emitCount = 0;
+    sandbox.BB.eco.openStats(tab);
+    assert.equal(emitCount, 0, `Re-opening tab "${tab}" with unchanged localStorage must not emit`);
+    assert.ok(body.innerHTML.length > 50, `Tab "${tab}" must render non-empty content`);
+  }
+
+  // Verify English language toggle re-renders cleanly without crashing
+  lang = 'en';
+  for (const fn of prefListeners) fn('lang');
+  assert.equal(doc.getElementById('bb-eco-title').textContent, 'Player Statistics');
+
+  // Verify backdrop click closes modal cleanly
+  modal.dispatchEvent({ type: 'click', target: modal });
+  assert.equal(modal.hidden, true, 'Clicking backdrop must close Stats modal');
+});
+
 console.log(`\n${passed} passed, 0 failed`);

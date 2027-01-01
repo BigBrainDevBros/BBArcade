@@ -103,6 +103,11 @@
         "fixes": [
           {
             "game": "platform",
+            "text": "Fixed a critical infinite-recursion crash when clicking the homepage Stats button (triggered when any game had localStorage data): moved passive stat harvesting out of renderDrawer(), added re-entrancy guards, and suppressed no-op emits in BB.eco.syncGameStats/harvestLocalStats.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
             "text": "Hardened crash, memory leak, WebGL/2D rendering, and async transition stability across BBArcade and all four games (WebGL context recovery, 0x0 viewport guards, pagehide timer/worker cleanup, MutationObserver replacement for perpetual rAF polling, and try/finally deadlock prevention).",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
