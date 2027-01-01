@@ -1,10 +1,10 @@
 /* 菜单里的「声音按键」（面板 'sound'）：音乐、音效各五格，点哪格就多大声，点左边的图标开关这一样；底下是键位（触屏上是手指怎么点）。
    键位那一条「怎么玩」也用（keyCard）。 */
-import { h, openPanel, itemIcon, uiIcon, sfx } from './core.js';
+import { h, openPanel, itemIcon, uiIcon, sfx, isTouchUI } from './core.js';
 import { pix } from './pix.js';
 import { cssV2 } from './info.js';
 
-const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const coarse = isTouchUI;
 export const keycap = (t, wide) => h('kbd', { class: ['tn-b-kc', wide && 'wide'] }, t);
 const ikey = (name) => h('kbd', { class: 'tn-b-kc' }, uiIcon(name));
 const group = (what, ...k) => h('span', { class: 'tn-v-kgroup' }, h('span', { class: 'tn-v-kkeys' }, k), h('b', null, what));

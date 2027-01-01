@@ -752,6 +752,7 @@
     gateEl.className = 'bb-dev-gate';
     var card = document.createElement('div');
     card.className = 'bb-dev-gate-card';
+    card.setAttribute('data-bb-dismissible', '1');
     if (!isAuthorized()) {
       card.innerHTML = '<strong>Developer Mode</strong>'
         + '<div style="font-size:11px;color:#8b949e;margin:4px 0 12px;">Activate isolated sandbox testing, or enter BB_DEV_KEY for privileged access.</div>'
@@ -809,7 +810,11 @@
       card.querySelector('[data-act="cancel"]').addEventListener('click', closeGate);
     }
     gateEl.appendChild(card);
-    gateEl.addEventListener('click', function (ev) { if (ev.target === gateEl) closeGate(); });
+    if (window.BB && window.BB.ui && typeof window.BB.ui.wireDismiss === 'function') {
+      window.BB.ui.wireDismiss(gateEl, card, closeGate);
+    } else {
+      gateEl.addEventListener('click', function (ev) { if (ev.target === gateEl) closeGate(); });
+    }
     document.body.appendChild(gateEl);
   }
 
@@ -883,12 +888,59 @@
     };
   }
 
+  function bindAutoButton(btn, game, opts) {
+    if (!btn || !game) return function () {};
+    var o = opts || {};
+    var activeCls = o.activeClass || 'on';
+    var sync = function () {
+      var allowed = isAutoEnabled(game);
+      if (typeof o.isAllowed === 'function') allowed = allowed && !!o.isAllowed();
+      var active = allowed && isAutoActive(game);
+      btn.hidden = !allowed;
+      if (btn.classList) btn.classList.toggle(activeCls, active);
+      if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      if (typeof o.onSync === 'function') o.onSync(allowed, active);
+    };
+    var onClick = function (ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      if (!isAutoEnabled(game)) return;
+      var next = setAutoActive(game, !isAutoActive(game));
+      if (typeof o.onToggle === 'function') {
+        try { o.onToggle(next); } catch (e) { recordDiag(game, 'error', 'onToggle: ' + e.message, null); }
+      }
+      sync();
+    };
+    if (!btn._bbAutoBound) {
+      btn._bbAutoBound = true;
+      if (typeof btn.addEventListener === 'function') btn.addEventListener('click', onClick);
+    }
+    sync();
+    var off = onChange(sync);
+    return function () {
+      off();
+      if (typeof btn.removeEventListener === 'function') btn.removeEventListener('click', onClick);
+      btn._bbAutoBound = false;
+    };
+  }
+
   function onChange(fn) {
     if (typeof fn === 'function') listeners.push(fn);
     return function () {
       var idx = listeners.indexOf(fn);
       if (idx >= 0) listeners.splice(idx, 1);
     };
+  }
+
+  var avatarTaps = 0;
+  function recordAvatarTap() {
+    if (isAuthorized()) return false;
+    avatarTaps++;
+    if (avatarTaps >= 5) {
+      avatarTaps = 0;
+      activateSandbox();
+      return true;
+    }
+    return false;
   }
 
   try {
@@ -927,28 +979,25 @@
     window.addEventListener('pointercancel', clearHold);
     window.addEventListener('pointerleave', clearHold);
 
-    var avatarTaps = 0;
-    function recordAvatarTap() {
-      if (!isMobileDevice() || isAuthorized()) return false;
-      avatarTaps++;
-      if (avatarTaps >= 5) {
-        avatarTaps = 0;
-        activateSandbox();
-        return true;
-      }
-      return false;
-    }
-    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-      document.addEventListener('click', function (ev) {
-        var t = ev && ev.target;
-        if (t && typeof t.closest === 'function' && t.closest('#bb-acct-btn')) {
-          recordAvatarTap();
-        }
-      });
-    }
-
     var bindBrainGuards = function () {
       if (typeof document === 'undefined') return;
+      if (!window._bbAvatarTapBound) {
+        window._bbAvatarTapBound = true;
+        if (window.BB && window.BB.gestures && typeof window.BB.gestures.bindMultiTap === 'function') {
+          window.BB.gestures.bindMultiTap('#bb-acct-btn', {
+            count: 5,
+            shouldCount: function () { return !isAuthorized(); },
+            onTrigger: function () { activateSandbox(); }
+          });
+        } else if (typeof document.addEventListener === 'function') {
+          document.addEventListener('click', function (ev) {
+            var t = ev && ev.target;
+            if (t && typeof t.closest === 'function' && t.closest('#bb-acct-btn')) {
+              recordAvatarTap();
+            }
+          });
+        }
+      }
       var targets = document.querySelectorAll('#mark-brain, .mark-brain, .mark, #bb-acct-btn');
       for (var i = 0; i < targets.length; i++) {
         var el = targets[i];
@@ -1003,6 +1052,7 @@
     verifyKey: verifyKey,
     revoke: revoke,
     openUnlock: openUnlock,
+    recordAvatarTap: recordAvatarTap,
     isAuthorized: isAuthorized,
     isPrivileged: isPrivileged,
     isSandbox: isSandbox,
@@ -1026,6 +1076,7 @@
     getDiagLogs: function () { return diagLog.slice(); },
     clearDiagLogs: function () { diagLog = []; },
     mountAutoButton: mountAutoButton,
+    bindAutoButton: bindAutoButton,
     onChange: onChange
   };
 

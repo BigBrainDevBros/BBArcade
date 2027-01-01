@@ -8,7 +8,7 @@
    - 挑一个玩（面板 'choose'）：三张会动的大画，挑一张就带去、只教那一件。开场走完摆一次，以后从「怎么玩」里打开。
    教的时候左上角的指路卡先收着；教完指给他看，以后就看那张卡。
    只记在本地（跟着账号走）：localStorage['town.lessons.v1'] = { on, one, tail, all, fold, at, hits, skip, list, asked, fresh, walked, v }。不往游戏存档里写。 */
-import { h, uiRoot, uiIcon, anyIcon, useCss, sfx, tooltip, currentPanel, isOpen, openPanel, button, itemName } from './core.js';
+import { h, uiRoot, uiIcon, anyIcon, useCss, sfx, tooltip, currentPanel, isOpen, openPanel, button, itemName, isTouchUI } from './core.js';
 import { cssV2 } from './info.js';
 import { createScenes } from './scenes.js';
 import { lessonOf, WALK_PX, hear, finished, lesson, plan, moment, payoff, missing, brandNew, choices, handSeed, parts as partsOf } from '../guide/lessons.js';
@@ -16,7 +16,7 @@ import { lessonOf, WALK_PX, hear, finished, lesson, plan, moment, payoff, missin
 const KEY = 'town.lessons.v1';
 const PANEL_OF = { station: 'station', seedshop: 'seedshop', stove: 'cook', workbench: 'craft', loom: 'craft', xmas_tree: 'xmas', market: 'market' };
 const PAY_MS = 2600, BYE_MS = 12e3, STRAY_MS = 3500;
-const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const coarse = isTouchUI;
 function read() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
 
 export default function register(ui, game) {

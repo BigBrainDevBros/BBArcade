@@ -21,6 +21,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+QingKe+HuangYou&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600&family=ZCOOL+QingKe+HuangYou&display=swap"></noscript>
+<link rel="stylesheet" href="bb/bb-tokens.css">
+<link rel="stylesheet" href="bb/bb-ui.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="bb/bb-account.css">
 <link rel="stylesheet" href="bb/bb-eco-ui.css">
@@ -59,25 +61,26 @@
 <section class="bb-site-footer" id="bb-site-footer" aria-label="Big Brain Arcade Footer">
   <div class="bb-ft-inner">
     <div class="bb-ft-brand">
-      <span class="bb-ft-ver" id="bb-ft-ver">Big Brain Arcade v1.0.0</span>
+      <span class="bb-ft-ver" id="bb-ft-ver">Big Brain Arcade v1.1.0</span>
     </div>
     <nav class="bb-ft-cols" aria-label="Footer Navigation">
       <div class="bb-ft-col">
-        <span class="bb-ft-h">Games</span>
+        <span class="bb-ft-h" data-i18n="games">Games</span>
         <a href="zhapiville/">ZhapiVille</a>
         <a href="faceoff/">FaceOff</a>
         <a href="bladeshadow/">BladeShadow</a>
         <a href="changming/">ChangMing</a>
       </div>
       <div class="bb-ft-col">
-        <span class="bb-ft-h">Releases</span>
-        <a href="changelog/">Releases</a>
-        <a href="changelog/#history">Changelog History</a>
+        <span class="bb-ft-h" data-i18n="releases">Releases</span>
+        <a href="changelog/" data-i18n="rel_link">Releases</a>
+        <a href="changelog/#history" data-i18n="history_link">Changelog History</a>
         <button type="button" class="bb-ft-link-btn" id="bb-ft-whatsnew">What's New</button>
       </div>
       <div class="bb-ft-col">
-        <span class="bb-ft-h">Community</span>
+        <span class="bb-ft-h" data-i18n="community">Community</span>
         <button type="button" class="bb-ft-link-btn" id="bb-ft-feedback">Feedback</button>
+        <button type="button" class="bb-ft-link-btn" id="bb-ft-lang" aria-label="Toggle language">EN</button>
         <a href="https://github.com/BigBrainDevBros/BBArcade" target="_blank" rel="noopener">GitHub</a>
       </div>
     </nav>
@@ -98,6 +101,8 @@
 <script src="bb/hub-cozyville.js"></script>
 <script src="bb/hub-faceoff.js"></script>
 <script src="hub.js"></script>
+<script src="bb/bb-core.js"></script>
+<script src="bb/bb-ui.js"></script>
 <script src="bb/vendor/supabase.js"></script>
 <script src="bb/bb-config.js"></script>
 <script src="bb/bb-auth.js"></script>

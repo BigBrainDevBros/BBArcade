@@ -1,0 +1,78 @@
+/* Canonical Design Tokens & Cross-Device Ergonomics for Big Brain Arcade.
+ * Author: AMFI-Disable (unified desktop & mobile shell).
+ * Single source of truth for palette, z-index ladder, safe-area insets,
+ * hit-target sizing, input anti-zoom floors, and reduced-motion rules.
+ */
+:root {
+  --bb-bg: #0b0c1a;
+  --bb-surface: #121426;
+  --bb-surface-2: #15172b;
+  --bb-border: rgba(255, 255, 255, 0.09);
+  --bb-text: #efeefb;
+  --bb-muted: #a7a8c8;
+  --bb-accent: #ffc04a;
+  --bb-feat: #34d399;
+  --bb-imp: #60a5fa;
+  --bb-fix: #fb7185;
+  --bb-tech: #a78bfa;
+
+  /* Unified z-index ladder */
+  --bb-z-hud: 40;
+  --bb-z-nav: 60;
+  --bb-z-sheet: 200;
+  --bb-z-modal: 950;
+  --bb-z-toast: 9000;
+  --bb-z-dev: 9995;
+  --bb-z-curtain: 99998;
+
+  /* Safe-area insets */
+  --bb-safe-t: env(safe-area-inset-top, 0px);
+  --bb-safe-r: env(safe-area-inset-right, 0px);
+  --bb-safe-b: env(safe-area-inset-bottom, 0px);
+  --bb-safe-l: env(safe-area-inset-left, 0px);
+}
+
+html, body {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+button, a, [role="button"], input, select, textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (pointer: coarse) {
+  button, [role="button"], .bb-hit {
+    min-height: 44px;
+  }
+  input, select, textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+
+:root[data-bb-input="touch"] input,
+:root[data-bb-input="touch"] select,
+:root[data-bb-input="touch"] textarea {
+  font-size: max(16px, 1rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-bb-motion="normal"]) *,
+  :root:not([data-bb-motion="normal"]) *::before,
+  :root:not([data-bb-motion="normal"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-bb-motion="reduce"] *,
+:root[data-bb-motion="reduce"] *::before,
+:root[data-bb-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

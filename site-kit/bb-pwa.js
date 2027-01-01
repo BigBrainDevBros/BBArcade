@@ -170,7 +170,10 @@
 
     var explicit = false;
     try { explicit = root.sessionStorage.getItem(EXPLICIT_HUB_KEY) === '1'; } catch (e) {}
-    var last = !explicit ? loadLastRoute() : null;
+    var ecoResume = document.querySelector('.bb-resume');
+    var signedIn = !!(root.BB && root.BB.auth && root.BB.auth.status === 'in');
+    var ecoVisible = !!(ecoResume && !ecoResume.hidden) || signedIn;
+    var last = (!explicit && !ecoVisible) ? loadLastRoute() : null;
     if (last && !document.querySelector('.bb-pwa-resume')) {
       var pill = document.createElement('div');
       pill.className = 'bb-pwa-resume';
@@ -178,7 +181,8 @@
       var go = document.createElement('button');
       go.type = 'button';
       go.className = 'bb-pwa-resume-go';
-      go.textContent = '继续 ' + last.label;
+      var isEn = root.BB && root.BB.prefs && root.BB.prefs.get('lang') === 'en';
+      go.textContent = (isEn ? 'Continue ' : '继续 ') + last.label;
       go.addEventListener('click', function () {
         getCurtain().classList.add('on');
         setTimeout(function () { root.location.href = last.path; }, 90);
@@ -186,7 +190,7 @@
       var close = document.createElement('button');
       close.type = 'button';
       close.className = 'bb-pwa-resume-x';
-      close.setAttribute('aria-label', '关闭');
+      close.setAttribute('aria-label', isEn ? 'Close' : '关闭');
       close.textContent = '×';
       close.addEventListener('click', function () {
         clearLastRoute();
@@ -195,6 +199,14 @@
       pill.appendChild(go);
       pill.appendChild(close);
       document.body.appendChild(pill);
+    }
+    if (root.BB && root.BB.auth && typeof root.BB.auth.on === 'function') {
+      root.BB.auth.on(function () {
+        if (root.BB.auth.status === 'in') {
+          var existing = document.querySelector('.bb-pwa-resume');
+          if (existing) existing.remove();
+        }
+      });
     }
 
     if (root.navigator && 'serviceWorker' in root.navigator) {
@@ -205,12 +217,13 @@
           var bar = document.createElement('div');
           bar.className = 'bb-pwa-update';
           bar.setAttribute('role', 'status');
+          var isEn = root.BB && root.BB.prefs && root.BB.prefs.get('lang') === 'en';
           var txt = document.createElement('span');
-          txt.textContent = '有新版本可用';
+          txt.textContent = isEn ? 'Update available' : '有新版本可用';
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'bb-pwa-update-go';
-          btn.textContent = '更新';
+          btn.textContent = isEn ? 'Reload' : '更新';
           btn.addEventListener('click', function () { root.location.reload(); });
           bar.appendChild(txt);
           bar.appendChild(btn);
@@ -234,7 +247,7 @@
   var swipeStart = null;
   document.addEventListener('touchstart', function (e) {
     if (!e.touches || e.touches.length !== 1) { swipeStart = null; return; }
-    var panel = e.target && e.target.closest && e.target.closest('.sheet, .tn-panel, .bb-panel, .fm-box');
+    var panel = e.target && e.target.closest && e.target.closest('[data-bb-dismissible], .sheet, .tn-panel, .bb-panel, .fm-box, .bb-upd-card, .bb-fb-card, .bb-dev-modal, .bb-eco-dlg');
     if (!panel || panel.scrollTop > 2) { swipeStart = null; return; }
     var t = e.touches[0];
     swipeStart = { panel: panel, x: t.clientX, y: t.clientY, at: Date.now() };
@@ -248,7 +261,7 @@
     var panel = swipeStart.panel;
     swipeStart = null;
     if (dt < 500 && dy > 75 && Math.abs(dy) > Math.abs(dx) * 1.6 && panel.scrollTop <= 2) {
-      var closeBtn = panel.querySelector('.x, .tn-close, [data-close], [aria-label*="关闭"], [aria-label*="Close"]');
+      var closeBtn = panel.querySelector('[data-bb-close], .x, .tn-close, .bb-fb-x, .bb-upd-x, .bb-dev-close, .bb-eco-x, [data-close], [aria-label*="关闭"], [aria-label*="Close"]');
       if (closeBtn && typeof closeBtn.click === 'function') closeBtn.click();
     }
   }, { passive: true });

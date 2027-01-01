@@ -1,7 +1,7 @@
 /* Service Worker for Big Brain Arcade PWA.
    Precaches core Hub shell, uses stale-while-revalidate for static assets
    for fast cold Home Screen launches, and provides a clean offline fallback. */
-const CACHE = 'bb-arcade-v16';
+const CACHE = 'bb-arcade-v17';
 const SHELL = [
   './',
   './index.html',
@@ -9,6 +9,10 @@ const SHELL = [
   './style.css',
   './hub.js',
   './apple-touch-icon.png',
+  './bb/bb-tokens.css',
+  './bb/bb-ui.css',
+  './bb/bb-core.js',
+  './bb/bb-ui.js',
   './bb/bb-diag.js',
   './bb/bb-feedback.css',
   './bb/bb-feedback.js',

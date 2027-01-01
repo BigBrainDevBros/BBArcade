@@ -119,7 +119,10 @@
           if (r.ok || A.status === 'in') return end();
           go.disabled = false; go.classList.remove('busy'); fail(say(r), r.code === 'invalid_credentials' ? pass : null);
         });
-        if (!root.matchMedia || !root.matchMedia('(pointer: coarse)').matches) { try { name.focus({ preventScroll: true }); } catch (e) { /* 不要紧 */ } }
+        const isTouch = (root.BB && root.BB.env && typeof root.BB.env.isTouch === 'function')
+          ? root.BB.env.isTouch()
+          : !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches);
+        if (!isTouch) { try { name.focus({ preventScroll: true }); } catch (e) { /* 不要紧 */ } }
       };
       draw();
     });

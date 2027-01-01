@@ -69,8 +69,8 @@ assert.equal(cl.meta.baselineVersion, 'v1.0.0');
 assert(cl.contributors['AMFI-Disable'] && cl.contributors['AMFI-Disable'].color, 'AMFI-Disable contributor color missing');
 assert(cl.contributors['LuffyXing55'] && cl.contributors['LuffyXing55'].color, 'LuffyXing55 contributor color missing');
 assert(!cl.contributors.Even && !cl.contributors.Luffy, 'Personal names should be replaced with GitHub usernames');
-assert(Array.isArray(cl.releases) && cl.releases.length >= 1);
-assert.equal(cl.releases[0].version, 'v1.0.0', 'Top baseline release should be v1.0.0');
+assert(Array.isArray(cl.releases) && cl.releases.length >= 2);
+assert.equal(cl.releases[0].version, 'v1.1.0', 'Top release should be v1.1.0');
 for (const rel of cl.releases) {
   assert(/^v\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/.test(rel.version), `Invalid version: ${rel.version}`);
   assert(/^\d{4}-\d{2}-\d{2}$/.test(rel.date), `Invalid date: ${rel.date}`);
@@ -93,20 +93,48 @@ for (const rel of cl.releases) {
   }
 }
 
+// 3b. Test bb-core.js reactive env, prefs mirroring & shell helpers
+const coreSrc = fs.readFileSync(path.join(ROOT, 'site-kit', 'bb-core.js'), 'utf8');
+const coreStore = new Map();
+const coreSandbox = {
+  globalThis: null,
+  innerWidth: 390,
+  location: { hostname: 'bbarcade.fun', pathname: '/faceoff/', search: '', protocol: 'https:' },
+  localStorage: { getItem: (k) => coreStore.get(k) || null, setItem: (k, v) => coreStore.set(k, String(v)), removeItem: (k) => coreStore.delete(k) },
+  sessionStorage: { getItem: () => null, setItem: () => {} },
+  matchMedia: (q) => ({ matches: q.includes('pointer: coarse') }),
+  URLSearchParams,
+  CustomEvent: class CustomEvent { constructor(t, o) { this.type = t; this.detail = o && o.detail; } }
+};
+coreSandbox.globalThis = coreSandbox;
+vm.runInNewContext(coreSrc, coreSandbox);
+assert.equal(coreSandbox.BB.env.get().viewport, 'compact');
+assert.equal(coreSandbox.BB.env.isTouch(), true);
+coreSandbox.BB.prefs.set('lang', 'en');
+assert.equal(coreStore.get('renying-lang'), 'en', 'BB.prefs lang must mirror to renying-lang');
+assert.equal(JSON.parse(coreStore.get('faceoff.settings.v1')).lang, 'en', 'BB.prefs lang must mirror to faceoff.settings.v1');
+assert.equal(coreSandbox.BB.shell.isOnArcade(), true);
+
 // 4. Built-site integration checks (when SITE arg provided)
 if (SITE) {
-  for (const f of ['bb/bb-diag.js', 'bb/bb-feedback.js', 'bb/bb-feedback.css', 'bb/bb-changelog-home.js', 'bb/bb-changelog-home.css', 'changelog/index.html', 'changelog/changelog.json']) {
+  for (const f of ['bb/bb-tokens.css', 'bb/bb-ui.css', 'bb/bb-core.js', 'bb/bb-ui.js', 'bb/bb-diag.js', 'bb/bb-feedback.js', 'bb/bb-feedback.css', 'bb/bb-changelog-home.js', 'bb/bb-changelog-home.css', 'changelog/index.html', 'changelog/changelog.json']) {
     assert(fs.existsSync(path.join(SITE, f)), `Missing built file: ${f}`);
   }
   const hubHtml = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
+  assert(hubHtml.includes('bb-tokens.css') && hubHtml.includes('bb-ui.css') && hubHtml.includes('bb-core.js') && hubHtml.includes('bb-ui.js'), 'index.html missing shared shell assets');
   assert(hubHtml.includes('bb-changelog-home.js'), 'index.html missing bb-changelog-home.js');
   assert(hubHtml.includes('bb-site-footer'), 'index.html missing bb-site-footer section');
-  assert(hubHtml.includes('Big Brain Arcade v1.0.0'), 'index.html missing concise version string');
+  assert(hubHtml.includes('Big Brain Arcade v1.1.0'), 'index.html missing concise version string');
   assert(hubHtml.includes('changelog/#history'), 'index.html missing Changelog History footer link');
+  assert(hubHtml.includes('bb-ft-lang'), 'index.html missing EN/ZH language toggle');
   const homeClJs = fs.readFileSync(path.join(SITE, 'bb', 'bb-changelog-home.js'), 'utf8');
   assert(homeClJs.includes('bb.seen.version'), 'bb-changelog-home.js missing seen-version persistence');
   for (const g of ['changming', 'zhapiville', 'faceoff', 'bladeshadow']) {
     const html = fs.readFileSync(path.join(SITE, g, 'index.html'), 'utf8');
+    assert(html.includes('bb-tokens.css'), `${g}/index.html missing bb-tokens.css`);
+    assert(html.includes('bb-ui.css'), `${g}/index.html missing bb-ui.css`);
+    assert(html.includes('bb-core.js'), `${g}/index.html missing bb-core.js`);
+    assert(html.includes('bb-ui.js'), `${g}/index.html missing bb-ui.js`);
     assert(html.includes('bb-diag.js'), `${g}/index.html missing bb-diag.js`);
     assert(html.includes('bb-feedback.js'), `${g}/index.html missing bb-feedback.js`);
   }

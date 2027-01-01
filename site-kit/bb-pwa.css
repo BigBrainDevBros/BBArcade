@@ -111,8 +111,9 @@ html.bb-standalone .bb-credit {
   .bulbs { display: none; }
 }
 
-@media (max-height: 460px) and (pointer: coarse) {
-  #bb-portal-link { display: none; }
+html.fm-inmatch #bb-portal-link,
+body.touch-game-active #bb-portal-link {
+  display: none;
 }
 
 /* Shared collapsible mobile tray helpers (theme-agnostic) */

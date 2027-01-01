@@ -3,7 +3,7 @@
    - 翻一页就到：手艺、邻居、小镇、信箱、设置，都在面板旁边那一排翻页签上（book.js）。
    - 有事才冒出来：状态卡下面那一排 .tn-v-leftrow（该挑 / 该升级手艺了、来信了、指路收起来了），没事就是空的；最宽和状态卡一样，多了往下折。
    快捷栏跟着场景变：自己家里列背包里的家具；广场、别人城里、别人家里只留四件工具。 */
-import { h, uiRoot, uiIcon, itemIcon, anyIcon, iconButton, tooltip, itemName, num, sfx, bindKey, isOpen, onPanelChange, currentPanel, SEASON_ZH, openByName, closePanel, toast, dayText } from './core.js';
+import { h, uiRoot, uiIcon, itemIcon, anyIcon, iconButton, tooltip, itemName, num, sfx, bindKey, isOpen, onPanelChange, currentPanel, SEASON_ZH, openByName, closePanel, toast, dayText, isTouchUI } from './core.js';
 import { cssV2, craftInfo, THEME_ICON, trialOn, runText } from './info.js';
 import { createTopbar } from './topbar.js';
 import { createLevelRow, initLevelBanner } from './level.js';
@@ -21,8 +21,11 @@ export function initHud(ui, game) {
   root.appendChild(hud);
   const R = game.rules;
   const T = R.time || {};
-  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  if (coarse) hud.classList.add('tn-coarse');
+  const syncCoarse = () => hud.classList.toggle('tn-coarse', isTouchUI());
+  syncCoarse();
+  if (globalThis.BB && globalThis.BB.env && typeof globalThis.BB.env.onChange === 'function') {
+    globalThis.BB.env.onChange(syncCoarse);
+  }
 
   // ------------------------------------------------------------ 左上角
   const full = ui.full = createFull(game);   // 吃饱了：一只小碗，外面一圈是还剩多久

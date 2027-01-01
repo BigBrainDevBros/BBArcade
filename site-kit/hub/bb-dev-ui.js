@@ -35,9 +35,16 @@
   function ensureModal() {
     if (backdrop) return backdrop;
     backdrop = el('div', { class: 'bb-dev-backdrop', hidden: true });
-    backdrop.addEventListener('click', function (ev) {
-      if (ev.target === backdrop) close();
-    });
+    if (window.BB && window.BB.ui && typeof window.BB.ui.wireDismiss === 'function') {
+      window.BB.ui.wireDismiss(backdrop, null, close);
+    } else {
+      backdrop.addEventListener('click', function (ev) {
+        if (ev.target === backdrop) close();
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && backdrop && !backdrop.hidden) close();
+      });
+    }
     document.body.appendChild(backdrop);
     return backdrop;
   }
@@ -100,13 +107,14 @@
           lines.push('[' + (pass ? 'PASS' : 'WARN') + '] ' + name + (note ? ' - ' + note : ''));
         };
         var s = dev().getState();
+        var env = (window.BB && window.BB.env && typeof window.BB.env.get === 'function') ? window.BB.env.get() : null;
         ok('Auth & Developer Session', s.authorized, 'role=' + (s.role || 'none'));
         ok('Sandbox Isolation', dev().isSandbox() || !s.auto_mode_enabled, 'isolated=' + s.sandbox_isolated);
         ok('Eco SDK Loaded', !!(window.BB && window.BB.eco), window.BB && window.BB.eco ? 'ok' : 'missing');
-        ok('Viewport / Safe Area', typeof CSS !== 'undefined' && CSS.supports && CSS.supports('padding-top: env(safe-area-inset-top)'), window.innerWidth + 'x' + window.innerHeight);
-        ok('Touch / Coarse Pointer', typeof matchMedia === 'function', (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'mobile' : 'desktop');
+        ok('Viewport / Safe Area', typeof CSS !== 'undefined' && CSS.supports && CSS.supports('padding-top: env(safe-area-inset-top)'), window.innerWidth + 'x' + window.innerHeight + (env ? ' (' + env.viewport + ')' : ''));
+        ok('Input Modality', true, env ? (env.input + (env.standalone ? ' · standalone' : '')) : ((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'touch' : 'mouse'));
         var targets = [
-          { name: 'ZhapiVille', url: 'cozyville/index.html' },
+          { name: 'ZhapiVille', url: 'zhapiville/index.html' },
           { name: 'FaceOff', url: 'faceoff/index.html' },
           { name: 'BladeShadow', url: 'bladeshadow/index.html' },
           { name: 'ChangMing', url: 'changming/index.html' }
@@ -375,7 +383,7 @@
     var s = dev().getState();
     var body = el('div', { class: 'bb-dev-body' });
 
-    var modal = el('div', { class: 'bb-dev-modal' }, [
+    var modal = el('div', { class: 'bb-dev-modal', 'data-bb-dismissible': '1' }, [
       el('div', { class: 'bb-dev-hd' }, [
         el('div', {}, [
           el('h2', { text: 'Developer Portal' }),

@@ -65,19 +65,22 @@ assert.equal(prodKeyRes.privileged, false, 'production build without local hash 
 const testKey = 'ephemeral-' + crypto.randomBytes(12).toString('hex');
 const testHash = crypto.createHash('sha256').update(testKey, 'utf8').digest('hex');
 
-// 3. Desktop sessionStorage persists across same-tab game navigation & clears on revoke
+// 3. Desktop & mobile share unified five-tap/click activation with upstream storage isolation
 const ds = makeStorage();
 const desktopDev = makeEnv(testHash, { mobile: false, sessionStorage: ds });
-desktopDev.activateSandbox();
+for (let i = 0; i < 4; i++) assert.equal(desktopDev.recordAvatarTap(), false, '4 clicks must not activate yet');
+assert.equal(desktopDev.recordAvatarTap(), true, '5th click activates sandbox on desktop');
 assert.equal(makeEnv(testHash, { mobile: false, sessionStorage: ds }).isAuthorized(), true, 'desktop keeps sandbox within same tab session');
 const privRes = await desktopDev.verifyKey(testKey);
 assert.equal(privRes.privileged, true, 'valid BB_DEV_KEY unlocks privileged mode');
 desktopDev.revoke();
 assert.equal(makeEnv(testHash, { mobile: false, sessionStorage: ds }).isAuthorized(), false, 'revoke clears desktop session');
 
-// 4. Mobile localStorage persists across reloads & clears on revoke / key rotation
+// 4. Mobile five-tap activation, persistence, speed scaling & key rotation
 const ms = makeStorage();
 const mobileDev = makeEnv(testHash, { mobile: true, localStorage: ms });
+for (let i = 0; i < 4; i++) assert.equal(mobileDev.recordAvatarTap(), false);
+assert.equal(mobileDev.recordAvatarTap(), true, '5th tap activates sandbox on mobile');
 await mobileDev.verifyKey(testKey);
 await mobileDev.updateSettings({ speed_multiplier: 500 });
 assert.ok(!JSON.stringify([...ms._map.values()]).includes(testKey), 'raw key must never be persisted');
@@ -88,7 +91,29 @@ assert.equal(mobileReloaded.speedMultiplier(), 500);
 mobileReloaded.revoke();
 assert.equal(makeEnv(testHash, { mobile: true, localStorage: ms }).isAuthorized(), false);
 
-// Key rotation invalidates stored mobile privileged session
+// bindAutoButton syncs hidden, aria-pressed, and active class
+const autoClasses = new Set();
+const attrs = {};
+const autoListeners = {};
+const mockBtn = {
+  hidden: true,
+  classList: { toggle: (c, on) => (on ? autoClasses.add(c) : autoClasses.delete(c)) },
+  setAttribute: (k, v) => { attrs[k] = v; },
+  addEventListener: (t, fn) => { autoListeners[t] = fn; },
+  removeEventListener: (t) => { delete autoListeners[t]; }
+};
+const unbindAuto = desktopDev.bindAutoButton(mockBtn, 'changming');
+assert.equal(mockBtn.hidden, true);
+desktopDev.activateSandbox();
+assert.equal(mockBtn.hidden, false);
+assert.equal(attrs['aria-pressed'], 'false');
+autoListeners.click({ stopPropagation() {} });
+assert.equal(attrs['aria-pressed'], 'true');
+assert.ok(autoClasses.has('on'));
+unbindAuto();
+desktopDev.revoke();
+
+// Key rotation invalidates stored privileged session
 await mobileDev.verifyKey(testKey);
 const rotatedHash = crypto.createHash('sha256').update('rotated-key-999999', 'utf8').digest('hex');
 assert.equal(makeEnv(rotatedHash, { mobile: true, localStorage: ms }).isAuthorized(), false);

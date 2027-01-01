@@ -1,0 +1,69 @@
+/* Shared Adaptive Dialog, Sheet & Collapsible Tray Primitives for Big Brain Arcade.
+ * Author: AMFI-Disable (unified desktop & mobile UI layer).
+ */
+.bb-ui-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--bb-z-modal, 950);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: max(12px, var(--bb-safe-t, env(safe-area-inset-top, 0px)))
+           max(12px, var(--bb-safe-r, env(safe-area-inset-right, 0px)))
+           max(12px, var(--bb-safe-b, env(safe-area-inset-bottom, 0px)))
+           max(12px, var(--bb-safe-l, env(safe-area-inset-left, 0px)));
+  background: rgba(7, 8, 18, 0.74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.bb-ui-backdrop[hidden] { display: none !important; }
+
+.bb-ui-dialog {
+  width: min(480px, 100%);
+  max-height: min(84dvh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bb-surface, #121426);
+  border: 1px solid var(--bb-border, rgba(255, 255, 255, 0.09));
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  color: var(--bb-text, #efeefb);
+  font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+}
+
+@media (min-width: 681px) {
+  .bb-ui-backdrop { align-items: center; }
+}
+
+/* Shared collapsible mobile tray helpers (theme-agnostic) */
+.bb-tray-toggle { display: none; touch-action: manipulation; }
+@media (max-width: 760px), (pointer: coarse) {
+  .bb-tray-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .bb-tray:not(.open) { display: none !important; }
+}
+
+/* Shared subtle active indicator dot on native AUTO buttons */
+[aria-label="AUTO"][aria-pressed="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: bbAutoPulse 1.4s ease-in-out infinite;
+}
+@keyframes bbAutoPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [aria-label="AUTO"][aria-pressed="true"]::before { animation: none; }
+}
