@@ -18239,7 +18239,7 @@ try { document.activeElement.blur(); } catch (e) {}
 try { cv.focus(); } catch (e) {}
 try { window.focus(); } catch (e) {}
 }
-let ctx = cv.getContext('2d');
+let ctx = cv ? cv.getContext('2d') : null;
 let W = 0, H = 0, DPR = 1;
 const STEP = 1 / 120;                 // 逻辑每秒 120 次，在高刷屏上更顺
 const GAME_SPEED = 1.2;
@@ -21031,37 +21031,86 @@ if (networkInput) { if (hadCombo) foe.lastComboHits = oldCombo; else delete foe.
 let devAutoBrain = null;
 let devAutoTimer = null;
 let devAutoEndTicks = 0;
+let devAutoRound = -1;
+let devAutoLastX = null;
+let devAutoStuckFrames = 0;
+function devAutoDiag(level, msg) {
+try {
+if (typeof window !== 'undefined' && window.BB && window.BB.dev && typeof window.BB.dev.recordDiag === 'function') {
+window.BB.dev.recordDiag('bladeshadow', level, msg, null);
+}
+} catch (_) {}
+}
 function devAutoEnabled() {
 return !!(typeof window !== 'undefined' && window.BB && window.BB.dev && typeof window.BB.dev.isAutoEnabled === 'function' && window.BB.dev.isAutoEnabled('bladeshadow'));
 }
 function devAutoActive() {
 return !!(devAutoEnabled() && typeof window.BB.dev.isAutoActive === 'function' && window.BB.dev.isAutoActive('bladeshadow'));
 }
+function devAutoFallbackMove(f, foe) {
+const dist = Math.abs(f.x - foe.x);
+human[0].held.left = false;
+human[0].held.right = false;
+human[0].held.down = false;
+if (dist > 115) {
+human[0].held[foe.x > f.x ? 'right' : 'left'] = true;
+if (dist > 240 && f.dashCD <= 0) human[0].press('dash');
+} else {
+human[0].press('atk');
+if (f.skillCD <= 0) human[0].press('skill');
+}
+}
 function devAutoThink(f) {
+try {
 if (!devAutoActive() || M.mode === 'net' || (typeof NET !== 'undefined' && NET.isRanked) || RESIM || REPLAY.on || M.watchAi || M.mode === 'demo' || !f || f.hidden || f.hp <= 0 || M.phase !== 'fight') return;
 const foe = foeOf(f);
 if (!foe) return;
-if (f.meter >= 100 && foe.hp > 0 && Math.abs(f.x - foe.x) < 280) {
-try { f.press('ult'); return; } catch (e) { /* fall through */ }
+if (devAutoRound !== M.round || !devAutoBrain || devAutoBrain.ctrl !== human[0]) {
+devAutoRound = M.round;
+devAutoBrain = new AIBrain(human[0], 'god');
+devAutoLastX = f.x;
+devAutoStuckFrames = 0;
 }
-if (!devAutoBrain || devAutoBrain.ctrl !== human[0]) devAutoBrain = new AIBrain(human[0], 'god');
-try { devAutoBrain.think(f, foe); } catch (e) {
-try {
+if (f.meter >= 100 && foe.hp > 0 && Math.abs(f.x - foe.x) < 280) {
+human[0].press('special');
+return;
+}
 const dist = Math.abs(f.x - foe.x);
-human[0].clear();
-if (dist > 110) human[0].hold(foe.x > f.x ? 'right' : 'left');
-else f.press('light');
-} catch (_) { /* keep loop safe */ }
+if (devAutoLastX !== null && Math.abs(f.x - devAutoLastX) < 1 && dist > 150) {
+devAutoStuckFrames++;
+} else {
+devAutoStuckFrames = 0;
+}
+devAutoLastX = f.x;
+if (devAutoStuckFrames >= 45) {
+devAutoStuckFrames = 0;
+devAutoFallbackMove(f, foe);
+return;
+}
+try {
+devAutoBrain.think(f, foe);
+} catch (e) {
+devAutoDiag('warn', 'AUTO AIBrain fallback: ' + (e && e.message ? e.message : String(e)));
+devAutoFallbackMove(f, foe);
+}
+} catch (err) {
+devAutoDiag('error', 'AUTO think error: ' + (err && err.message ? err.message : String(err)));
 }
 }
 function devAutoStep() {
+try {
 if (!devAutoActive()) return;
 const el = (id) => document.getElementById(id);
 const on = (id) => { const n = el(id); return !!(n && n.classList.contains('on')); };
+const vis = (id) => { const n = el(id); return !!(n && !n.classList.contains('hidden') && n.style.display !== 'none'); };
 if (M.mode === 'net' || (typeof NET !== 'undefined' && NET.isRanked) || on('netp')) return;
-if (on('pause') && el('pRes')) { el('pRes').click(); return; }
+if (on('pause') && el('resumeBtn')) { el('resumeBtn').click(); return; }
 if (on('langPrompt') && el('lpPickZh')) { el('lpPickZh').click(); return; }
 if (on('tutask') && el('tutNo')) { el('tutNo').click(); return; }
+if (on('tutdone') && el('tutCpu')) { el('tutCpu').click(); return; }
+if (vis('rkReveal')) { el('rkReveal').click(); return; }
+if (vis('modal2v2') && el('btn2v2GoLocal')) { el('btn2v2GoLocal').click(); return; }
+if (vis('modalRouge') && el('btnRougeGoLocal')) { el('btnRougeGoLocal').click(); return; }
 if (on('menu') && el('mPlay')) { el('mPlay').click(); return; }
 if (on('single') && el('goBtn')) { el('goBtn').click(); return; }
 if (on('mapBriefing') && el('mbContinueBtn')) { el('mbContinueBtn').click(); return; }
@@ -21076,18 +21125,28 @@ if (on('towerModal')) {
 const c = document.querySelector('#towerChoices button');
 if (c) { c.click(); return; }
 }
+if (on('tournament') && el('tourNextBtn') && !el('tourNextBtn').disabled) { el('tourNextBtn').click(); return; }
 if (on('sagaTalk') && el('sagaTalk')) { el('sagaTalk').click(); return; }
 if (on('end')) {
 devAutoEndTicks++;
-if (devAutoEndTicks >= 2 && el('againBtn')) { devAutoEndTicks = 0; el('againBtn').click(); }
+if (devAutoEndTicks >= 2) {
+devAutoEndTicks = 0;
+const again = el('againBtn');
+if (again && again.style.display !== 'none' && !again.disabled) { again.click(); return; }
+const menuB = el('menuBtn');
+if (menuB) { menuB.click(); return; }
+}
 return;
 }
 if (on('forestEnd')) {
 const nx = el('feNext');
-if (nx && !nx.disabled && !nx.hidden) { nx.click(); return; }
+if (nx && !nx.disabled && !nx.hidden && nx.style.display !== 'none') { nx.click(); return; }
 if (el('feAgain')) { el('feAgain').click(); return; }
 }
 devAutoEndTicks = 0;
+} catch (err) {
+devAutoDiag('error', 'AUTO step error: ' + (err && err.message ? err.message : String(err)));
+}
 }
 function syncDevAutoBtns() {
 if (typeof document === 'undefined') return;
@@ -21112,12 +21171,14 @@ if (!devAutoEnabled()) return;
 const next = window.BB.dev.setAutoActive('bladeshadow', !devAutoActive());
 if (!next && human && human[0]) human[0].clear();
 devAutoBrain = null;
+devAutoRound = -1;
+devAutoStuckFrames = 0;
 syncDevAutoBtns();
 });
 }
 }
 if (active && !devAutoTimer) devAutoTimer = setInterval(devAutoStep, 450);
-else if (!active && devAutoTimer) { clearInterval(devAutoTimer); devAutoTimer = null; devAutoEndTicks = 0; }
+else if (!active && devAutoTimer) { clearInterval(devAutoTimer); devAutoTimer = null; devAutoEndTicks = 0; devAutoStuckFrames = 0; }
 }
 let devAutoHooked = false;
 function initDevAuto() {
@@ -29001,7 +29062,7 @@ return { c, l, id, C, story, stgName, boss: false, waves, K: waveK(1 + g * 0.45)
 function nextStage(S) { return S.l < 4 ? [S.c, S.l + 1] : S.c < CHAPTERS.length - 1 ? [S.c + 1, 0] : null; }
 let STAGE_STARS = {};
 try { STAGE_STARS = JSON.parse(localStorage.getItem('renying-stage') || '{}') || {}; } catch (e) {}
-function stageOpen(c, l) { return (c === 0 && l === 0) || l === 0 || !!STAGE_STARS[l > 0 ? stageId(c, l - 1) : stageId(c - 1, 4)]; }
+function stageOpen(c, l) { return (typeof bbDevUnlockAll === 'function' && bbDevUnlockAll()) || (c === 0 && l === 0) || l === 0 || !!STAGE_STARS[l > 0 ? stageId(c, l - 1) : stageId(c - 1, 4)]; }
 let STAGE = null, stageCh = -1;
 function renderStages() {
 if (stageCh < 0) { stageCh = 0; for (let c = 0; c < CHAPTERS.length; c++) if ( STAGE_STARS[stageId(c, 0)] ) stageCh = c; }
@@ -35759,6 +35820,10 @@ if (real > 0 && !paused) { simTick(real); if (M.mode === 'net') netTick(real); }
 } catch (e) { bgWorker = null; }
 }
 document.addEventListener('visibilitychange', () => bgWorkerSet(document.hidden));
+window.addEventListener('pagehide', () => {
+bgWorkerSet(false);
+if (bgUrl) { try { URL.revokeObjectURL(bgUrl); } catch (e) {} bgUrl = ''; }
+});
 if (document.hidden) bgWorkerSet(true);
 const EXT = { on: false, url: '' };
 function openQfx() {
@@ -46901,9 +46966,16 @@ const skKey = typeof fOrKey === 'string' ? fOrKey : (fOrKey && fOrKey.skinKey);
 const sk = skKey && SKINS[skKey];
 return (sk && sk.skillNames && sk.skillNames.ult) || '';
 }
+function bbDevUnlockAll() {
+try {
+const d = typeof window !== 'undefined' && window.BB && window.BB.dev;
+if (!d) return false;
+return typeof d.isUnlockAllActive === 'function' ? !!d.isUnlockAllActive() : !!(typeof d.isAuthorized === 'function' && d.isAuthorized());
+} catch (e) { return false; }
+}
 function freeSkinEvent(now = Date.now()) { return now >= FREE_SKIN_EVENT.start && now < FREE_SKIN_EVENT.end; }
 function freeSkinDaysLeft() { return Math.max(0, Math.ceil((FREE_SKIN_EVENT.end - Date.now()) / 86400e3)); }
-function skinOwned(k) { return !k || (PROF.skins || []).includes(k) || OFFLINE_BUILD || (freeSkinEvent() && !(SKINS[k] && SKINS[k].cs)); }
+function skinOwned(k) { return !k || (PROF.skins || []).includes(k) || OFFLINE_BUILD || bbDevUnlockAll() || (freeSkinEvent() && !(SKINS[k] && SKINS[k].cs)); }
 function bestSkin(id) {
 let best = '', bw = 0;
 for (const [k, v] of Object.entries(SKINS)) {
@@ -47002,7 +47074,7 @@ if (PROF.guest && (PROF.redeemedCodes || []).includes('ZODIAC2026STAR')) {   // 
 const zod = new Set(getZodiacSkinKeys());
 PROF.skins = (PROF.skins || []).filter(k => !zod.has(k));
 }
-if (!OFFLINE_BUILD && !freeSkinEvent() && PROF.equip) {
+if (!OFFLINE_BUILD && !bbDevUnlockAll() && !freeSkinEvent() && PROF.equip) {
 const ownedSkins = new Set(PROF.skins || []);
 for (const [cid, sk] of Object.entries(PROF.equip)) {
 if (sk && !ownedSkins.has(sk)) delete PROF.equip[cid];
@@ -52899,6 +52971,13 @@ BASTION_PROF.stats = Object.assign({}, d.stats, BASTION_PROF.stats || {});
 if (!(BASTION_PROF.level >= 1)) BASTION_PROF.level = 1;
 if (!(BASTION_PROF.xp >= 0)) BASTION_PROF.xp = 0;
 if (!Array.isArray(BASTION_PROF.bag)) BASTION_PROF.bag = d.bag;
+if (typeof bbDevUnlockAll === 'function' && bbDevUnlockAll() && typeof BASTION_COMPANIONS !== 'undefined') {
+const cur = Array.isArray(BASTION_PROF.comp.unlocked) ? BASTION_PROF.comp.unlocked : [];
+for (const c of BASTION_COMPANIONS) {
+if (!cur.includes(c.id)) cur.push(c.id);
+}
+BASTION_PROF.comp.unlocked = cur;
+}
 return BASTION_PROF;
 }
 function bastionSave() {
@@ -58585,7 +58664,7 @@ if (cd > 0) scCdCut(f, STEP * cd);
 if (scReso(f, 'lei') && M.phase === 'fight') { f.sc.rl = (f.sc.rl || 0) + STEP; if (f.sc.rl >= 8) { f.sc.rl = 0; scBolt(f, foe.x, 24); } }
 if (scReso(f, 'feng')) f.dashCD = Math.max(0, f.dashCD - STEP * 0.25);
 }
-function scLegendUnlocked() { const n = typeof gbossKills === 'function' ? gbossKills() : 0; return SCROLLS.filter(s => s.r === 'l').slice(0, n).map(s => s.id); }
+function scLegendUnlocked() { if (typeof bbDevUnlockAll === 'function' && bbDevUnlockAll()) return SCROLLS.filter(s => s.r === 'l').map(s => s.id); const n = typeof gbossKills === 'function' ? gbossKills() : 0; return SCROLLS.filter(s => s.r === 'l').slice(0, n).map(s => s.id); }
 function scPool(heroId) {
 const legend = new Set(scLegendUnlocked());
 return SCROLLS.filter(s => (!s.h || s.h === heroId) && (s.r !== 'l' || legend.has(s.id)));
@@ -60496,6 +60575,10 @@ $id('bdTimerFg').style.strokeDashoffset = '0';
 competitiveDraftRender();
 competitiveDraftStopTimer();
 competitiveDraftTimer = setInterval(() => {
+if (currentScreen !== 'buffDraft') {
+competitiveDraftStopTimer();
+return;
+}
 const d = competitiveDraft;
 const now = Date.now();
 if (d && !d.doneLocal) {
@@ -62875,15 +62958,22 @@ refocusGame();
 }
 }, true);
 function resize() {
-const r = cv.getBoundingClientRect(); W = r.width || innerWidth; H = r.height || innerHeight;
+if (!cv) return;
+const r = cv.getBoundingClientRect();
+W = Math.max(1, r.width || innerWidth || 1);
+H = Math.max(1, r.height || innerHeight || 1);
 DPR = Math.min(window.devicePixelRatio || 1, 2);
 const q = SETTINGS.quality;
 if (q === 'low') DPR = Math.min(window.devicePixelRatio || 1, 0.85);
 else if (q === 'mid') DPR = Math.min(window.devicePixelRatio || 1, 1.25);
 else DPR = Math.min(window.devicePixelRatio || 1, 2);
 DPR = Math.max(0.5, DPR);
-cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+cv.width = Math.max(1, Math.round(W * DPR));
+cv.height = Math.max(1, Math.round(H * DPR));
 }
+window.addEventListener('pagehide', () => {
+if (bgAiTimer) { clearInterval(bgAiTimer); bgAiTimer = null; }
+});
 window.addEventListener('resize', resize);
 resize();
 setMenuHero(menuHeroPick());
@@ -67034,11 +67124,21 @@ set(v) { loadLocal(v); },
 });
 let LOCAL_V;
 if (PRE_ARMORY && typeof PRE_ARMORY === 'object') setTimeout(() => { if (!ST && MODE !== 'server') { loadLocal(PRE_ARMORY); migrateLocal(); } }, 0);
-function unlockOfflineArmory(s) {
+const devUnlockOn = () => {
+try {
+return !!(window.BB && window.BB.dev && (
+(typeof window.BB.dev.isUnlockAllActive === 'function' && window.BB.dev.isUnlockAllActive()) ||
+(typeof window.BB.dev.isAuthorized === 'function' && window.BB.dev.isAuthorized())
+));
+} catch (e) { return false; }
+};
+function unlockOfflineArmory(s, src = 'offline') {
 s.badgeGift = 1;
-s.badgeOwned = Object.fromEntries(Object.keys(C.BADGES).map(id => [id, 'purpgold']));
+s.badgeOwned = Object.fromEntries(Object.keys(C.BADGES || {}).map(id => [id, 'purpgold']));
+s.petOwned = Object.fromEntries(Object.keys(C.PETS || {}).map(id => [id, 'immortal']));
 s.badgeSigils = Math.max(99, s.badgeSigils || 0);
-s.heroKOs = Object.fromEntries(C.HERO_IDS.map(id => [id, Math.max(300, s.heroKOs[id] || 0)]));
+s.heroKOs = Object.fromEntries(C.HERO_IDS.map(id => [id, Math.max(300, (s.heroKOs && s.heroKOs[id]) || 0)]));
+if (src === 'offline') {
 s.stances = Object.fromEntries(C.HERO_IDS.map(id => [id, 1]));
 const equipped = new Set(Object.values(s.badgeEquip));
 const freeHeroes = C.HERO_IDS.filter(id => !s.badgeEquip[id]);
@@ -67049,19 +67149,28 @@ if (!hero) break;
 s.badgeEquip[hero] = id;
 equipped.add(id);
 }
+}
+s.skillUnlocks = s.skillUnlocks || {};
+for (const id of C.HERO_IDS) {
+s.skillUnlocks[id] = { q: ['std', 'swift', 'heavy'], r: ['std', 'swift', 'heavy'], e: ['std', 'swift', 'heavy'] };
+}
 const env = envBase();
 for (const key of Object.keys(C.ITEM)) {
-if (!s.inv.some(item => item.k === key)) C.addItem(s, C.mkItem(s, key, 'offline', rnd, { st: -1, t: NOW() }), env);
+if (!s.inv.some(item => item.k === key)) C.addItem(s, C.mkItem(s, key, src, rnd, { st: -1, t: NOW() }), env);
 }
-PROF.skins = Object.keys(SKINS);
+if (typeof CHARS !== 'undefined' && Array.isArray(CHARS)) {
+PROF.owned = Array.from(new Set([...(PROF.owned || []), ...CHARS.map(c => c.id)]));
+}
+PROF.skins = Array.from(new Set([...(PROF.skins || []), ...Object.keys(SKINS)]));
 try { localStorage.setItem('renying-equip', JSON.stringify(PROF.equip || {})); } catch (e) {}
 return s;
 }
 function loadLocal(v, force) {
 const u = user(); UID = u ? String(u.uid || u.name || '') : '';
-if (OFFLINE_BUILD) {
+if (OFFLINE_BUILD || devUnlockOn()) {
+if (!UID) UID = 'bb-dev';
 const data = v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([key]) => key !== 'sig')) : null;
-ST = unlockOfflineArmory(C.normalize(data || C.blank(), envBase()));
+ST = unlockOfflineArmory(C.normalize(data || C.blank(), envBase()), OFFLINE_BUILD ? 'offline' : 'dev');
 SIG = sigOf(ST); MODE = 'local';
 return;
 }
@@ -67081,7 +67190,7 @@ ST = C.normalize(s || C.blank(), envBase());
 SIG = sigOf(ST);
 MODE = 'local';
 }
-if (OFFLINE_BUILD) loadLocal(PRE_ARMORY);
+if (OFFLINE_BUILD || devUnlockOn()) loadLocal(PRE_ARMORY);
 function migrateLocal() {
 if (MODE !== 'local' || !ST || PROF.guest || cloudOn()) return;
 voidLocal();
@@ -67121,6 +67230,13 @@ if (window.CloudSave) CloudSave.saveProfile(PROF, true);
 }
 async function connect(force) {   // 云端账号先问服务器支不支持武库；支持就由服务器管
 const u = user();
+if (devUnlockOn()) {
+UID = (u && String(u.uid || u.name || '')) || 'bb-dev';
+const base = ST ? JSON.parse(JSON.stringify(ST)) : (LOCAL_V && typeof LOCAL_V === 'object' ? Object.fromEntries(Object.entries(LOCAL_V).filter(([k]) => k !== 'sig')) : null);
+ST = unlockOfflineArmory(C.normalize(base || C.blank(), envBase()), 'dev');
+SIG = sigOf(ST); MODE = 'local';
+return;
+}
 if (!u || PROF.guest) { ST = null; MODE = 'none'; return; }
 UID = String(u.uid || u.name || '');
 if (!cloudOn()) { if (!ST) loadLocal(undefined); MODE = 'local'; migrateLocal(); return; }
@@ -68340,7 +68456,7 @@ if (MODE === 'server') { try { apply(await ECON('sync', {})); } catch (e) {} }
 else if (MODE === 'local' && ST) { const env = envBase(), sold = C.settle(ST, env); if (sold.length) apply({ state: ST, ink: env.ink, sold }); }
 render();
 clearInterval(POLL);
-POLL = setInterval(() => { if (!$id('armory').classList.contains('on')) { clearInterval(POLL); return; } if (!BUSY && !REEL.on && !bulkOpening) act('sync', {}, { bg: true }).then(() => { if (!BUSY && !REEL.on && !bulkOpening && $id('arModal').hidden && $id('arIns').hidden) render(); }); }, 60000);
+POLL = setInterval(() => { if (!$id('armory').classList.contains('on')) { clearInterval(POLL); POLL = null; return; } if (!document.hidden && !BUSY && !REEL.on && !bulkOpening) act('sync', {}, { bg: true }).then(() => { if (!BUSY && !REEL.on && !bulkOpening && $id('arModal').hidden && $id('arIns').hidden) render(); }).catch(() => {}); }, 60000);
 }
 window.openArmory = openArmory;
 window.armoryCombatLoadoutMap = function () {
@@ -68439,13 +68555,17 @@ if (!$id('arModal').hidden) { if (!REEL.on) closeModal(); }
 else if (INS) closeIns();
 });
 demoLoop($id('arInsCv'), () => INS ? CHARS.findIndex(c => c.id === C.charOf(INS.it.k)) : -1, () => !$id('arIns').hidden && !!INS, () => INS ? INS.it.k : '', () => null);
-(function leaveWatch() {   // 离开武库就收起检视和弹窗（开箱滚轮转完再收）
-if (!$id('armory').classList.contains('on')) {
+const onArmoryClassChange = () => {   // 离开武库就收起检视和弹窗（开箱滚轮转完再收）
+const ar = $id('armory');
+if (!ar || !ar.classList.contains('on')) {
 if (INS) closeIns();
-if (!REEL.on && !$id('arModal').hidden) closeModal();
+if (!REEL.on && $id('arModal') && !$id('arModal').hidden) closeModal();
+if (POLL) { clearInterval(POLL); POLL = null; }
 }
-requestAnimationFrame(leaveWatch);
-})();
+};
+if (typeof MutationObserver !== 'undefined' && $id('armory')) {
+new MutationObserver(onArmoryClassChange).observe($id('armory'), { attributes: true, attributeFilter: ['class'] });
+}
 let CAP_TOAST = 0;
 if (CS && CS.onLedger) CS.onLedger((L, fix, capped, owed) => {
 const before = Math.floor(PROF.ink || 0), v = LSYNC(L, before);
@@ -68607,10 +68727,14 @@ try { render(); } catch (e) {}
 return n;
 };
 redrawLooks();
-setInterval(() => {
-if (MODE !== 'local' || !ST) return;
+const tamperTimer = setInterval(() => {
+if (document.hidden || MODE !== 'local' || !ST) return;
 if (sigOf(ST) !== SIG) { strike('武库数据被篡改'); loadLocal(undefined); render(); }
 }, 1000);
+window.addEventListener('pagehide', () => {
+clearInterval(tamperTimer);
+if (POLL) { clearInterval(POLL); POLL = null; }
+});
 })();
 </script>
 <script>
