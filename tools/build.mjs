@@ -115,6 +115,23 @@ if (resolvedHash || useLocalFile) {
   console.log('已注入开发密钥哈希配置（未包含明文密钥）');
 }
 
+// Generate build-time version.json manifest for automatic update detection
+try {
+  const clRaw = fs.readFileSync(path.join(KIT, 'changelog', 'changelog.json'), 'utf8');
+  const hubRaw = fs.readFileSync(path.join(ROOT, 'hub', 'index.html'), 'utf8');
+  const cl = JSON.parse(clRaw);
+  const topRel = (cl && Array.isArray(cl.releases) && cl.releases[0]) || { version: 'v1.0.0', date: '' };
+  const buildHash = crypto.createHash('sha256').update(clRaw).update(hubRaw).digest('hex').slice(0, 10);
+  const manifest = {
+    version: topRel.version || 'v1.0.0',
+    date: topRel.date || '',
+    buildId: `${topRel.version || 'v1.0.0'}-${buildHash}`
+  };
+  fs.writeFileSync(path.join(OUT, 'version.json'), JSON.stringify(manifest, null, 2) + '\n');
+} catch (e) {
+  console.warn('version.json generation skipped:', e.message);
+}
+
 let n = 0, bytes = 0;
 (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } })(OUT);
 console.log(`整站拼好了：${n} 个文件，${(bytes / 1024 / 1024).toFixed(1)} MB → ${OUT}`);

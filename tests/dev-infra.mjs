@@ -183,7 +183,8 @@ if (SITE) {
   assert(hubHtml.includes('bb-tokens.css') && hubHtml.includes('bb-ui.css') && hubHtml.includes('bb-core.js') && hubHtml.includes('bb-ui.js'), 'index.html missing shared shell assets');
   assert(hubHtml.includes('bb-changelog-home.js'), 'index.html missing bb-changelog-home.js');
   assert(hubHtml.includes('bb-site-footer'), 'index.html missing bb-site-footer section');
-  assert(hubHtml.includes('Big Brain Arcade v1.1.0'), 'index.html missing concise version string');
+  assert(/Big Brain Arcade v\d+\.\d+\.\d+/.test(hubHtml), 'index.html missing concise version string');
+  assert(fs.existsSync(path.join(SITE, 'version.json')), 'Missing built file: version.json');
   assert(hubHtml.includes('changelog/#history'), 'index.html missing Changelog History footer link');
   assert(hubHtml.includes('bb-ft-lang'), 'index.html missing EN/ZH language toggle');
   const homeClJs = fs.readFileSync(path.join(SITE, 'bb', 'bb-changelog-home.js'), 'utf8');
