@@ -269,16 +269,36 @@
     }, function () { clearTimeout(timer); return null; });
   }
 
+  function syncFaceOffEco(reportPlay) {
+    try {
+      var eco = root.BB && root.BB.eco;
+      if (!eco) return;
+      if (reportPlay && typeof eco.report === 'function') eco.report('faceoff', 'play', 1);
+      if (typeof eco.harvestLocalStats === 'function') eco.harvestLocalStats();
+    } catch (e) {}
+  }
+
   var ready = !L ? Promise.resolve() : Promise.resolve(arrived() || depart()).catch(function () {}).then(function () {
     try { settle(); } catch (e) { if (root.console) root.console.warn('[bbarcade] FaceOff', e); }
     try { wire(); } catch (e) { if (root.console) root.console.warn('[bbarcade] FaceOff', e); }
   });
+  if (root.addEventListener) {
+    root.addEventListener('pagehide', function () { syncFaceOffEco(false); });
+  }
+  if (root.document && root.document.addEventListener) {
+    root.document.addEventListener('visibilitychange', function () {
+      if (root.document.hidden) syncFaceOffEco(false);
+    });
+  }
   root.FOHUB = {
     ready: ready,
     /* 游戏的启动文件由这里来加载：等上面的事都做完，也等页面和素材包都到齐 */
     start: function (src) {
       var dom = new Promise(function (r) { if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', r); else r(); });
-      return Promise.all([ready, dom]).then(function () { var s = root.document.createElement('script'); s.src = src; root.document.body.appendChild(s); });
+      return Promise.all([ready, dom]).then(function () {
+        syncFaceOffEco(true);
+        var s = root.document.createElement('script'); s.src = src; root.document.body.appendChild(s);
+      });
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

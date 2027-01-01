@@ -159,6 +159,17 @@
           }
         }).catch(() => {});
       }
+      if (root.BB && root.BB.eco && typeof root.BB.eco.syncGameStats === 'function') {
+        try {
+          const p = N.profile || {};
+          root.BB.eco.syncGameStats('changming', {
+            runs: p.runs, wins: p.wins, best: p.best, bestFloor: p.bestFloor,
+            bestWon: p.bestWon, asc: p.asc, bestAsc: p.bestAsc,
+            dailyScore: p.daily && p.daily.score, dailyDay: p.daily && p.daily.day,
+            tactics: Array.isArray(p.tactics) ? p.tactics.length : 0,
+          }, { silent: true });
+        } catch (e) {}
+      }
     } catch (e) { N.status = 'local'; }
   }).catch(e => { if (root.console) root.console.error(e); }));
   N.settled = () => chain;

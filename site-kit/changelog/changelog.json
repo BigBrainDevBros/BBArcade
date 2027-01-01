@@ -34,6 +34,11 @@
         "features": [
           {
             "game": "platform",
+            "text": "Replaced the homepage player HUD bar with a minimalistic stats trigger and launched the unified Player Statistics modal with cross-game KPIs, personal records, milestones, 22 achievements, and per-game breakdowns across all four games.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
             "text": "Added buildId-based update detection and merged multi-deploy update notifications on the arcade homepage.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
@@ -109,6 +114,28 @@
         ]
       },
       "blocks": [
+        {
+          "id": "b-120-stats",
+          "date": "2027-01-01",
+          "title": "Minimalistic Homepage & Unified Player Statistics",
+          "items": [
+            {
+              "game": "platform",
+              "text": "Removed the homepage HUD bar displaying player name, level, and cabinet overlays, replacing it with a compact icon trigger plus Player Stats entries in the top-left menu and account panel.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Upgraded BB.eco with syncGameStats, passive same-origin localStorage harvesting, 22 auto-evaluated achievements, 8 cross-game milestones, personal records, and active-day streak tracking across ChangMing, ZhapiVille, FaceOff, and BladeShadow.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "bladeshadow",
+              "text": "Fixed async CloudSave.loadProfile handling in site-kit/bladeshadow/bb-link.js so BladeShadow ELO, wins, stage stars, skins, and QingFengXing records sync reliably into BBArcade statistics.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
         {
           "id": "b-120-sync",
           "date": "2027-01-01",
