@@ -132,14 +132,14 @@ function buildIssueBody(data, extra = '') {
 }
 
 function jsonResponse(body, status, origin) {
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = status === 204 ? {} : { 'Content-Type': 'application/json' };
   if (isAllowedOrigin(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS';
     headers['Access-Control-Allow-Headers'] = 'Content-Type';
     headers['Vary'] = 'Origin';
   }
-  return new Response(JSON.stringify(body), { status, headers });
+  return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 }
 
 async function createGitHubIssue(env, data, extra = '') {
