@@ -12,29 +12,12 @@ const PRIORITY_BY_SEVERITY = {
   low: 'p3'
 };
 
-const GAME_TITLES = {
-  platform: 'BBArcade Platform',
-  zhapiville: 'ZhapiVille',
-  faceoff: 'FaceOff',
-  bladeshadow: 'BladeShadow',
-  changming: 'ChangMing'
-};
-
-const ASSIGNEES_BY_GAME = {
-  platform: ['AMFI-Quiet'],
-  zhapiville: ['AMFI-Quiet'],
-  faceoff: ['AMFI-Quiet'],
-  bladeshadow: ['AMFI-Quiet'],
-  changming: ['AMFI-Quiet']
-};
-
-const REPO_BY_GAME = {
-  faceoff: 'BigBrainDevBros/FaceOff',
-  bladeshadow: 'BigBrainDevBros/BladeShadow',
-  platform: 'BigBrainDevBros/BBArcade',
-  zhapiville: 'BigBrainDevBros/BBArcade',
-  changming: 'BigBrainDevBros/BBArcade'
-};
+const GAMES_CONFIG = JSON.parse(
+  fs.readFileSync(new URL('../site-kit/bb-games.json', import.meta.url), 'utf8')
+);
+const GAME_TITLES = Object.fromEntries(Object.entries(GAMES_CONFIG).map(([k, v]) => [k, v.label]));
+const ASSIGNEES_BY_GAME = Object.fromEntries(Object.entries(GAMES_CONFIG).map(([k, v]) => [k, v.assignees]));
+const REPO_BY_GAME = Object.fromEntries(Object.entries(GAMES_CONFIG).map(([k, v]) => [k, v.repo]));
 
 export function resolveTargetRepo(game) {
   return REPO_BY_GAME[String(game || '').toLowerCase()] || 'BigBrainDevBros/BBArcade';

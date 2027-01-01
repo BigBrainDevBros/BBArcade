@@ -1,0 +1,32 @@
+{
+  "platform": {
+    "id": "platform",
+    "label": "BBArcade Platform",
+    "repo": "BigBrainDevBros/BBArcade",
+    "assignees": ["AMFI-Quiet"]
+  },
+  "zhapiville": {
+    "id": "zhapiville",
+    "label": "ZhapiVille",
+    "repo": "BigBrainDevBros/BBArcade",
+    "assignees": ["AMFI-Quiet"]
+  },
+  "faceoff": {
+    "id": "faceoff",
+    "label": "FaceOff",
+    "repo": "BigBrainDevBros/FaceOff",
+    "assignees": ["AMFI-Quiet"]
+  },
+  "bladeshadow": {
+    "id": "bladeshadow",
+    "label": "BladeShadow",
+    "repo": "BigBrainDevBros/BladeShadow",
+    "assignees": ["AMFI-Quiet"]
+  },
+  "changming": {
+    "id": "changming",
+    "label": "ChangMing",
+    "repo": "BigBrainDevBros/BBArcade",
+    "assignees": ["AMFI-Quiet"]
+  }
+}

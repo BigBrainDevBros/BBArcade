@@ -123,6 +123,11 @@
               "game": "platform",
               "text": "Redesigned the homepage taskbar into a compact top-left floating menu (with dedicated Changelog History, What's New, Feedback, Language, and GitHub links) and optimised the arcade homepage to fit within 100dvh without vertical scrolling.",
               "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Centralised game metadata in site-kit/bb-games.json and shared version/relay config in site-kit/bb-config.js, enforced max one release version per day in tests/dev-infra.mjs, and updated AGENTS.md guidelines across repositories.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
             }
           ]
         }

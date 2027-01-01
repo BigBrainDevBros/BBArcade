@@ -127,9 +127,12 @@ assert(cl.contributors['LuffyXing55'] && cl.contributors['LuffyXing55'].color, '
 assert(!cl.contributors.Even && !cl.contributors.Luffy, 'Personal names should be replaced with GitHub usernames');
 assert(Array.isArray(cl.releases) && cl.releases.length >= 2);
 assert.equal(cl.releases[0].version, 'v1.2.0', 'Top release should be v1.2.0');
+const seenDates = new Set();
 for (const rel of cl.releases) {
   assert(/^v\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/.test(rel.version), `Invalid version: ${rel.version}`);
   assert(/^\d{4}-\d{2}-\d{2}$/.test(rel.date), `Invalid date: ${rel.date}`);
+  assert(!seenDates.has(rel.date), `Duplicate release date found (max 1 version per day): ${rel.date}`);
+  seenDates.add(rel.date);
   assert(typeof rel.summary === 'string' && rel.summary.length > 0, `Missing summary for ${rel.version}`);
   assert(Array.isArray(rel.blocks) && rel.blocks.length >= 1, `Missing blocks for ${rel.version}`);
   for (const items of Object.values(rel.sections || {})) {
