@@ -82,7 +82,7 @@ jobs:
           FACEOFF: ${{ steps.fo.outputs.faceoff }}
           BLADESHADOW: ${{ steps.bs.outputs.bladeshadow }}
           HOW: ${{ github.event_name == 'workflow_dispatch' && '--by-hand' || github.event_name == 'schedule' && '--once' || '' }}
-        run: node tools/live.mjs publish --site "$RUNNER_TEMP/site" --pages "$RUNNER_TEMP/pages" --source "$SOURCE" --faceoff "$FACEOFF" --bladeshadow "$BLADESHADOW" $HOW
+        run: node tools/live.mjs publish --site "$RUNNER_TEMP/site" --pages "$RUNNER_TEMP/pages" --source "$SOURCE" --faceoff "$FACEOFF" --bladeshadow "$BLADESHADOW" ${HOW:+"$HOW"}
 
       - name: Verify Live Deployment
         if: steps.pub.outputs.skipped != 'true'
