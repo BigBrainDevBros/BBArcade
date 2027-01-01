@@ -3,7 +3,7 @@
     "title": "Big Brain Arcade Changelog",
     "infrastructureAuthor": "AMFI-Disable",
     "baselineVersion": "v1.0.0",
-    "updatedAt": "2026-12-31"
+    "updatedAt": "2027-01-01"
   },
   "contributors": {
     "AMFI-Disable": { "color": "#f59e0b", "role": "Infrastructure & Platform" },
@@ -23,6 +23,77 @@
     { "id": "changming", "label": "ChangMing" }
   ],
   "releases": [
+    {
+      "version": "v1.2.0",
+      "date": "2027-01-01",
+      "game": "platform",
+      "isTest": false,
+      "title": "FaceOff Overhaul, Arcade UI Unification & Autonomous AUTO Mode",
+      "summary": "Synchronised FaceOff v10.3.0 with two-category mode selection, arrow-key teammate camera switching, high-quality 3D lighting and shadows, redesigned 5v5 panel, upgraded BladeShadow homepage artwork, unified shared UI primitives, and stabilised AUTO mode across all four games.",
+      "sections": {
+        "features": [
+          {
+            "game": "platform",
+            "text": "Added unified button, badge, settings panel, and segmented control primitives in site-kit/bb-ui.css for consistent desktop and mobile styling.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Upgraded the BladeShadow homepage cabinet with an ink-wash wuxia SVG scene (moon halo, layered mountains, drifting mist, swordsman silhouette, animated slash arc) and pill badges.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Reorganised FaceOff modes into independent Team Format (1v1 / 3v3) and Gameplay Mode (Normal / Weapon Upgrade) selectors with full 3v3_escalation support and live active mode display on Practice.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Added ArrowLeft / ArrowRight teammate camera switching in 3v3, 3v3 Weapon Upgrade, 5v5, and spectator mode with instant eyeH snapping.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          }
+        ],
+        "improvements": [
+          {
+            "game": "faceoff",
+            "text": "Defaulted FaceOff graphics quality to high with real-time shadows, enhanced hemisphere/sun lighting, full mesh shadow casting, anisotropic PBR filtering, and default-off comic ink outlines in photo mode.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Redesigned the 5v5 Tactical Arena panel with a 3-stat mode strip and responsive anti-wrap typography rules across desktop and mobile.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          }
+        ],
+        "fixes": [
+          {
+            "game": "platform",
+            "text": "Restored per-tab desktop session isolation in site-kit/bb-dev.js so opening a second desktop tab does not leak test mode, keeping mobile persistence intact.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "changming",
+            "text": "Added busy-state watchdog, end-turn fallback, and event/leave overlay handling in Developer AUTO Mode.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "zhapiville",
+            "text": "Added automatic modal dismissal, low-stamina eating, and smoother surplus crop selling in Developer AUTO Mode.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Fixed AUTO Mode mode/map retention, per-weapon magazine ammo inspection, non-buy mode guards, local zombie targets, and wall-avoidance detour steering.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Re-binds devAutoBrain when human[0] changes and adds safe movement/attack fallback when AI thinking throws.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          }
+        ]
+      }
+    },
     {
       "version": "v1.1.0",
       "date": "2026-12-31",
