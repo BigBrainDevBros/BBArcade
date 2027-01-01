@@ -3,7 +3,7 @@
     "title": "Big Brain Arcade Changelog",
     "infrastructureAuthor": "AMFI-Disable",
     "baselineVersion": "v1.0.0",
-    "updatedAt": "2026-12-30"
+    "updatedAt": "2026-12-31"
   },
   "contributors": {
     "AMFI-Disable": { "color": "#f59e0b", "role": "Infrastructure & Platform" },
@@ -23,6 +23,142 @@
     { "id": "changming", "label": "ChangMing" }
   ],
   "releases": [
+    {
+      "version": "v1.1.0",
+      "date": "2026-12-31",
+      "game": "platform",
+      "isTest": false,
+      "title": "Desktop & Mobile Unification",
+      "summary": "Unified desktop and mobile architecture across BBArcade and all four games with shared design tokens, reactive input detection, cross-game preferences, adaptive modal dismissal, five-tap Developer Portal activation on all devices, and consistent Return-to-Arcade navigation.",
+      "sections": {
+        "features": [
+          {
+            "game": "platform",
+            "text": "Added shared bb-tokens.css, bb-core.js (BB.env, BB.prefs, BB.gestures, BB.shell), and bb-ui.css/js adaptive dialog and dismissal primitives across the Hub and all four games.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
+            "text": "Added a compact EN / 中文 switcher in the Hub footer synced to BB.prefs and mirrored into FaceOff and BladeShadow.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "changming",
+            "text": "Migrated card drag-up-to-play targeting from touch-only events to unified Pointer Events for both desktop mouse/trackpad and mobile touch.",
+            "contributors": ["Antigravity"]
+          }
+        ],
+        "improvements": [
+          {
+            "game": "platform",
+            "text": "Standardized Developer Portal activation to five taps or clicks on the account avatar across all devices while preserving per-tab test-mode isolation.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
+            "text": "Deduplicated Hub Resume banners, expanded swipe-down-to-dismiss to all modals, and kept #bb-portal-link accessible on landscape lobby screens.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "zhapiville",
+            "text": "Routed touch and motion checks through shared BB.env helpers, bound AUTO through BB.dev.bindAutoButton, and added Return-to-Arcade in the menu.",
+            "contributors": ["Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Added reactive hybrid touch/keyboard switching via BB.env, inherited BB.prefs language, and added an Arcade exit action inside the menu dock.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Made touch controls reactive on hybrid devices, migrated canvas dodge flick to Pointer Events, synced i18n with BB.prefs, and added a pause-menu Arcade return button.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          }
+        ],
+        "fixes": [
+          {
+            "game": "platform",
+            "text": "Moved Hub cabinet iOS GPU guards out of bb-account.css into hub/style.css and fixed Developer Portal health check URL for ZhapiVille.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          }
+        ],
+        "technical": [
+          {
+            "game": "platform",
+            "text": "Injected shared shell assets in tools/build.mjs, bumped service worker cache to bb-arcade-v17, and expanded dev-portal and dev-infra test coverage.",
+            "contributors": ["AMFI-Disable", "Antigravity"]
+          }
+        ]
+      },
+      "blocks": [
+        {
+          "id": "blk-v110-games",
+          "date": "2026-12-31",
+          "time": "16:32 UTC",
+          "game": "platform",
+          "title": "Four-Game Reactive Input & Navigation Parity",
+          "items": [
+            {
+              "category": "features",
+              "game": "changming",
+              "text": "Migrated card drag-up-to-play targeting from touch-only events to unified Pointer Events for both desktop mouse/trackpad and mobile touch.",
+              "contributors": ["Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "zhapiville",
+              "text": "Routed touch and motion checks through shared BB.env helpers, bound AUTO through BB.dev.bindAutoButton, and added Return-to-Arcade in the menu.",
+              "contributors": ["Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "faceoff",
+              "text": "Added reactive hybrid touch/keyboard switching via BB.env, inherited BB.prefs language, and added an Arcade exit action inside the menu dock.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "bladeshadow",
+              "text": "Made touch controls reactive on hybrid devices, migrated canvas dodge flick to Pointer Events, synced i18n with BB.prefs, and added a pause-menu Arcade return button.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "blk-v110-shell",
+          "date": "2026-12-31",
+          "time": "16:30 UTC",
+          "game": "platform",
+          "title": "Shared Shell Core, Tokens & Five-Tap Dev Portal",
+          "items": [
+            {
+              "category": "features",
+              "game": "platform",
+              "text": "Added shared bb-tokens.css, bb-core.js (BB.env, BB.prefs, BB.gestures, BB.shell), and bb-ui.css/js adaptive dialog and dismissal primitives across the Hub and all four games.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            },
+            {
+              "category": "improvements",
+              "game": "platform",
+              "text": "Standardized Developer Portal activation to five taps or clicks on the account avatar across all devices while preserving per-tab test-mode isolation.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            },
+            {
+              "category": "fixes",
+              "game": "platform",
+              "text": "Moved Hub cabinet iOS GPU guards out of bb-account.css into hub/style.css and fixed Developer Portal health check URL for ZhapiVille.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            },
+            {
+              "category": "technical",
+              "game": "platform",
+              "text": "Injected shared shell assets in tools/build.mjs, bumped service worker cache to bb-arcade-v17, and expanded dev-portal and dev-infra test coverage.",
+              "contributors": ["AMFI-Disable", "Antigravity"]
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "v1.0.0",
       "date": "2026-12-30",

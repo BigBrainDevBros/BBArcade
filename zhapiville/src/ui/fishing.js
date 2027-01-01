@@ -7,12 +7,12 @@
       一直不按：到规则允许的最后时刻（windowMs）自动交 → 太晚，鱼跑了。
    4. fish_finish，结果只看 act() 的返回值（不看 'events' 流）：钓到了（放到尺子上量长度，见 fishcard.js）/ 跑了。点一下或过一会儿关。
    期间 hold() 挡住世界输入（ui.isOpen() 为真）。 */
-import { h, uiRoot, itemIcon, uiIcon, itemName, hold, bindKey, sfx, px } from './core.js';
+import { h, uiRoot, itemIcon, uiIcon, itemName, hold, bindKey, sfx, px, isTouchUI } from './core.js';
 import { showCatch, loadCatchArt } from './fishcard.js';
 
 function useCss() {
   if (document.getElementById('tn-b-css')) return;
-  document.head.appendChild(h('link', { id: 'tn-b-css', rel: 'stylesheet', href: new URL('./panels-b.css?v=f7b30eb9b30d', import.meta.url).href }));
+  document.head.appendChild(h('link', { id: 'tn-b-css', rel: 'stylesheet', href: new URL('./panels-b.css?v=ddf9457ebe64', import.meta.url).href }));
 }
 
 // fx 图集（鱼漂、水花、感叹号）：运行时读 JSON，读不到就用纯色小方块顶着
@@ -80,7 +80,7 @@ export default function register(ui, game) {
       const trial = pro && game.rules.trialOn && game.rules.trialOn(game.state, game.now());
       const lockLine = !pro ? h('span', { class: 'tn-v-locktag tn-b-flock' }, uiIcon('lock'), h('span', null, '没精通钓鱼：只能钓到常见的鱼'))
         : trial ? h('span', { class: 'tn-v-locktag tn-v-trialtag tn-b-flock' }, uiIcon('star'), h('span', null, '体验日：好鱼今天也会上钩')) : null;
-      const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      const touch = isTouchUI();
       const keyHint = touch ? h('span', { class: 'tn-b-fkeys tn-small tn-muted' }, uiIcon('hand'), '点一下屏幕收竿')
         : h('span', { class: 'tn-b-fkeys tn-small tn-muted' }, h('span', { class: 'tn-key' }, 'E'), h('span', { class: 'tn-key tn-b-space' }, '空格'), '或点一下 收竿');
       // 时机条：外框用 bar.png，中间绿色一段，游标是一根带箭头的小棍

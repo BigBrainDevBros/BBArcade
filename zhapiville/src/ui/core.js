@@ -48,6 +48,20 @@ export function px() {
   return v > 0 ? v : 3;
 }
 
+/** 统一输入方式判断（优先使用 BB.env，独立运行时回退 matchMedia） */
+export function isTouchUI() {
+  const env = globalThis.BB && globalThis.BB.env;
+  if (env && typeof env.isTouch === 'function') return env.isTouch();
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+}
+
+/** 统一减少动态效果判断（优先使用 BB.env，独立运行时回退 matchMedia） */
+export function isReducedMotion() {
+  const env = globalThis.BB && globalThis.BB.env;
+  if (env && typeof env.isReducedMotion === 'function') return env.isReducedMotion();
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 // ---------------------------------------------------------------------------
 // 共享状态：game 对象、面板注册表
 // ---------------------------------------------------------------------------

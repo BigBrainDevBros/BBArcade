@@ -22,7 +22,7 @@ export function building(key, how, w, hh) {
 export const standing = (done) => done.filter((k) => !Object.entries(UPGRADE).some(([n, o]) => o === k && done.includes(n)));
 
 export default function register(ui, game) {
-  useCss('tn-village-css', new URL('./panels-village.css?v=f7b30eb9b30d', import.meta.url).href);
+  useCss('tn-village-css', new URL('./panels-village.css?v=ddf9457ebe64', import.meta.url).href);
   const R = game.rules, C = game.content;
   const view = () => { try { return game.state ? R.villageView(game.state, game.now()) : null; } catch (e) { return null; } };
   const plate = (lv, s) => vilIcon('v_lv_' + lv, s);

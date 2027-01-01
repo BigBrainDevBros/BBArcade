@@ -66,32 +66,70 @@
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'bb-upd-title');
     el.innerHTML =
-      '<div class="bb-upd-card">' +
+      '<div class="bb-upd-card" data-bb-dismissible="1">' +
         '<div class="bb-upd-head">' +
           '<div class="bb-upd-head-txt">' +
-            '<h2 id="bb-upd-title" class="bb-upd-title">Big Brain Arcade v1.0.0</h2>' +
+            '<h2 id="bb-upd-title" class="bb-upd-title">Big Brain Arcade v1.1.0</h2>' +
             '<time class="bb-upd-date" id="bb-upd-date"></time>' +
           '</div>' +
           '<button type="button" class="bb-upd-x" id="bb-upd-x" aria-label="Close">&times;</button>' +
         '</div>' +
         '<div class="bb-upd-body" id="bb-upd-body"></div>' +
         '<div class="bb-upd-foot">' +
-          '<a class="bb-upd-history" href="changelog/#history">Changelog History</a>' +
+          '<a class="bb-upd-history" id="bb-upd-history" href="changelog/#history">Changelog History</a>' +
           '<button type="button" class="bb-upd-ok" id="bb-upd-ok">Got It</button>' +
         '</div>' +
       '</div>';
 
-    el.addEventListener('click', function (ev) {
-      if (ev.target === el) closeModal();
-    });
-    el.querySelector('#bb-upd-x').addEventListener('click', closeModal);
+    var cardEl = el.querySelector('.bb-upd-card');
+    if (root.BB && root.BB.ui && typeof root.BB.ui.wireDismiss === 'function') {
+      root.BB.ui.wireDismiss(el, cardEl, closeModal);
+    } else {
+      el.addEventListener('click', function (ev) {
+        if (ev.target === el) closeModal();
+      });
+      el.querySelector('#bb-upd-x').addEventListener('click', closeModal);
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && modalEl && !modalEl.hidden) closeModal();
+      });
+    }
     el.querySelector('#bb-upd-ok').addEventListener('click', closeModal);
-    document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && modalEl && !modalEl.hidden) closeModal();
-    });
     document.body.appendChild(el);
     modalEl = el;
     return el;
+  }
+
+  function currentLang() {
+    return (root.BB && root.BB.prefs && root.BB.prefs.get('lang') === 'en') ? 'en' : 'zh';
+  }
+
+  function applyLang() {
+    var en = currentLang() === 'en';
+    var ft = document.getElementById('bb-site-footer');
+    if (ft) {
+      var hGames = ft.querySelector('[data-i18n="games"]');
+      var hRel = ft.querySelector('[data-i18n="releases"]');
+      var hCom = ft.querySelector('[data-i18n="community"]');
+      var aRel = ft.querySelector('[data-i18n="rel_link"]');
+      var aHis = ft.querySelector('[data-i18n="history_link"]');
+      var bWn = document.getElementById('bb-ft-whatsnew');
+      var bFb = document.getElementById('bb-ft-feedback');
+      var bLang = document.getElementById('bb-ft-lang');
+      if (hGames) hGames.textContent = en ? 'Games' : '游戏';
+      if (hRel) hRel.textContent = en ? 'Releases' : '版本';
+      if (hCom) hCom.textContent = en ? 'Community' : '社区';
+      if (aRel) aRel.textContent = en ? 'Releases' : '版本发布';
+      if (aHis) aHis.textContent = en ? 'Changelog History' : '更新日志';
+      if (bWn) bWn.textContent = en ? "What's New" : '本次更新';
+      if (bFb) bFb.textContent = en ? 'Feedback' : '反馈';
+      if (bLang) bLang.textContent = en ? '中文' : 'EN';
+    }
+    if (modalEl) {
+      var hLink = modalEl.querySelector('#bb-upd-history');
+      var okBtn = modalEl.querySelector('#bb-upd-ok');
+      if (hLink) hLink.textContent = en ? 'Changelog History' : '查看更新日志';
+      if (okBtn) okBtn.textContent = en ? 'Got It' : '知道了';
+    }
   }
 
   function openModal() {
@@ -127,6 +165,7 @@
       body += '<ul class="bb-upd-list">' + highlights + '</ul>';
     }
     el.querySelector('#bb-upd-body').innerHTML = body;
+    applyLang();
     el.hidden = false;
   }
 
@@ -147,6 +186,21 @@
         if (latestRelease) openModal();
         else root.location.href = 'changelog/';
       });
+    }
+    var langBtn = document.getElementById('bb-ft-lang');
+    if (langBtn && !langBtn._bbWired) {
+      langBtn._bbWired = true;
+      langBtn.addEventListener('click', function () {
+        var next = currentLang() === 'en' ? 'zh' : 'en';
+        if (root.BB && root.BB.prefs && typeof root.BB.prefs.set === 'function') {
+          root.BB.prefs.set('lang', next);
+        }
+        applyLang();
+      });
+    }
+    applyLang();
+    if (root.BB && root.BB.prefs && typeof root.BB.prefs.onChange === 'function') {
+      root.BB.prefs.onChange(function (k) { if (k === 'lang') applyLang(); });
     }
   }
 

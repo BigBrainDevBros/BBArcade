@@ -51,29 +51,35 @@ export function createTopbar(ui, game) {
     title: 'AUTO',
     'aria-label': 'AUTO',
     'aria-pressed': 'false',
-    hidden: true,
-    onClick: () => {
-      const dev = globalThis.BB && globalThis.BB.dev;
-      if (!dev || typeof dev.isAutoEnabled !== 'function' || !dev.isAutoEnabled('zhapiville')) return;
-      sfx('click');
-      dev.setAutoActive('zhapiville', !dev.isAutoActive('zhapiville'));
-      syncAuto();
-    }
+    hidden: true
   }, 'AUTO');
-  function syncAuto() {
+  let autoBound = false;
+  function wireAuto() {
     const dev = globalThis.BB && globalThis.BB.dev;
-    const allowed = !!(dev && typeof dev.isAutoEnabled === 'function' && dev.isAutoEnabled('zhapiville'));
-    const active = allowed && dev.isAutoActive('zhapiville');
-    autoB.hidden = !allowed;
-    autoB.classList.toggle('on', active);
-    autoB.setAttribute('aria-pressed', active ? 'true' : 'false');
+    if (!dev || autoBound) return;
+    autoBound = true;
+    if (typeof dev.bindAutoButton === 'function') {
+      dev.bindAutoButton(autoB, 'zhapiville', { onToggle: () => sfx('click') });
+    } else {
+      const syncAuto = () => {
+        const allowed = !!(typeof dev.isAutoEnabled === 'function' && dev.isAutoEnabled('zhapiville'));
+        const active = allowed && dev.isAutoActive('zhapiville');
+        autoB.hidden = !allowed;
+        autoB.classList.toggle('on', active);
+        autoB.setAttribute('aria-pressed', active ? 'true' : 'false');
+      };
+      autoB.addEventListener('click', () => {
+        if (typeof dev.isAutoEnabled !== 'function' || !dev.isAutoEnabled('zhapiville')) return;
+        sfx('click');
+        dev.setAutoActive('zhapiville', !dev.isAutoActive('zhapiville'));
+        syncAuto();
+      });
+      syncAuto();
+      if (typeof dev.onChange === 'function') dev.onChange(syncAuto);
+    }
   }
-  syncAuto();
-  if (typeof window !== 'undefined') window.addEventListener('bb:dev-ready', () => {
-    syncAuto();
-    if (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.onChange === 'function') globalThis.BB.dev.onChange(syncAuto);
-  });
-  if (globalThis.BB && globalThis.BB.dev && typeof globalThis.BB.dev.onChange === 'function') globalThis.BB.dev.onChange(syncAuto);
+  wireAuto();
+  if (typeof window !== 'undefined') window.addEventListener('bb:dev-ready', wireAuto);
 
   const tray = h('div', { class: 'tn-quick-tray' }, bikeB, nearB);
   const trayB = h('button', {

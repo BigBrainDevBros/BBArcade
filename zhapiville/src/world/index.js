@@ -615,7 +615,11 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
     for (const d of [10, 18, 26, 34]) { const w = waterAt(cx + v[0] * d, cy + v[1] * d); if (w) return w; }
     return null;
   }
-  const isTouch = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const isTouch = () => {
+    const env = globalThis.BB && globalThis.BB.env;
+    if (env && typeof env.isTouch === 'function') return env.isTouch();
+    return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  };
   /* 鼠标 / 手指：点的是什么 */
   function pointTarget(wx, wy) {
     const touch = isTouch(), slack = touch ? 12 : 6;

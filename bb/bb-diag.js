@@ -9,7 +9,7 @@
   var STORAGE_KEY = 'bb_diag_log_v1';
   var MAX_ENTRIES = 80;
   var ISSUE_REPO = 'https://github.com/BigBrainDevBros/BBArcade/issues/new';
-  var VERSION = 'v1.0.0';
+  var VERSION = 'v1.1.0';
 
   function detectGame(pathname) {
     var p = String(pathname || (root.location && root.location.pathname) || '').toLowerCase();

@@ -38,7 +38,7 @@
   var shade = doc.createElement('div');
   shade.className = 'bb-eco-shade';
   shade.hidden = true;
-  shade.innerHTML = '<div class="bb-eco-dlg" role="dialog" aria-modal="true" aria-labelledby="bb-eco-title"><header class="bb-eco-dh"><h2 id="bb-eco-title"></h2><button type="button" class="bb-eco-x" data-close="1" aria-label="关闭">' + ICONS.close + '</button></header><div class="bb-eco-db" id="bb-eco-db"></div></div>';
+  shade.innerHTML = '<div class="bb-eco-dlg" data-bb-dismissible="1" role="dialog" aria-modal="true" aria-labelledby="bb-eco-title"><header class="bb-eco-dh"><h2 id="bb-eco-title"></h2><button type="button" class="bb-eco-x" data-close="1" aria-label="关闭">' + ICONS.close + '</button></header><div class="bb-eco-db" id="bb-eco-db"></div></div>';
   doc.body.appendChild(shade);
 
   var activeDrawer = '';
@@ -57,7 +57,11 @@
   }
 
   function applyTheme(theme) {
-    if (doc.documentElement) doc.documentElement.setAttribute('data-bb-theme', theme || 'arcade');
+    var t = theme || 'arcade';
+    if (doc.documentElement) doc.documentElement.setAttribute('data-bb-theme', t);
+    if (BB.prefs && typeof BB.prefs.set === 'function' && BB.prefs.get('theme') !== t) {
+      BB.prefs.set('theme', t);
+    }
   }
 
   function paintHubBadges(st) {

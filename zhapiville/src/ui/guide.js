@@ -8,14 +8,14 @@
    步骤、礼包都在 content.js 的 TRIAL 里（规则也用同一份）：加一门手艺只要在那儿加一条。
    做没做到看规则发的事件（trial_step / trial_all / trial_end），状态存在存档里，换设备也一样。
    本地只记一件事：localStorage['town.letter.v1'] = { seen } 信看过没有（没看过小信封就跳）。 */
-import { h, uiRoot, itemIcon, uiIcon, sfx, onPanelChange, isOpen, openPanel, button, currentPanel, timeLeft, itemName, tooltip } from './core.js';
+import { h, uiRoot, itemIcon, uiIcon, sfx, onPanelChange, isOpen, openPanel, button, currentPanel, timeLeft, itemName, tooltip, isTouchUI } from './core.js';
 import { cssV2, craftInfo, trialOn } from './info.js';
 import { brandNew, freshLook, plainLook } from '../guide/lessons.js';
 
 const KEY = 'town.letter.v1';
 const ZH = '零一二三四五六七八九十';
 const zh = (n) => (n >= 0 && n <= 10 ? ZH[n] : String(n));
-const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const coarse = isTouchUI;
 function readSave() { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
 function writeSave(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 隐私模式：这一局记得就行 */ } }
 

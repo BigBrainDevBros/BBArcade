@@ -15,7 +15,7 @@
     backdrop.className = 'bb-fb-backdrop';
     backdrop.hidden = true;
     backdrop.innerHTML = [
-      '<div class="bb-fb-card bb-panel" role="dialog" aria-modal="true" aria-labelledby="bb-fb-title">',
+      '<div class="bb-fb-card bb-panel" data-bb-dismissible="1" role="dialog" aria-modal="true" aria-labelledby="bb-fb-title">',
       '  <div class="bb-fb-head">',
       '    <h2 id="bb-fb-title">Feedback & Bug Report</h2>',
       '    <button type="button" class="bb-fb-x x" aria-label="Close">×</button>',
@@ -62,10 +62,15 @@
       '</div>'
     ].join('\n');
 
-    backdrop.addEventListener('click', function (e) {
-      if (e.target === backdrop) close();
-    });
-    backdrop.querySelector('.bb-fb-x').addEventListener('click', close);
+    var cardEl = backdrop.querySelector('.bb-fb-card');
+    if (root.BB && root.BB.ui && typeof root.BB.ui.wireDismiss === 'function') {
+      root.BB.ui.wireDismiss(backdrop, cardEl, close);
+    } else {
+      backdrop.addEventListener('click', function (e) {
+        if (e.target === backdrop) close();
+      });
+      backdrop.querySelector('.bb-fb-x').addEventListener('click', close);
+    }
 
     function collect() {
       var game = backdrop.querySelector('#bb-fb-game').value;

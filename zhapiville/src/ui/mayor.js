@@ -17,7 +17,7 @@ const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-m
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default function register(ui, game) {
-  useCss('tn-mayor-css', new URL('./panels-mayor.css?v=f7b30eb9b30d', import.meta.url).href);
+  useCss('tn-mayor-css', new URL('./panels-mayor.css?v=ddf9457ebe64', import.meta.url).href);
   const M = () => (game.backend && game.backend.mayor) || null;
   const V = () => { const m = M(); return (m && m.view()) || null; };
   const live = () => { const v = V(); return !!(v && (v.who || v.voting)); };
