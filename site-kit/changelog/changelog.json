@@ -118,6 +118,11 @@
               "game": "platform",
               "text": "Added cross-repository issue routing (FaceOff -> BigBrainDevBros/FaceOff, BladeShadow -> BigBrainDevBros/BladeShadow) and non-destructive Jaccard fuzzy duplicate detection for free-text reports in both EN and CJK.",
               "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Redesigned the homepage taskbar into a compact top-left floating menu (with dedicated Changelog History, What's New, Feedback, Language, and GitHub links) and optimised the arcade homepage to fit within 100dvh without vertical scrolling.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
             }
           ]
         }
