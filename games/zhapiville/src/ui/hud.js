@@ -89,7 +89,7 @@ export function initHud(ui, game) {
     if (fresh) { dashB.classList.remove('fresh'); void dashB.offsetWidth; dashB.classList.add('fresh'); }
   }
   const gear = h('div', { class: 'tn-gear' });      /* 快捷栏右边：跑鞋，剑也挂这儿（way.js） */
-  if (!coarse) {
+  if (!isTouchUI()) {
     gear.appendChild(dashB);
     game.on('dash', (d) => {
       dashB.classList.toggle('on', !!d.on);

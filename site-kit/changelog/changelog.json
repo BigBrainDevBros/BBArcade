@@ -82,6 +82,11 @@
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
           {
+            "game": "zhapiville",
+            "text": "Fixed ReferenceError: coarse is not defined in ZhapiVille HUD initialisation by replacing the stale coarse reference in games/zhapiville/src/ui/hud.js with isTouchUI().",
+            "contributors": ["AMFI-Quiet", "Antigravity"]
+          },
+          {
             "game": "faceoff",
             "text": "Fixed AUTO Mode mode/map retention, per-weapon magazine ammo inspection, non-buy mode guards, local zombie targets, and wall-avoidance detour steering.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
@@ -94,6 +99,18 @@
         ]
       },
       "blocks": [
+        {
+          "id": "b-120-zhapi-coarse",
+          "date": "2027-01-01",
+          "title": "ZhapiVille HUD ReferenceError Fix",
+          "items": [
+            {
+              "game": "zhapiville",
+              "text": "Replaced the undefined coarse variable check in games/zhapiville/src/ui/hud.js with isTouchUI() so desktop HUD dash button setup no longer throws.",
+              "contributors": ["AMFI-Quiet", "Antigravity"]
+            }
+          ]
+        },
         {
           "id": "b-120-triage",
           "date": "2027-01-01",
