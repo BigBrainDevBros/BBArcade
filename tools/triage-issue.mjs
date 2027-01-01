@@ -210,6 +210,13 @@ async function listIssuesByState(repo, token, state, maxPages = 5) {
   return all;
 }
 
+export async function resolveIssue(event, repo, token) {
+  if (event.issue) return event.issue;
+  const number = Number(event.inputs?.issueNumber);
+  if (!Number.isSafeInteger(number) || number < 1) throw new Error('Expected a positive issue number');
+  return gh(repo, token, `/issues/${number}`);
+}
+
 async function applyTriage() {
   const repo = process.env.GITHUB_REPOSITORY;
   const token = process.env.GITHUB_TOKEN;
@@ -219,7 +226,7 @@ async function applyTriage() {
     return;
   }
   const event = JSON.parse(fs.readFileSync(eventPath, 'utf8'));
-  const issue = event.issue;
+  const issue = await resolveIssue(event, repo, token);
   if (!issue || issue.pull_request || (issue.title || '').startsWith('[Tracker]')) return;
 
   const meta = parseIssuePayload(issue.title, issue.body);

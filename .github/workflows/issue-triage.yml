@@ -4,16 +4,28 @@ on:
   issues:
     types: [opened, edited]
   workflow_dispatch:
+    inputs:
+      issueNumber:
+        description: Issue number to triage
+        type: number
+        required: true
 
 permissions:
+  contents: read
   issues: write
 
 jobs:
   triage:
+    name: Triage Issue
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check Out Repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set Up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: "22"
       - name: Run Triage Script

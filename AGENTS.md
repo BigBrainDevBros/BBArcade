@@ -35,3 +35,7 @@ node tests/dev-infra.mjs /tmp/bb-site
 - **Continuous Changelogs & Merged Notifications**: Update `site-kit/changelog/changelog.json` `blocks[]` after every successfully deployed push even when the version stays unchanged; clients detect new deploys via `buildId` and merge all unseen entries without duplicates.
 - **Shared Configuration**: Prefer `site-kit/bb-games.json` (game titles, repos, assignees) and `site-kit/bb-config.js` (`BB.config.version`, `BB.config.feedbackApi`) over hardcoded values.
 - **Contributor & Agent Attribution**: Always attribute changes to both the GitHub username (e.g., `AMFI-Disable`, `AMFI-Quiet`, `LuffyXing55`, `HilbertQiu`) and the agent/app used (e.g., `Antigravity`, `Codex`, `Claude`, `Copilot`) while preserving individual color coding and existing Git history.
+
+### Local Dialog And Triage Checks
+
+Run `node tests/dialog.mjs` and `node tests/triage-input.mjs` from the repository root. Both run offline. The second test mocks the issue lookup. Manual runs of Automated Issue Triage require a positive issue number and can change labels and comments on GitHub.
