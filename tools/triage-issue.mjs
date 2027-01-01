@@ -28,6 +28,53 @@ const ASSIGNEES_BY_GAME = {
   changming: ['AMFI-Quiet']
 };
 
+const REPO_BY_GAME = {
+  faceoff: 'BigBrainDevBros/FaceOff',
+  bladeshadow: 'BigBrainDevBros/BladeShadow',
+  platform: 'BigBrainDevBros/BBArcade',
+  zhapiville: 'BigBrainDevBros/BBArcade',
+  changming: 'BigBrainDevBros/BBArcade'
+};
+
+export function resolveTargetRepo(game) {
+  return REPO_BY_GAME[String(game || '').toLowerCase()] || 'BigBrainDevBros/BBArcade';
+}
+
+export function tokenizeText(text = '') {
+  const s = String(text || '').toLowerCase();
+  const tokens = new Set();
+  for (const w of s.match(/[a-z0-9]{2,}/g) || []) tokens.add(w);
+  for (const run of s.match(/[\u4e00-\u9fff]{2,}/g) || []) {
+    for (let i = 0; i < run.length - 1; i++) tokens.add(run.slice(i, i + 2));
+  }
+  return tokens;
+}
+
+export function findPossibleDuplicate(meta, title, body, openIssues = [], selfNumber = null, threshold = 0.72) {
+  const mine = tokenizeText(`${title || ''} ${String(body || '').slice(0, 300)}`);
+  if (mine.size < 2) return null;
+  let best = null;
+  for (const issue of openIssues) {
+    if (!issue || issue.pull_request || issue.number === selfNumber) continue;
+    if ((issue.title || '').startsWith('[Tracker]')) continue;
+    const labels = Array.isArray(issue.labels) ? issue.labels.map((l) => (typeof l === 'string' ? l : l && l.name)) : [];
+    if (labels.length) {
+      const gameLbl = `game:${meta.game}`;
+      if (labels.some((l) => l && l.startsWith('game:')) && !labels.includes(gameLbl)) continue;
+    }
+    const theirs = tokenizeText(`${issue.title || ''} ${String(issue.body || '').slice(0, 300)}`);
+    if (theirs.size < 2) continue;
+    let inter = 0;
+    for (const tok of mine) if (theirs.has(tok)) inter++;
+    const union = mine.size + theirs.size - inter;
+    const score = union > 0 ? inter / union : 0;
+    if (score >= threshold && (!best || score > best.score)) {
+      best = { issue, score };
+    }
+  }
+  return best;
+}
+
 const TRIAGE_MARKER = '<!-- bb-triage-comment -->';
 
 export function parseIssuePayload(title = '', body = '') {
@@ -111,20 +158,23 @@ export function selectTriagePlan(meta) {
     : ['Maintainers (design & prioritization review)'];
   const routingLabels = isBugOrUrgent ? ['copilot-candidate'] : [];
   const assignees = ASSIGNEES_BY_GAME[meta.game] || ['AMFI-Quiet'];
+  const targetRepo = resolveTargetRepo(meta.game);
   return {
     trackerTitle: `[Tracker] ${gameName} Issues`,
     priority,
     recommendedAgents: agents,
     routingLabels,
-    assignees
+    assignees,
+    targetRepo
   };
 }
 
-export function buildTriageComment(meta, tracker, plan, regression = null) {
+export function buildTriageComment(meta, tracker, plan, regression = null, possibleDup = null) {
   const lines = [
     TRIAGE_MARKER,
     '### Automated Triage',
     `- Parent Tracker: #${tracker.number} (${plan.trackerTitle})`,
+    `- Target Repository: \`${plan.targetRepo || resolveTargetRepo(meta.game)}\``,
     `- Priority: \`${plan.priority}\``,
     `- Component: \`${meta.component}\``,
     `- Assignees: ${plan.assignees.map((a) => `\`@${a}\``).join(', ')}`,
@@ -132,6 +182,9 @@ export function buildTriageComment(meta, tracker, plan, regression = null) {
   ];
   if (regression) {
     lines.push(`- Regression of: #${regression.number}`);
+  }
+  if (possibleDup && possibleDup.issue) {
+    lines.push(`- Possible Duplicate: #${possibleDup.issue.number} (${Math.round(possibleDup.score * 100)}% match)`);
   }
   return lines.join('\n');
 }
@@ -249,8 +302,17 @@ async function applyTriage() {
     });
   }
 
+  // Non-destructive fuzzy duplicate hint for free-text reports without fingerprint
+  const possibleDup = findPossibleDuplicate(meta, issue.title, issue.body, openIssues, issue.number);
+  if (possibleDup) {
+    await gh(repo, token, `/issues/${issue.number}/labels`, {
+      method: 'POST',
+      body: JSON.stringify({ labels: ['needs-triage'] })
+    }).catch(() => {});
+  }
+
   // Upsert concise triage routing summary (idempotent across issue edits)
-  const commentBody = buildTriageComment(meta, tracker, plan, regression);
+  const commentBody = buildTriageComment(meta, tracker, plan, regression, possibleDup);
   const existingComments = await gh(repo, token, `/issues/${issue.number}/comments?per_page=100`).catch(() => []);
   const prevTriage = Array.isArray(existingComments)
     ? existingComments.find((c) => c && typeof c.body === 'string' && c.body.includes(TRIAGE_MARKER))

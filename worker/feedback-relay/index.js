@@ -14,6 +14,18 @@ const ALLOWED_ORIGINS = new Set([
   'https://bigbraindevbros.github.io'
 ]);
 
+const REPO_BY_GAME = {
+  faceoff: 'BigBrainDevBros/FaceOff',
+  bladeshadow: 'BigBrainDevBros/BladeShadow',
+  platform: 'BigBrainDevBros/BBArcade',
+  zhapiville: 'BigBrainDevBros/BBArcade',
+  changming: 'BigBrainDevBros/BBArcade'
+};
+
+export function resolveTargetRepo(game, fallbackRepo = 'BigBrainDevBros/BBArcade') {
+  return REPO_BY_GAME[String(game || '').toLowerCase()] || fallbackRepo;
+}
+
 const rateMap = new Map();
 const crashStore = new Map();
 
@@ -131,7 +143,8 @@ function jsonResponse(body, status, origin) {
 }
 
 async function createGitHubIssue(env, data, extra = '') {
-  const repo = env.GITHUB_REPO || 'BigBrainDevBros/BBArcade';
+  const fallbackRepo = env.GITHUB_REPO || 'BigBrainDevBros/BBArcade';
+  const repo = env.CROSS_REPO_ROUTING === 'false' ? fallbackRepo : resolveTargetRepo(data.game, fallbackRepo);
   const token = env.GH_ISSUE_TOKEN;
   if (!token) throw new Error('missing_github_token');
   const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
@@ -150,7 +163,8 @@ async function createGitHubIssue(env, data, extra = '') {
     })
   });
   if (!res.ok) throw new Error(`github_api_${res.status}`);
-  return res.json();
+  const created = await res.json();
+  return { ...created, repo };
 }
 
 export default {

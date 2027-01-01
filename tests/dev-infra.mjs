@@ -12,6 +12,8 @@ import {
   computeLabels,
   findDuplicate,
   findRegression,
+  findPossibleDuplicate,
+  resolveTargetRepo as resolveTriageRepo,
   selectTriagePlan,
   buildDuplicateComment,
   buildTriageComment
@@ -21,7 +23,8 @@ import {
   scrubServer,
   validateFeedbackPayload,
   checkRateLimit,
-  evaluateCrashThreshold
+  evaluateCrashThreshold,
+  resolveTargetRepo as resolveRelayRepo
 } from '../worker/feedback-relay/index.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -93,6 +96,27 @@ assert.equal(evaluateCrashThreshold(cStore, { fingerprint: 'deadbeef01', session
 assert.equal(evaluateCrashThreshold(cStore, { fingerprint: 'deadbeef01', sessionId: 's2', severity: 'high' }, 3).shouldCreate, false);
 assert.equal(evaluateCrashThreshold(cStore, { fingerprint: 'deadbeef01', sessionId: 's3', severity: 'high' }, 3).shouldCreate, true);
 assert.equal(evaluateCrashThreshold(cStore, { fingerprint: 'deadbeef01', sessionId: 's4', severity: 'high' }, 3).shouldCreate, false, 'Already opened crash must not re-open');
+
+// 2c. Test Phase 3 cross-repo routing & fuzzy duplicate detection
+assert.equal(resolveRelayRepo('faceoff'), 'BigBrainDevBros/FaceOff');
+assert.equal(resolveRelayRepo('bladeshadow'), 'BigBrainDevBros/BladeShadow');
+assert.equal(resolveRelayRepo('zhapiville'), 'BigBrainDevBros/BBArcade');
+assert.equal(resolveTriageRepo('faceoff'), 'BigBrainDevBros/FaceOff');
+assert.equal(resolveTriageRepo('bladeshadow'), 'BigBrainDevBros/BladeShadow');
+const fuzzMatch = findPossibleDuplicate(
+  { game: 'faceoff', type: 'bug' },
+  'FaceOff 3v3 camera arrow key stuck',
+  'Pressing left or right arrow key stays stuck on dead player',
+  [
+    { number: 42, title: 'FaceOff 3v3 camera arrow key stuck', body: 'Pressing left or right arrow key stays stuck on dead player', labels: ['game:faceoff'] },
+    { number: 43, title: 'Zhapiville shop button alignment', body: 'Shop button wraps on phone', labels: ['game:zhapiville'] }
+  ],
+  99
+);
+assert(fuzzMatch && fuzzMatch.issue.number === 42 && fuzzMatch.score >= 0.72, 'Fuzzy duplicate matcher should catch near-identical free-text report');
+const tcFull = buildTriageComment(meta, { number: 1 }, plan, reg, fuzzMatch);
+assert(tcFull.includes('Target Repository: `BigBrainDevBros/FaceOff`'), 'Triage comment must include target repository');
+assert(tcFull.includes('Possible Duplicate: #42'), 'Triage comment must include fuzzy duplicate hint');
 
 // 3. Test changelog.json schema, v1.0.0 baseline & GitHub username attribution
 const cl = JSON.parse(fs.readFileSync(path.join(ROOT, 'site-kit', 'changelog', 'changelog.json'), 'utf8'));

@@ -113,6 +113,11 @@
               "game": "platform",
               "text": "Added hardened Cloudflare Worker feedback & crash-threshold relay (worker/feedback-relay/) with strict CORS, server-side secret scrubbing, honeypot, rate limiting, and zero-login client integration with GitHub fallback.",
               "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Added cross-repository issue routing (FaceOff -> BigBrainDevBros/FaceOff, BladeShadow -> BigBrainDevBros/BladeShadow) and non-destructive Jaccard fuzzy duplicate detection for free-text reports in both EN and CJK.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
             }
           ]
         }
