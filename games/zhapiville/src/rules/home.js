@@ -3,7 +3,7 @@ import { RECIPES, TAGS, ITEMS, FOOD, LOOK, LIMITS, MASTERY, CRAFT_UP, WARDROBE_F
 import { plantable } from './farm.js';
 import { stationQuote, stationMarkMut } from './station.js';
 import {
-  deny, needQty, needItem, count, give, take, coinsMut, foodOf, fullView, addXp, stat, has, masters, craftStars, extraMut, bumpContest,
+  deny, needQty, needItem, count, give, take, coinsMut, foodOf, fullView, addXp, stat, has, masters, craftStars, extraMut, bumpContest, devUnlockAll,
 } from './core.js';
 
 /** 没精通做饭时只会这几道 */
@@ -97,6 +97,11 @@ export function stationSell(st, a, now, ev) {
 
 /** 解锁了的衣服：人人都有的 + 穿过的 */
 export function wardrobeOf(st) {
+  if (devUnlockAll()) {
+    const all = {};
+    for (const k of ['shirt', 'pants', 'hat', 'acc']) all[k] = Array.from({ length: LOOK[k] || 0 }, (_, i) => i);
+    return all;
+  }
   const w = st && st.wardrobe && typeof st.wardrobe === 'object' ? st.wardrobe : {};
   const out = {};
   for (const k of ['shirt', 'pants', 'hat', 'acc']) out[k] = [...new Set(WARDROBE_FREE[k].concat(Array.isArray(w[k]) ? w[k].filter(Number.isInteger) : []))].sort((a, b) => a - b);

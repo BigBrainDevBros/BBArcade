@@ -519,6 +519,7 @@
       bag_multiplier: bagMultiplier(),
       reach_multiplier: reachMultiplier(),
       move_multiplier: moveMultiplier(),
+      unlock_all_active: isAuthorized(),
       sandbox_isolated: true,
       persistent_mobile: isMobileDevice(),
       has_key_configured: !!getConfiguredHash(),
@@ -574,6 +575,7 @@
   function isAuthorized() { return !!(state.authorized && state.enabled); }
   function isPrivileged() { return !!(state.authorized && state.enabled && state.privileged); }
   function isSandbox() { return isolated || isAuthorized(); }
+  function isUnlockAllActive() { return isAuthorized(); }
 
   function isAutoEnabled(game) {
     if (!state.auto_mode_enabled) return false;
@@ -1059,6 +1061,7 @@
     isAuthorized: isAuthorized,
     isPrivileged: isPrivileged,
     isSandbox: isSandbox,
+    isUnlockAllActive: isUnlockAllActive,
     isolate: isolate,
     isAutoEnabled: isAutoEnabled,
     isAutoActive: isAutoActive,

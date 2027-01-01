@@ -1,7 +1,7 @@
 /* 规则内部共用的小工具：出错、克隆、校验、背包、经验。
    这里的函数要么是只读的，要么只改“已经克隆出来的那份”状态（名字以 mut 结尾或在 apply 内部用）。 */
 import {
-  ITEMS, FOOD, XP_FULL, HEART_UP, HUNT, PLOT, LIMITS, LEVELS, PERKS, CONTESTS, CRAFT_KINDS, MASTERY, TRIAL, CRAFT_UP,
+  ITEMS, FOOD, XP_FULL, HEART_UP, HUNT, PLOT, LIMITS, LEVELS, PERKS, CONTESTS, CRAFT_KINDS, MASTERY, TRIAL, CRAFT_UP, GEAR, WEAPONS, SHOES, CLOTHES, FURNITURE, PETS,
 } from '../data/content.js';
 import { dayIndex, season, msToNextDay } from './time.js';
 import { next } from './rng.js';
@@ -246,9 +246,38 @@ export function xpRate(st, now) {
 // ---------------------------------------------------------------------------
 /** 精通了这门手艺没有。体验日里 CRAFT_KINDS 的每一门都算精通。
  *  now 可以不传：规则里 apply 一开头已经把过期的体验日结束掉了，不传也准；界面想更准就传 now。 */
+export function devUnlockAll() {
+  const d = globalThis.BB && globalThis.BB.dev;
+  if (!d) return false;
+  return typeof d.isUnlockAllActive === 'function' ? !!d.isUnlockAllActive() : !!(typeof d.isAuthorized === 'function' && d.isAuthorized());
+}
+
+export function hydrateDevUnlocks(st) {
+  if (!st || !devUnlockAll()) return st;
+  const next = clone(st);
+  next.inv = next.inv && typeof next.inv === 'object' ? next.inv : {};
+  const groups = [GEAR, WEAPONS, SHOES, CLOTHES, FURNITURE];
+  for (const grp of groups) {
+    for (const id of Object.keys(grp || {})) {
+      if (own(ITEMS, id) && !(Number(next.inv[id]) > 0)) next.inv[id] = 1;
+    }
+  }
+  const pet = next.pet && typeof next.pet === 'object' ? next.pet : { egg: null, next: [], own: [], out: -1, patDay: -1, giftDay: -1, hatchDay: -1, fedDay: -1, bank: 0 };
+  pet.own = Array.isArray(pet.own) ? pet.own : [];
+  for (const [pid, def] of Object.entries(PETS || {})) {
+    const colors = Number.isInteger(def && def.c) && def.c > 0 ? def.c : 1;
+    for (let c = 0; c < colors; c++) {
+      if (!pet.own.some((o) => o && o.id === pid && o.c === c)) pet.own.push({ id: pid, c, day: -1 });
+    }
+  }
+  if (pet.own.length && !(pet.out >= 0 && pet.out < pet.own.length) && !pet.stay) pet.out = 0;
+  next.pet = pet;
+  return next;
+}
+
 export function masters(st, kind, now) {
   if (!st) return false;
-  if (own(CRAFT_KINDS, kind) && trialOn(st, now)) return true;
+  if (own(CRAFT_KINDS, kind) && (trialOn(st, now) || devUnlockAll())) return true;
   return ownsCraft(st, kind);
 }
 
@@ -352,7 +381,7 @@ export function trackTrialMut(st, ev) {
   if (added.length && t.done.length >= TRIAL.steps.length) ev.push({ type: 'trial_all' });
 }
 /** 背包里有这件好工具（放着就生效，不消耗） */
-export function hasGear(st, id) { return count(st, id) > 0; }
+export function hasGear(st, id) { return (devUnlockAll() && own(GEAR, id)) || count(st, id) > 0; }
 /** 全城工程的好处：把已盖好的工程里某一项加起来（乘法项见 perkMul） */
 export function perkSum(st, key) {
   let t = 0;

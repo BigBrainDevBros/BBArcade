@@ -10,7 +10,7 @@ import * as time from './time.js';
 import { hashStr } from './rng.js';
 import {
   RuleError, fail, clone, MSG, needQty, needItem, count, give, take, coinsMut,
-  maxHp, foodOf, fullView, xpRate, levelOf, levelInfo, craftStars, keptStars, upPoints, canUpgrade, ownsCraft, ownCrafts, craftLevel, craftNext, has, masters, hasGear, weekOf,
+  maxHp, foodOf, fullView, xpRate, levelOf, levelInfo, craftStars, keptStars, upPoints, canUpgrade, ownsCraft, ownCrafts, craftLevel, craftNext, has, masters, hasGear, weekOf, devUnlockAll, hydrateDevUnlocks,
   trialOn, newTrial, endTrialMut, expireTrialMut, trackTrialMut, deny,
 } from './core.js';
 import { cellView, plantable, cropInfo, till, tillCells, plant, water, harvest, clear, canPlant, wetMsFor } from './farm.js';
@@ -44,7 +44,7 @@ export { time, MSG };
 export { dayIndex, season, seasonDay, msToNextDay, msToNextSeason, year } from './time.js';
 export { maxHp, foodOf, fullView, xpRate, tillCells, levelOf, cellView, plantable, cropInfo, nodeView, parseNode, fishTable, canCook, cleanName };
 // 完整版
-export { masters, trialOn, hasGear, canPlant, canMakeRecipe, canCraft, wardrobeOf, wildQuota, wetMsFor, placeError, currentProject, marketFee, contestView, cleanText, weekOf };
+export { masters, trialOn, hasGear, canPlant, canMakeRecipe, canCraft, wardrobeOf, wildQuota, wetMsFor, placeError, currentProject, marketFee, contestView, cleanText, weekOf, devUnlockAll, hydrateDevUnlocks };
 // 等级、职业升级
 export { levelInfo, craftStars, keptStars, upPoints, canUpgrade, ownsCraft, ownCrafts, craftLevel, craftNext, needOf };
 // 采矿、打怪

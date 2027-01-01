@@ -40,7 +40,8 @@
     foes: () => { const seen = {}; let s = CM.ACTS.map(a => { const ids = []; ['easy', 'norm', 'elite', 'boss'].forEach(t => a[t].forEach(g => [].concat(g).forEach(id => { if (CM.ENEMIES[id] && !seen[id]) { seen[id] = 1; ids.push(id); } })));
       return `<section class="grp"><h3>${ic('n_fight')}${a.name}</h3><div class="beasts">${ids.map(foeCard).join('')}</div></section>`; }).join('');
       const left = Object.keys(CM.ENEMIES).filter(k => !seen[k] && !CM.ENEMIES[k].daily); if (left.length) s += `<section class="grp"><h3>${ic('i_summon')}叫来的帮手</h3><div class="beasts">${left.map(foeCard).join('')}</div></section>`; return s; },
-    asc: () => { const max = N.profile.asc || 0, best = N.profile.bestAsc == null ? -1 : N.profile.bestAsc;
+    asc: () => { const d = root.BB && root.BB.dev, devOn = !!(d && (typeof d.isUnlockAllActive === 'function' ? d.isUnlockAllActive() : (typeof d.isAuthorized === 'function' && d.isAuthorized())));
+      const max = devOn ? 10 : (N.profile.asc || 0), best = N.profile.bestAsc == null ? -1 : N.profile.bestAsc;
       return `<ol class="ascbook">${CM.ASC.slice(1).map(a => `<li class="${a.n <= best ? 'done' : a.n <= max ? 'open' : 'lock'}"><span class="lamp"><img src="${A.ui(a.n <= max ? 'lan1' : 'lan0')}" alt=""><b>${a.n}</b></span><div><h5>${esc(a.name)}${a.n <= best ? ic('u_check') : ''}</h5><p>${esc(a.d)}</p></div>${ic(a.icon)}</li>`).join('')}</ol>`; },
   };
   const TABS = [['how', '玩法', 'u_help'], ['cards', '戏牌', 'u_deck'], ['relics', '行头', 'u_relic'], ['foes', '群偶', 'n_fight'], ['asc', '进阶', 's_everlamp']];

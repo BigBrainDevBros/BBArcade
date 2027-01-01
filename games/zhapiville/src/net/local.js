@@ -55,6 +55,8 @@ export function createLocal(opts = {}) {
   if (lodges && !state.lodge && rules.isNewcomer(state)) { state = { ...state, lodge: rules.newLodge() }; store.set(SAVE_KEY, state); }
   /* 联网时，别人认的是账号：存档里的 uid 跟着账号走（以前没联网时建的档是随机 uid） */
   if (P.uid && state.uid !== P.uid) { state = { ...state, uid: P.uid }; store.set(SAVE_KEY, state); }
+  /* 开发者模式：在当前沙盒存档之上解锁全部装备、服饰、家具与宠物，不改动真实存档与金币/等级进度 */
+  if (rules.devUnlockAll()) { state = rules.hydrateDevUnlocks(state); store.set(SAVE_KEY, state); }
 
   // 交易行：卖出去还没进口袋的货款（背包钱满了会留在这儿）
   let sales = store.get(SALES_KEY);

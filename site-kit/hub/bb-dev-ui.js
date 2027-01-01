@@ -110,6 +110,7 @@
         var env = (window.BB && window.BB.env && typeof window.BB.env.get === 'function') ? window.BB.env.get() : null;
         ok('Auth & Developer Session', s.authorized, 'role=' + (s.role || 'none'));
         ok('Sandbox Isolation', dev().isSandbox() || !s.auto_mode_enabled, 'isolated=' + s.sandbox_isolated);
+        ok('Developer Unlock-All', typeof dev().isUnlockAllActive === 'function' && dev().isUnlockAllActive(), s.authorized ? 'active across all 4 games (sandbox-isolated)' : 'inactive');
         ok('Eco SDK Loaded', !!(window.BB && window.BB.eco), window.BB && window.BB.eco ? 'ok' : 'missing');
         ok('Viewport / Safe Area', typeof CSS !== 'undefined' && CSS.supports && CSS.supports('padding-top: env(safe-area-inset-top)'), window.innerWidth + 'x' + window.innerHeight + (env ? ' (' + env.viewport + ')' : ''));
         ok('Input Modality', true, env ? (env.input + (env.standalone ? ' · standalone' : '')) : ((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'touch' : 'mouse'));

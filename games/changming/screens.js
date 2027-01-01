@@ -53,9 +53,11 @@
     UI.emit('title');
   };
 
+  const devUnlockAll = () => { const d = root.BB && root.BB.dev; return !!(d && (typeof d.isUnlockAllActive === 'function' ? d.isUnlockAllActive() : (typeof d.isAuthorized === 'function' && d.isAuthorized()))); };
+
   /* ---------- 挑灯：进阶一到十 ---------- */
   UI.pickAsc = () => new Promise(res => {
-    const p = N.profile, max = Math.max(0, Math.min(10, p.asc || 0)), best = p.bestAsc == null ? -1 : p.bestAsc, last = store.get('ascPick');
+    const p = N.profile, max = devUnlockAll() ? 10 : Math.max(0, Math.min(10, p.asc || 0)), best = p.bestAsc == null ? -1 : p.bestAsc, last = store.get('ascPick');
     let sel = typeof last === 'number' && last >= 0 && last <= max ? last : max;
     const lan = n => { const lock = n > max, done = n <= best;
       return `<button class="lan${n === sel ? ' on' : ''}${done ? ' done' : ''}" data-act="asc" data-n="${n}"${lock ? ' disabled' : ''} aria-pressed="${n === sel}" aria-label="${ascName(n)}${lock ? '，还没开' : done ? '，赢过' : ''}"><img src="${A.ui(lock ? 'lan0' : 'lan1')}" alt=""><b>${n || '常'}</b>${done ? ic('u_check') : lock ? ic('u_lock') : ''}</button>`; };
@@ -82,7 +84,7 @@
     UI.renderMap(); UI.runNode();
   };
   const solo = (asc, slot) => { const r = CM.newRun({ seed: CM.randomSeed(), mode: 'solo', len: CM.ACTS.length, asc: asc || 0 }); if (slot) r.slot = slot; return r; };
-  UI.newGame = async slot => { let asc = 0; if ((N.profile.asc || 0) > 0) { asc = await UI.pickAsc(); if (asc == null) return false; } UI.begin(solo(asc, slot)); return true; };
+  UI.newGame = async slot => { let asc = 0; if (devUnlockAll() || (N.profile.asc || 0) > 0) { asc = await UI.pickAsc(); if (asc == null) return false; } UI.begin(solo(asc, slot)); return true; };
   UI.addMode('solo', { name: '长明', keep: true, again: r => UI.begin(solo(r.asc, r.slot)) });
   UI.showMap = intro => {
     const run = G.run; run.phase = 'map'; run.node = null; G.combat = null;

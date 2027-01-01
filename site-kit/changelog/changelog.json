@@ -33,6 +33,11 @@
       "sections": {
         "features": [
           {
+            "game": "platform",
+            "text": "Added session-scoped Developer Mode unlock-all across all four games (ZhapiVille, ChangMing, FaceOff, BladeShadow), granting all skins, cosmetics, characters, items, equipment, pets, badges, stances, skill variants, stages, scrolls, and ascensions directly on top of the existing user save while keeping real progress, multiplayer, leaderboards, and the live economy strictly isolated.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
             "game": "zhapiville",
             "text": "Introduced autonomous town resident NPC 小悠 with her own house, player-matched running speed, automatic bicycle commuting and parking, tree chopping, mining, foraging, wild slime clearing, seasonal farming, fishing, cooking, crafting, equipment and home upgrades, fair-priced market listings, interactive profile panel, and shared Supabase state isolated from regular user accounts.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
@@ -124,6 +129,38 @@
         ]
       },
       "blocks": [
+        {
+          "id": "b-120-dev-unlock-all",
+          "date": "2027-01-01",
+          "title": "Developer Mode Full Content Unlock Across All Four Games",
+          "items": [
+            {
+              "game": "platform",
+              "text": "Added BB.dev.isUnlockAllActive() and Developer Portal health verification so authorised developer sessions unlock all game content inside the isolated session save copy without mutating real saves, cloud profiles, leaderboards, or the live economy.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "zhapiville",
+              "text": "Unlocked all tools, weapons, shoes, wardrobe outfits, furniture, crafting mastery, yard customization, and all pet species/color variants on top of the user's existing save in Developer Mode while preserving coins, XP, plots, and stats.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "faceoff",
+              "text": "Connected FaceOff's skin and knife unlock gate to BB.dev.isUnlockAllActive() with live session-change updates, unlocking all 11 gun paints and all 3 knives throughout active Developer Mode sessions.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "bladeshadow",
+              "text": "Unlocked all heroes, skins, story stages, legendary scrolls, Bastion companions, purple-gold badges, immortal pets, second stances, skill variants, and armory items in local sandbox mode while Developer Mode is active.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "changming",
+              "text": "Unlocked all 10 Ascension levels in the new-game picker and Hall of Records while Developer Mode is active without modifying the player's real highest-cleared ascension.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
         {
           "id": "b-120-auto-mode",
           "date": "2027-01-01",
