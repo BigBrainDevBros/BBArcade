@@ -60,7 +60,7 @@ export default function register(ui, game) {
       url = URL.createObjectURL(new Blob(['onmessage=(e)=>{const b=e.data,g=new OffscreenCanvas(b.width,b.height).getContext("2d",{willReadFrequently:true});g.drawImage(b,0,0);const d=g.getImageData(0,0,b.width,b.height).data;postMessage(d,[d.buffer])}'], { type: 'text/javascript' })); w = new Worker(url);
       for (const img of new Set(names.map(imgOf))) if (img && !sheets.has(img)) {
         const b = await createImageBitmap(img), wd = b.width, ht = b.height;
-        const data = await new Promise((yes, no) => { w.onmessage = (e) => yes(e.data); w.onerror = no; setTimeout(no, 3000); w.postMessage(b, [b]); }); sheets.set(img, { w: wd, h: ht, data });
+        const data = await new Promise((yes, no) => { const timer = setTimeout(() => no(new Error('timeout')), 3000); w.onmessage = (e) => { clearTimeout(timer); yes(e.data); }; w.onerror = (err) => { clearTimeout(timer); no(err); }; w.postMessage(b, [b]); }); sheets.set(img, { w: wd, h: ht, data });
       }
     } catch (e) { /* 用老办法 */ }
     if (w) w.terminate(); if (url) URL.revokeObjectURL(url);
@@ -80,7 +80,7 @@ export default function register(ui, game) {
   function paint(S, cx, cy) {
     const near = flavour((cx + 0.5) * CH, (cy + 0.5) * CH, towns())[0]; if (near && W().looks) W().looks.need(near);
     const p = getChart().paint(cx, cy, S), c = document.createElement('canvas'); c.width = c.height = p.size;
-    c.getContext('2d').putImageData(new ImageData(p.data, p.size, p.size), 0, 0);
+    const g = c.getContext('2d'); if (g) g.putImageData(new ImageData(p.data, p.size, p.size), 0, 0);
     if (tiles.size >= KEEP) { let n = 60; for (const k of tiles.keys()) { tiles.delete(k); if (!--n) break; } }
     tiles.set(idOf(S, cx, cy), c); return c;
   }
@@ -334,13 +334,18 @@ export default function register(ui, game) {
 
   // ================================================================ 转起来：进了游戏、忙过开头那一阵再说
   let bad = 0, look = 0;
+  let rafId = 0;
   function loop(t) {
-    requestAnimationFrame(loop);
+    rafId = requestAnimationFrame(loop);
+    if (document.hidden) return;
     try { const n = now(); if (big) step(n); else if (mm.on && n - look >= 80) { look = n; miniDraw(); } } catch (e) { if (bad++ < 3) console.error('[map]', e); }
   }
+  let waitTicks = 0;
   const wait = setInterval(() => {
+    if (++waitTicks > 120) { clearInterval(wait); return; }
     if (!game.state || !W().art || !O() || !O().cur || !W().place) return;
     clearInterval(wait); setTimeout(async () => { await warm(['tree_oak_a', 'bridge_l', 'mini_b', 'slime_hop_2', 'bell', 'nest', 'xmas_tree']); later(() => { mm.on = true; mini.hidden = false; loop(0); }); }, 700);
   }, 250);
+  window.addEventListener('pagehide', () => { clearInterval(wait); if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } });
   ui.map = { mini, open: openMap, view: () => big && { x: big.v.x, y: big.v.y, z: big.to.z, w: big.w, h: big.h, wait: big.miss.length }, go(x, y, z) { if (!big) return; if (z && ZOOMS.includes(z)) { big.to.z = big.v.z = lastZ = z; big.S = z <= 4 ? 2 : 4; big.box.dataset.z = z; } big.v.x = x; big.v.y = y; big.dirty = true; }, me, home, tiles: () => tiles.size, get chart() { return getChart(); } };
 }

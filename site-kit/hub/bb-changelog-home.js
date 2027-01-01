@@ -90,7 +90,10 @@
     toastEl = el;
   }
 
+  var checkingBuild = false;
   function checkBuildUpdate(isInitial) {
+    if (checkingBuild) return;
+    checkingBuild = true;
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (info) {
@@ -103,7 +106,8 @@
           showUpdateToast(info.version);
         }
       })
-      .catch(function () {});
+      .catch(function () {})
+      .then(function () { checkingBuild = false; });
   }
 
   function ensureModal() {
@@ -162,6 +166,7 @@
       var hCom = ft.querySelector('[data-i18n="community"]');
       var aRel = ft.querySelector('[data-i18n="rel_link"]');
       var aHis = ft.querySelector('[data-i18n="history_link"]');
+      var bWnLbl = ft.querySelector('[data-i18n="whatsnew"]');
       var bWn = document.getElementById('bb-ft-whatsnew');
       var bSt = document.getElementById('bb-ft-stats');
       var bFb = document.getElementById('bb-ft-feedback');
@@ -171,7 +176,8 @@
       if (hCom) hCom.textContent = en ? 'Community' : '社区';
       if (aRel) aRel.textContent = en ? 'Releases' : '版本发布';
       if (aHis) aHis.textContent = en ? 'Changelog History' : '更新日志';
-      if (bWn) bWn.textContent = en ? "What's New" : '本次更新';
+      if (bWnLbl) bWnLbl.textContent = en ? "What's New" : '本次更新';
+      else if (bWn) bWn.textContent = en ? "What's New" : '本次更新';
       if (bSt) bSt.textContent = en ? 'Player Stats' : '玩家统计';
       if (bFb) bFb.textContent = en ? 'Feedback' : '反馈';
       if (bLang) bLang.textContent = en ? '中文' : 'EN';

@@ -1,56 +1,95 @@
-/* Minimalistic Website Footer & Dismissible Update Pop-up for Big Brain Arcade.
+/* Integrated Homepage Footer & Dismissible Update Pop-up for Big Brain Arcade.
+ * Uses native .bb-btn controls and homepage design tokens directly in page flow.
  * Author: AMFI-Disable (changelog infrastructure).
  */
-.bb-site-footer.bb-hub-menu {
-  position: fixed;
-  top: calc(clamp(.6rem, 2vh, 1.1rem) + env(safe-area-inset-top, 0px));
-  left: calc(max(.7rem, min(var(--pad, 1.1rem), 2.2rem)) + env(safe-area-inset-left, 0px));
-  z-index: 30;
+.bb-site-footer {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  width: 100%;
   margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-.bb-hub-menu-btn {
-  display: inline-flex;
+  padding: 8px var(--pad, 1rem) calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--rule, #2c2f52);
+  background: linear-gradient(180deg, rgba(21, 23, 43, 0.88), #05050d);
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(15, 17, 32, 0.86);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #efeefb;
-  cursor: pointer;
-  list-style: none;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-  touch-action: manipulation;
-  user-select: none;
+  gap: 5px;
 }
-.bb-hub-menu-btn::-webkit-details-marker { display: none; }
-.bb-hub-menu-btn:hover, .bb-hub-menu[open] > .bb-hub-menu-btn {
-  border-color: rgba(255, 192, 74, 0.55);
-  color: #ffc04a;
+.bb-ft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
 }
-.bb-hub-menu-icon { font-size: 14px; line-height: 1; }
-.bb-hub-menu-panel {
-  margin-top: 8px;
-  width: min(17rem, calc(100vw - 1.5rem));
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  padding: 14px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(16, 18, 34, 0.96);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+.bb-ft-btn {
+  text-decoration: none;
+  background: var(--panel, #15172b);
+  border-color: var(--rule, #2c2f52);
+  color: var(--dim, #a7a8c8);
+  font-family: var(--f-body, system-ui, -apple-system, "PingFang SC", sans-serif);
+  font-weight: 500;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
 }
-@media (pointer: coarse) {
-  .bb-hub-menu-btn { min-height: 44px; padding: 0 14px; }
+.bb-ft-btn:hover,
+.bb-ft-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 192, 74, 0.5);
+  color: var(--text, #efeefb);
+}
+.bb-ft-btn:active {
+  transform: translateY(1px);
+}
+.bb-ft-ver-btn {
+  color: var(--text, #efeefb);
+  border-color: rgba(255, 192, 74, 0.36);
+  background: rgba(255, 192, 74, 0.1);
+}
+.bb-ft-ver-btn:hover,
+.bb-ft-ver-btn:focus-visible {
+  background: rgba(255, 192, 74, 0.18);
+  border-color: var(--bulb, #ffc04a);
+  color: var(--bulb, #ffc04a);
+}
+.bb-ft-ver {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--bulb, #ffc04a);
+  font-variant-numeric: tabular-nums;
+}
+.bb-ft-sep {
+  opacity: 0.45;
+}
+@media (max-width: 46rem), (pointer: coarse) {
+  .bb-site-footer {
+    padding: 8px max(0.75rem, env(safe-area-inset-left, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
+    gap: 6px;
+  }
+  .bb-ft-bar {
+    gap: 6px;
+  }
+  .bb-ft-btn {
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+}
+@media (max-height: 620px) {
+  .bb-site-footer {
+    padding-top: 5px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+    gap: 3px;
+  }
+  .bb-ft-btn {
+    min-height: 28px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
 }
 .bb-upd-toast {
   position: fixed;
@@ -94,74 +133,6 @@
 @media (max-width: 520px) {
   .bb-upd-toast { left: 12px; right: 12px; justify-content: space-between; }
   .bb-upd-toast-go { min-height: 38px; }
-}
-.bb-ft-inner {
-  max-width: 60rem;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.bb-ft-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.bb-ft-ver {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: rgba(239, 238, 251, 0.88);
-  font-variant-numeric: tabular-nums;
-}
-.bb-ft-cols {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.bb-ft-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.bb-ft-h {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(239, 238, 251, 0.48);
-  margin-bottom: 2px;
-}
-.bb-ft-col a,
-.bb-ft-link-btn {
-  appearance: none;
-  background: none;
-  border: 0;
-  padding: 2px 0;
-  margin: 0;
-  text-align: left;
-  font: 500 13px/1.4 system-ui, -apple-system, "PingFang SC", sans-serif;
-  color: #a7a8c8;
-  text-decoration: none;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: color 0.15s ease;
-}
-.bb-ft-col a:hover,
-.bb-ft-link-btn:hover {
-  color: #efeefb;
-}
-@media (min-width: 680px) {
-  .bb-ft-inner {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 32px;
-  }
-  .bb-ft-cols {
-    gap: 44px;
-  }
 }
 
 /* Dismissible Update Pop-up */

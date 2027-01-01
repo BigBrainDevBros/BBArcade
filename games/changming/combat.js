@@ -237,9 +237,12 @@
     crowd(); paintUnit(c.player);
     if (back) setTimeout(() => toast('接着上次的地方往下演'), 500);
     const me = c; G.busy = true; syncDesk(); UI.emit('combat', c);
-    if (type !== 'fight') { banner(c.enemies[0].name, 'name', 1400); sfx('gong'); await wait(1150); }
-    if (G.combat !== me) return;
-    await playFx(); if (done(me)) UI.emit('turn', c);
+    try {
+      if (type !== 'fight') { banner(c.enemies[0].name, 'name', 1400); sfx('gong'); await wait(1150); }
+      if (G.combat !== me) return;
+      await playFx();
+    } catch (e) { console.error('[combat] startCombat', e); }
+    if (done(me)) UI.emit('turn', c);
   };
   /* 记录：[第几张手牌, 第几个对手或 -1] 是出牌，'e' 是结束回合 */
   CM.replayCombat = (cb, log) => {
@@ -258,33 +261,39 @@
   async function checkOver() {
     if (!c || !c.over || c._done) return; c._done = 1; G.busy = true;
     const run = G.run, won = c.over === 'win', me = c; $$('.unit.foe').forEach(el => el.classList.remove('target'));
-    $('.combat').classList.add(won ? 'won' : 'lost');
-    if (won) { banner('得胜', 'win', 1200); sfx('win'); } else { unitEl(c.player).classList.add('dead'); banner('灯灭了', 'lose', 1500); sfx('lose'); }
+    const cmbEl = $('.combat');
+    if (cmbEl) cmbEl.classList.add(won ? 'won' : 'lost');
+    if (won) { banner('得胜', 'win', 1200); sfx('win'); } else { const pel = unitEl(c.player); if (pel) pel.classList.add('dead'); banner('灯灭了', 'lose', 1500); sfx('lose'); }
     await wait(won ? 900 : 1250); if (G.combat !== me) return; G.busy = false;
-    CM.finishCombat(run, c); delete run.node.log; delete run.node.st0; c = G.combat = null; $('#app').style.setProperty('--dark', 0);
+    CM.finishCombat(run, c); if (run && run.node) { delete run.node.log; delete run.node.st0; } c = G.combat = null; const appEl = $('#app'); if (appEl) appEl.style.setProperty('--dark', 0);
     UI.emit('combat-end', { c: me, won });
-    if (won && run.node.one) run.over = 'won';
-    if (won && !run.over) { run.node.won = 1; UI.save(false); UI.showReward(); } else UI.finishRun();
+    if (won && run && run.node && run.node.one) run.over = 'won';
+    if (won && run && !run.over) { if (run.node) run.node.won = 1; UI.save(false); UI.showReward(); } else UI.finishRun();
   }
   async function doPlay(k, target) {
     if (G.busy || !c || c.over) return; const i = c.hand.indexOf(k), me = c; if (i < 0) return;
     G.busy = true; sel = null; UI.hideTip(); paintTargets(); paintPanels();
-    const ti = target ? c.enemies.indexOf(target) : -1; if (c.play(i, target)) { note([i, ti]); UI.emit('play', { c, card: k, target }); await playFx(); }
+    try {
+      const ti = target ? c.enemies.indexOf(target) : -1;
+      if (c.play(i, target)) { note([i, ti]); UI.emit('play', { c, card: k, target }); await playFx(); }
+    } catch (e) { console.error('[combat] doPlay', e); }
     done(me);
   }
   async function endTurn() {
     if (G.busy || !c || c.over || c.phase !== 'player') return; const me = c, gone = () => G.combat !== me;
     G.busy = true; desel(); UI.hideTip(); syncDesk(); paintPanels(); sfx('drum');
-    c.endTurn(); note('e'); await playFx();
-    if (!gone() && !c.over) {
-      syncUnits(); syncHand(); syncDesk(); banner('对手的回合', 'foe'); await wait(520);
-      for (const e of c.enemies.slice()) {
-        if (gone() || c.over) break; if (e.dead) continue;
-        const s = shown.get(e); if (s && s.block && !e.def.keep) { s.block = 0; paintUnit(e); }
-        c.enemyStep(e); await playFx(); if (gone()) break; syncUnits(); await wait(140);
+    try {
+      c.endTurn(); note('e'); await playFx();
+      if (!gone() && !c.over) {
+        syncUnits(); syncHand(); syncDesk(); banner('对手的回合', 'foe'); await wait(520);
+        for (const e of c.enemies.slice()) {
+          if (gone() || c.over) break; if (e.dead) continue;
+          const s = shown.get(e); if (s && s.block && !e.def.keep) { s.block = 0; paintUnit(e); }
+          c.enemyStep(e); await playFx(); if (gone()) break; syncUnits(); await wait(140);
+        }
+        if (!gone() && !c.over) { c.startTurn(); await playFx(); }
       }
-      if (!gone() && !c.over) { c.startTurn(); await playFx(); }
-    }
+    } catch (e) { console.error('[combat] endTurn', e); }
     if (done(me)) UI.emit('turn', c);
   }
   const why = k => (c.phase !== 'player' ? '还没轮到你' : CM.cardCost(k) === -2 ? '这张牌打不出去' : CM.cardCost(k) > c.energy ? '火不够' : '现在还不能打这张');

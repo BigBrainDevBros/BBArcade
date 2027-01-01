@@ -82,16 +82,17 @@ export function createGfx(canvas) {
     view.x = x; view.y = y;
     applyCamera();
   }
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
-  canvas.addEventListener('webglcontextrestored', () => { resize(); }, false);
+  let contextLost = false;
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); contextLost = true; }, false);
+  canvas.addEventListener('webglcontextrestored', () => { contextLost = false; resize(); }, false);
   window.addEventListener('resize', resize);
   resize();
   return {
     THREE, renderer, scene, camera, view, resize, lookAt,
     setZoomPreset, cycleZoom, getZoomPreset: () => preset,
     onResize(fn) { subs.push(fn); },
-    setClear(hex) { renderer.setClearColor(hex, 1); },
-    render() { renderer.render(scene, camera); },
+    setClear(hex) { if (!contextLost) renderer.setClearColor(hex, 1); },
+    render() { if (!contextLost) renderer.render(scene, camera); },
     /* 世界像素 → 屏幕上的 CSS 像素 */
     toScreen(wx, wy) { return { x: (wx - view.x) * view.css, y: (wy - view.y) * view.css }; },
     toWorld(sx, sy) { return { x: sx / view.css + view.x, y: sy / view.css + view.y }; },
@@ -115,7 +116,7 @@ function placeholder() {
   if (phAtlas) return phAtlas;
   const c = document.createElement('canvas'); c.width = 16; c.height = 16;
   const g = c.getContext('2d');
-  g.fillStyle = '#E5677D'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#2B2228'; g.fillRect(0, 0, 8, 8); g.fillRect(8, 8, 8, 8);
+  if (g) { g.fillStyle = '#E5677D'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#2B2228'; g.fillRect(0, 0, 8, 8); g.fillRect(8, 8, 8, 8); }
   phAtlas = { name: '__ph', texture: texFrom(c), size: [16, 16], frames: { ph: { x: 0, y: 0, w: 16, h: 16, ax: 8, ay: 15 } }, anims: {}, image: c };
   phAtlas.frames.ph.atlas = phAtlas;
   return phAtlas;

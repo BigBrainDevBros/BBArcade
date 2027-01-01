@@ -76,6 +76,11 @@
         "improvements": [
           {
             "game": "platform",
+            "text": "Replaced the floating top-left homepage menu with an integrated in-flow bottom footer bar using native .bb-btn controls and homepage design tokens across desktop and mobile.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
             "text": "Decoupled AUTO Mode from Developer Sandbox isolation so AUTO Mode operates directly on the user's real save at legitimate 1x rules while keeping Sandbox Mode strictly isolated.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
@@ -96,6 +101,11 @@
           }
         ],
         "fixes": [
+          {
+            "game": "platform",
+            "text": "Hardened crash, memory leak, WebGL/2D rendering, and async transition stability across BBArcade and all four games (WebGL context recovery, 0x0 viewport guards, pagehide timer/worker cleanup, MutationObserver replacement for perpetual rAF polling, and try/finally deadlock prevention).",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
           {
             "game": "platform",
             "text": "Restored per-tab desktop session isolation in site-kit/bb-dev.js so opening a second desktop tab does not leak test mode, keeping mobile persistence intact.",
@@ -129,6 +139,43 @@
         ]
       },
       "blocks": [
+        {
+          "id": "b-120-stability-footer",
+          "date": "2027-01-01",
+          "title": "Cross-Game Stability Hardening & Integrated Homepage Footer Controls",
+          "items": [
+            {
+              "game": "platform",
+              "text": "Redesigned the homepage version, changelog, stats, feedback, and language controls into a native in-flow footer bar using shared .bb-btn primitives and homepage CSS tokens, removing the floating top-left menu pill and deduplicating build update checks.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Hardened hub cabinet entry transitions in hub/hub.js with try/catch fallback recovery, null DOM guards, and pagehide state resets.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "faceoff",
+              "text": "Added WebGL context-lost/restored recovery and 0x0 renderer resize guards in src/meta/gfx.js, clean timer clearing on signal stop, and hidden-tab/pagehide cleanup for account sync polling.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "bladeshadow",
+              "text": "Replaced perpetual armory requestAnimationFrame polling with a MutationObserver, paused background polling when hidden, added 0x0 canvas resize and null 2D context guards, terminated background workers and revoked Blob URLs on pagehide, and guarded stale competitive draft timers.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "zhapiville",
+              "text": "Added WebGL context-loss render guards and null 2D context checks in engine/gfx.js and ui/map.js, cleared worker timeout leaks and bounded map init polling, paused HUD/map loops when hidden with pagehide cleanup, and prevented chat send flying deadlocks with try/finally.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "changming",
+              "text": "Wrapped combat async transitions (startCombat, doPlay, endTurn) in try/catch recovery to prevent permanent G.busy deadlocks, added null DOM checks in checkOver, and added re-entry locks across map node entry, rewards, rest, shop, and finish-screen actions.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
         {
           "id": "b-120-dev-unlock-all",
           "date": "2027-01-01",

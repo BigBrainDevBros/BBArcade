@@ -58,29 +58,21 @@
   </section>
 </main>
 
-<details class="bb-site-footer bb-hub-menu" id="bb-site-footer" aria-label="Big Brain Arcade Menu">
-  <summary class="bb-hub-menu-btn" aria-label="Menu and Changelog">
-    <span class="bb-hub-menu-icon" aria-hidden="true">☰</span>
-    <span class="bb-ft-ver" id="bb-ft-ver" aria-label="Big Brain Arcade v1.2.0">v1.2.0</span>
-  </summary>
-  <nav class="bb-hub-menu-panel" aria-label="Arcade Navigation">
-    <div class="bb-ft-col">
-      <span class="bb-ft-h" data-i18n="releases">Releases</span>
-      <button type="button" class="bb-ft-link-btn" id="bb-ft-whatsnew">What's New</button>
-      <a href="changelog/" data-i18n="rel_link">Releases</a>
-      <a href="changelog/#history" data-i18n="history_link">Changelog History</a>
-    </div>
-    <div class="bb-ft-col">
-      <span class="bb-ft-h" data-i18n="community">Community</span>
-      <button type="button" class="bb-ft-link-btn" id="bb-ft-stats">Player Stats</button>
-      <button type="button" class="bb-ft-link-btn" id="bb-ft-feedback">Feedback</button>
-      <button type="button" class="bb-ft-link-btn" id="bb-ft-lang" aria-label="Toggle language">EN</button>
-      <a href="https://github.com/BigBrainDevBros/BBArcade" target="_blank" rel="noopener">GitHub</a>
-    </div>
+<footer class="bb-site-footer" id="bb-site-footer" aria-label="Big Brain Arcade">
+  <nav class="bb-ft-bar" aria-label="Arcade Navigation">
+    <button type="button" class="bb-btn bb-btn-sm bb-ft-btn bb-ft-ver-btn" id="bb-ft-whatsnew">
+      <span class="bb-ft-ver" id="bb-ft-ver" aria-label="Big Brain Arcade v1.2.0">v1.2.0</span>
+      <span class="bb-ft-sep" aria-hidden="true">·</span>
+      <span class="bb-ft-wn-lbl" data-i18n="whatsnew">本次更新</span>
+    </button>
+    <a class="bb-btn bb-btn-sm bb-ft-btn" href="changelog/#history" data-i18n="history_link">更新日志</a>
+    <button type="button" class="bb-btn bb-btn-sm bb-ft-btn" id="bb-ft-stats">玩家统计</button>
+    <button type="button" class="bb-btn bb-btn-sm bb-ft-btn" id="bb-ft-feedback">反馈</button>
+    <button type="button" class="bb-btn bb-btn-sm bb-ft-btn" id="bb-ft-lang" aria-label="Toggle language">EN</button>
+    <a class="bb-btn bb-btn-sm bb-ft-btn" href="https://github.com/BigBrainDevBros/BBArcade" target="_blank" rel="noopener">GitHub</a>
   </nav>
-</details>
-
-<footer class="bb-credit">作者 <b>Luffy</b> · 与 Claude 协作</footer>
+  <p class="bb-credit">作者 <b>Luffy</b> · 与 Claude 协作</p>
+</footer>
 
 <div class="warp" id="warp" hidden>
   <p class="warp-title" id="warp-title" aria-hidden="true"></p>

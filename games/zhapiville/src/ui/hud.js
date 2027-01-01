@@ -368,8 +368,9 @@ export function initHud(ui, game) {
   game.on('scene', () => { sig = ''; drawHotbar(); });
   game.on('ready', () => { drawStatus(); drawHotbar(); nagOnce(); top.movedOnce(); top.lookAround(); });
   drawStatus(); drawHotbar(); drawHint(); top.lookAround();
-  setInterval(drawHint, 150);
-  setInterval(() => { drawStatus(); drawHotbar(); }, 1000); // 钟、换日、换季、吃饱了还剩多久要变
+  const hintTimer = setInterval(() => { if (!document.hidden) drawHint(); }, 150);
+  const statusTimer = setInterval(() => { if (!document.hidden) { drawStatus(); drawHotbar(); } }, 1000); // 钟、换日、换季、吃饱了还剩多久要变
+  window.addEventListener('pagehide', () => { clearInterval(hintTimer); clearInterval(statusTimer); });
   if (game.world) setTimeout(() => { nagOnce(); top.movedOnce(); }, 0);
 
   // 收获、卖钱之类的飘字由世界调 ui.floatText；这里只在钱变多的时候让铜板跳一下

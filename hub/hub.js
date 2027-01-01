@@ -91,35 +91,42 @@
     if (w) setTimeout(reset, 700); else { wGo.href = url; warp.classList.add('blocked'); wGo.focus(); }
   }
   async function enter(m, g) {
-    if (busy) return; busy = true;
+    if (busy || !g) return; busy = true;
     const mine = ++turn, gone = () => mine !== turn;
-    m.classList.remove('open'); m.classList.add('picked'); hall.classList.add('entering');
-    const screen = m.querySelector('.cab-screen');
-    await wait(140); if (gone()) return;
-    if (m.scrollIntoView) { try { m.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* 老浏览器 */ } }
-    const br = buddy.getBoundingClientRect(), sr = screen.getBoundingClientRect();
-    const dx = sr.left + sr.width / 2 - (br.left + br.width / 2), dy = br.top + br.height / 2 - (sr.top + sr.height / 2);
-    /* 跑：路越远跑得越久，但总在零点七秒到一秒七之间 */
-    buddy.classList.add('run');
-    await play(buddy, [{ transform: 'translate(0,0)' }, { transform: `translate(${dx}px,0)` }], { duration: Math.max(700, Math.min(1700, Math.abs(dx) * 2.6)), easing: 'cubic-bezier(.35,.05,.5,1)' });
-    if (gone()) return;
-    buddy.classList.remove('run');
-    /* 跳：往上一蹿，越来越小，钻进屏幕 */
-    await play(buddy, [
-      { transform: `translate(${dx}px,0) scale(1)`, opacity: 1 },
-      { transform: `translate(${dx}px,${-dy * 1.12}px) scale(.6)`, opacity: 1, offset: 0.6 },
-      { transform: `translate(${dx}px,${-dy}px) scale(.12)`, opacity: 0 },
-    ], { duration: 470, easing: 'cubic-bezier(.3,0,.45,1)' });
-    if (gone()) return;
-    /* 屏幕里的光漫出来，盖住整间厅 */
-    warp.className = 'warp w-' + g.theme; wTitle.textContent = g.name; wTitle.classList.toggle('brush', !!g.brush);
-    warp.style.setProperty('--wx', (sr.left + sr.width / 2) + 'px'); warp.style.setProperty('--wy', (sr.top + sr.height / 2) + 'px');
-    warp.hidden = false; void warp.offsetWidth; warp.classList.add('on');
-    await wait(760); if (gone()) return;
-    leave(g);
+    try {
+      m.classList.remove('open'); m.classList.add('picked'); hall.classList.add('entering');
+      const screen = m.querySelector('.cab-screen');
+      if (!screen || !buddy) { reset(); leave(g); return; }
+      await wait(140); if (gone()) return;
+      if (m.scrollIntoView) { try { m.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* 老浏览器 */ } }
+      const br = buddy.getBoundingClientRect(), sr = screen.getBoundingClientRect();
+      const dx = sr.left + sr.width / 2 - (br.left + br.width / 2), dy = br.top + br.height / 2 - (sr.top + sr.height / 2);
+      /* 跑：路越远跑得越久，但总在零点七秒到一秒七之间 */
+      buddy.classList.add('run');
+      await play(buddy, [{ transform: 'translate(0,0)' }, { transform: `translate(${dx}px,0)` }], { duration: Math.max(700, Math.min(1700, Math.abs(dx) * 2.6)), easing: 'cubic-bezier(.35,.05,.5,1)' });
+      if (gone()) return;
+      buddy.classList.remove('run');
+      /* 跳：往上一蹿，越来越小，钻进屏幕 */
+      await play(buddy, [
+        { transform: `translate(${dx}px,0) scale(1)`, opacity: 1 },
+        { transform: `translate(${dx}px,${-dy * 1.12}px) scale(.6)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(${dx}px,${-dy}px) scale(.12)`, opacity: 0 },
+      ], { duration: 470, easing: 'cubic-bezier(.3,0,.45,1)' });
+      if (gone()) return;
+      /* 屏幕里的光漫出来，盖住整间厅 */
+      warp.className = 'warp w-' + g.theme; wTitle.textContent = g.name; wTitle.classList.toggle('brush', !!g.brush);
+      warp.style.setProperty('--wx', (sr.left + sr.width / 2) + 'px'); warp.style.setProperty('--wy', (sr.top + sr.height / 2) + 'px');
+      warp.hidden = false; void warp.offsetWidth; warp.classList.add('on');
+      await wait(760); if (gone()) return;
+      leave(g);
+    } catch (e) {
+      reset();
+      leave(g);
+    }
   }
   document.querySelectorAll('.machine[data-id]').forEach(m => {
     const g = GAMES.filter(x => x.id === m.dataset.id)[0], a = m.querySelector('.cab-start');
+    if (!g || !a) return;
     a.addEventListener('click', e => {
       /* 要开新窗口、要少动画的，都照普通链接走 */
       if (still.matches || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
@@ -131,4 +138,5 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && warp.classList.contains('blocked')) reset(); });
   /* 从游戏按「返回」回到这一页：厅里要是还停在进场的样子，收拾干净 */
   window.addEventListener('pageshow', reset);
+  window.addEventListener('pagehide', reset);
 })();

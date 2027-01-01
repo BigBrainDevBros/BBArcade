@@ -85,7 +85,7 @@ export default function register(ui, game) {
       sfx('open');
       pick(room);
       input.focus({ preventScroll: true });
-      thin(); thinT = setInterval(thin, 120);
+      thin(); if (thinT) clearInterval(thinT); thinT = setInterval(thin, 120);
     } else {
       draft[room] = input.value; listing = false;
       if (later) { clearTimeout(later); later = null; }
@@ -250,8 +250,14 @@ export default function register(ui, game) {
     failed = null;
     input.value = ''; draft[where] = ''; say.note('');
     stuck = true; draw();
-    const r = await chat.send(where, text);
-    flying = null;
+    let r = null;
+    try {
+      r = await chat.send(where, text);
+    } catch (e) {
+      r = { ok: false, error: { message: e && e.message } };
+    } finally {
+      flying = null;
+    }
     if (r && r.ok) sfx('click');
     else {
       if (room === where && open && !input.value) { input.value = text; } else if (!draft[where] && (room !== where || !open)) draft[where] = text; else failed = { room: where, text: text.trim() };
@@ -296,6 +302,12 @@ export default function register(ui, game) {
     box.classList.toggle('thin', on);
   }
 
+  window.addEventListener('pagehide', () => {
+    if (thinT) { clearInterval(thinT); thinT = null; }
+    if (later) { clearTimeout(later); later = null; }
+    if (coolT) { clearTimeout(coolT); coolT = null; }
+    if (peekT) { clearTimeout(peekT); peekT = null; }
+  });
   draw();
   chat.begin();
   ui.chat = { ready, open: (r) => show(true, r), close: () => show(false), isOpen: () => open };

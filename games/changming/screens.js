@@ -125,7 +125,7 @@
     const f = $('.node.open') || $('.node.here'), w = $('#mapscroll'); if (f && w) w.scrollLeft = Math.max(0, f.offsetLeft - w.clientWidth * 0.4);
   };
   function enterNode(r, c) {
-    const run = G.run, map = G.map; if (!run || run.phase !== 'map') return;
+    const run = G.run, map = G.map; if (!run || run.phase !== 'map' || G.busy) return;
     const n = r === ROWS ? map.boss : map.rows[r] && map.rows[r][c];
     if (!n || CM.reachable(run, map).indexOf(n) < 0) return;
     CM.enterNode(run, n); UI.save(false);
@@ -180,10 +180,11 @@
         foot: s === 'card' ? btn('rskip', '都不要', { k: 'pale' }) : s === 'brel' ? '' : btn('rnext', boss ? '往下一折去' : '继续赶路', { icon: 'n_you' }) }); };
     const el = road(html());
     const again = () => { if (!el.parentNode) return; if (!step() && !boss) { closeOv(el, true); return afterReward(); } redraw(el, html()); UI.save(false); UI.refreshBar(); };
+    let actBusy = false;
     el._acts = {
-      brel(b) { if (st.brel) return; st.brel = 1; CM.gainRelic(run, b.dataset.id); sfx('buff'); again(); },
-      async rcard(b) { if (st.card) return; st.card = 1; const k = rw.cards[+b.dataset.i]; sfx('card'); await gainCard(k.id, k.up); again(); },
-      rskip() { st.card = 1; again(); }, rnext() { closeOv(el, true); afterReward(); },
+      brel(b) { if (st.brel || actBusy) return; st.brel = 1; CM.gainRelic(run, b.dataset.id); sfx('buff'); again(); },
+      async rcard(b) { if (st.card || actBusy) return; actBusy = true; st.card = 1; try { const k = rw.cards[+b.dataset.i]; sfx('card'); await gainCard(k.id, k.up); again(); } finally { actBusy = false; } },
+      rskip() { if (actBusy) return; st.card = 1; again(); }, rnext() { if (actBusy) return; closeOv(el, true); afterReward(); },
     };
   }
   UI.showReward = showReward;
@@ -210,8 +211,9 @@
       opt('tea', 'u_heal', '喝茶', no ? '戴着无常面具，喝不下去' : get ? `回复 ${get} 点生命` : '你没受伤，坐一会儿就走', no) + opt('hone', 'u_upgrade', '磨戏', can ? '挑一张牌升级' : '牌都磨过了', !can) +
       (no && !can ? opt('go', 'n_you', '接着赶路', '什么也不做') : '') + '</div>'));
     const done = () => { run.node.done = 1; leave(); };
-    el._acts = { go: done, tea() { CM.heal(run, heal); sfx('heal'); toast(get ? `回复 ${get} 点生命` : '歇了一会儿'); done(); },
-      async hone() { const k = await hone('再想想'); if (!k) return; k.up = 1; sfx('buff'); toast(`「${CM.cardName(k)}」磨好了`); done(); } };
+    let restBusy = false;
+    el._acts = { go: done, tea() { if (restBusy) return; CM.heal(run, heal); sfx('heal'); toast(get ? `回复 ${get} 点生命` : '歇了一会儿'); done(); },
+      async hone() { if (restBusy) return; restBusy = true; try { const k = await hone('再想想'); if (!k) return; k.up = 1; sfx('buff'); toast(`「${CM.cardName(k)}」磨好了`); done(); } finally { restBusy = false; } } };
   }
   function showShop() {
     const run = G.run, nd = run.node, sh = nd.shop || (nd.shop = CM.shopFor(run)), sold = nd.sold || (nd.sold = []), has = k => sold.indexOf(k) >= 0, pr = p => CM.price(run, p);
@@ -224,11 +226,12 @@
       foot: btn('go', '走了', { icon: 'n_you' }) });
     const el = road(html()), again = () => { redraw(el, html()); UI.save(false); UI.refreshBar(); };
     const pay = p => { if (run.gold < p) { toast('铜钱不够'); return false; } run.gold -= p; sfx('coin'); return true; };
+    let shopBusy = false;
     el._acts = {
-      async buyc(b) { const i = +b.dataset.i, k = sh.cards[i]; if (has('c' + i) || !pay(pr(k.price))) return; sold.push('c' + i); const nk = CM.addCard(run, k.id, k.up); again(); await placeCard(nk); again(); },
-      buyr(b) { const i = +b.dataset.i, x = sh.relics[i]; if (has('r' + i) || !pay(pr(x.price))) return; sold.push('r' + i); CM.gainRelic(run, x.id); toast(`买下「${R[x.id].name}」`); again(); },
-      async buyx() { const p = pr(run.removeCost); if (has('x') || !curse()) return; if (run.gold < p) return toast('铜钱不够'); if (!(await dropOne(true, '算了'))) return; pay(p); run.removeCost += 25; sold.push('x'); again(); },
-      go() { nd.done = 1; leave(); },
+      async buyc(b) { if (shopBusy) return; const i = +b.dataset.i, k = sh.cards[i]; if (!k || has('c' + i) || !pay(pr(k.price))) return; shopBusy = true; try { sold.push('c' + i); const nk = CM.addCard(run, k.id, k.up); again(); await placeCard(nk); again(); } finally { shopBusy = false; } },
+      buyr(b) { if (shopBusy) return; const i = +b.dataset.i, x = sh.relics[i]; if (!x || has('r' + i) || !pay(pr(x.price))) return; sold.push('r' + i); CM.gainRelic(run, x.id); toast(`买下「${R[x.id].name}」`); again(); },
+      async buyx() { if (shopBusy) return; const p = pr(run.removeCost); if (has('x') || !curse()) return; if (run.gold < p) return toast('铜钱不够'); shopBusy = true; try { if (!(await dropOne(true, '算了'))) return; pay(p); run.removeCost += 25; sold.push('x'); again(); } finally { shopBusy = false; } },
+      go() { if (shopBusy) return; nd.done = 1; leave(); },
     };
   }
 
@@ -296,8 +299,8 @@
     start() { UI.showSlots(); },
     continue() { const r = CM.saves.last(); if (r) UI.resumeRun(r); else UI.showTitle(); },
     home() { if (G.run && !G.run.over) UI.save(true); UI.showTitle(); },
-    again() { const r = UI.fin.run; UI.modeOf(r).again(r); },
-    ascgo() { store.set('ascPick', UI.fin.up); UI.begin(solo(UI.fin.up, UI.fin.run.slot)); },
+    again() { if (!UI.fin || !UI.fin.run) return; const r = UI.fin.run; UI.modeOf(r).again(r); },
+    ascgo() { if (!UI.fin || !UI.fin.run) return; store.set('ascPick', UI.fin.up); UI.begin(solo(UI.fin.up, UI.fin.run.slot)); },
     node(b) { enterNode(+b.dataset.r, +b.dataset.c); },
   });
 })(typeof window !== 'undefined' ? window : globalThis);
