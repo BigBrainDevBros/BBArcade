@@ -49,6 +49,7 @@
         (naming ? '<form id="bb-rename" novalidate>' + field('bb-new', '新的用户名', 'text', 'username', '最多 24 个字') +
           '<p class="bb-err" id="bb-err" role="alert" hidden></p><button type="submit" class="btn go small">改好了</button></form>' +
           '<p class="bb-hint">以后用新名字登录，密码和存档都不变</p>' : '') +
+        (BB.eco && typeof BB.eco.openStats === 'function' ? '<button type="button" class="btn quiet small" data-bb="stats" style="margin-top:.85rem">玩家统计与成就</button>' : '') +
         '<div class="bb-two">' + '<button type="button" class="btn quiet small" data-bb="merge">' + COINS + '合并账号</button><button type="button" class="btn quiet small" data-bb="out">退出</button></div>';
       return;
     }
@@ -140,6 +141,7 @@
     var act = b.getAttribute('data-bb');
     if (act === 'tab') { if (b.getAttribute('data-t') !== tab) { tab = b.getAttribute('data-t'); paintPanel(true); var i = panel.querySelector('#bb-name'); if (i) i.focus(); } }
     else if (act === 'name') { naming = true; M = null; paintPanel(false); var n = panel.querySelector('#bb-new'); n.value = A.name; n.focus(); n.select(); }
+    else if (act === 'stats') { setOpen(false); if (BB.eco && typeof BB.eco.openStats === 'function') BB.eco.openStats('overview'); }
     else if (act === 'merge') openMerge();
     else if (act === 'mback') { if (M.step === 'form') { M = null; paintPanel(false); } else openMerge(); }
     else if (act === 'pick') { M[b.getAttribute('data-k')] = b.getAttribute('data-v'); var k = b.getAttribute('data-k'); panel.querySelectorAll('[data-k="' + k + '"]').forEach(function (x) { x.setAttribute('aria-checked', String(x.getAttribute('data-v') === M[k])); }); }

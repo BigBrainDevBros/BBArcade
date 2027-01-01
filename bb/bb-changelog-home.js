@@ -163,6 +163,7 @@
       var aRel = ft.querySelector('[data-i18n="rel_link"]');
       var aHis = ft.querySelector('[data-i18n="history_link"]');
       var bWn = document.getElementById('bb-ft-whatsnew');
+      var bSt = document.getElementById('bb-ft-stats');
       var bFb = document.getElementById('bb-ft-feedback');
       var bLang = document.getElementById('bb-ft-lang');
       if (hGames) hGames.textContent = en ? 'Games' : '游戏';
@@ -171,6 +172,7 @@
       if (aRel) aRel.textContent = en ? 'Releases' : '版本发布';
       if (aHis) aHis.textContent = en ? 'Changelog History' : '更新日志';
       if (bWn) bWn.textContent = en ? "What's New" : '本次更新';
+      if (bSt) bSt.textContent = en ? 'Player Stats' : '玩家统计';
       if (bFb) bFb.textContent = en ? 'Feedback' : '反馈';
       if (bLang) bLang.textContent = en ? '中文' : 'EN';
     }
@@ -237,6 +239,17 @@
   }
 
   function wireFooter() {
+    var stBtn = document.getElementById('bb-ft-stats');
+    if (stBtn && !stBtn._bbWired) {
+      stBtn._bbWired = true;
+      stBtn.addEventListener('click', function () {
+        var ft = document.getElementById('bb-site-footer');
+        if (ft && ft.open) ft.open = false;
+        if (root.BB && root.BB.eco && typeof root.BB.eco.openStats === 'function') {
+          root.BB.eco.openStats('overview');
+        }
+      });
+    }
     var fbBtn = document.getElementById('bb-ft-feedback');
     if (fbBtn && !fbBtn._bbWired) {
       fbBtn._bbWired = true;

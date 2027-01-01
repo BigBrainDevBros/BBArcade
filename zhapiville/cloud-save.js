@@ -149,6 +149,7 @@
       CZ.isNew = !row && !CZ.dirty;
       writeCache();
       set('ready');
+      syncEco(save, true);
       if (CZ.dirty) { seq++; schedule(800); }
       if (CZ.fork && readFork().pick === 'here') CZ.keep('here');
       return { ok: true, isNew: CZ.isNew };
@@ -194,6 +195,7 @@
         retryMs = 0; CZ.lastSavedAt = Date.now();
         if (mySeq === seq) { CZ.dirty = false; firstDirtyAt = 0; } else firstDirtyAt = Date.now();
         writeCache(); set('ready');
+        syncEco(save, false);
         if (CZ.dirty) schedule(2500);
         rememberToken();
         return true;
@@ -257,6 +259,29 @@
       if (at > CZ.base) { dropCache(); set('taken'); }
     }, function () {});
   }
+  function syncEco(saveObj, reportPlay) {
+    if (testing()) return;
+    var eco = root.BB && root.BB.eco;
+    if (!eco) return;
+    if (reportPlay && typeof eco.report === 'function') {
+      try { eco.report('zhapiville', 'play', 1); } catch (e) {}
+    }
+    if (typeof eco.syncGameStats !== 'function') return;
+    try {
+      var st = parse(saveObj || snapshot(), SAVE);
+      if (!st || typeof st !== 'object') return;
+      var zs = st.stats || {};
+      eco.syncGameStats('zhapiville', {
+        xp: st.xp, coins: st.coins,
+        harvested: zs.harvested, fished: zs.fished, cooked: zs.cooked, sold: zs.sold, gathered: zs.gathered,
+        helps: st.helps && st.helps.n,
+        homeItems: st.home && Array.isArray(st.home.items) ? st.home.items.length : 0,
+        crafts: (Array.isArray(st.crafts) ? st.crafts.length : 0) + (Array.isArray(st.learned) ? st.learned.length : 0),
+        hasPet: !!(st.pet && st.pet.kind),
+      }, { silent: !!reportPlay });
+    } catch (e) {}
+  }
+
   CZ.close = function () { if (timer) { clearTimeout(timer); timer = null; } set('closed'); };
 
   if (root.addEventListener) {
