@@ -23,18 +23,18 @@
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('keydown', onKey);
     }
-    var closeBtns = cardEl ? cardEl.querySelectorAll('[data-bb-close], .x, .bb-fb-x, .bb-upd-x, .bb-dev-close, .bb-eco-x') : [];
-    for (var i = 0; i < closeBtns.length; i++) {
-      closeBtns[i].addEventListener('click', onClose);
+    // Dialog content can be populated or replaced after wiring.
+    function onCardClick(event) {
+      var button = event.target.closest?.('[data-bb-close], .x, .bb-fb-x, .bb-upd-x, .bb-dev-close, .bb-eco-x');
+      if (button && cardEl.contains(button) && !button.disabled) onClose();
     }
+    if (cardEl) cardEl.addEventListener('click', onCardClick);
     return function () {
       backdropEl.removeEventListener('click', onBackdrop);
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('keydown', onKey);
       }
-      for (var j = 0; j < closeBtns.length; j++) {
-        closeBtns[j].removeEventListener('click', onClose);
-      }
+      if (cardEl) cardEl.removeEventListener('click', onCardClick);
     };
   }
 
@@ -55,15 +55,25 @@
 
     backdrop.appendChild(card);
 
+    var unwire;
+    var opener;
+    card.tabIndex = -1;
     var close = function () {
+      if (backdrop.hidden) return;
+      unwire();
       backdrop.hidden = true;
+      opener?.focus?.();
       if (typeof o.onClose === 'function') o.onClose();
     };
     var open = function () {
       if (!backdrop.parentNode && document.body) document.body.appendChild(backdrop);
+      if (!backdrop.hidden) return;
+      opener = document.activeElement;
+      unwire = wireDismiss(backdrop, card, close);
       backdrop.hidden = false;
+      card.focus?.();
     };
-    wireDismiss(backdrop, card, close);
+
 
     return { backdrop: backdrop, card: card, open: open, close: close };
   }
