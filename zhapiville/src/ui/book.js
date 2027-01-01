@@ -18,7 +18,7 @@ import { canInvite } from './invite.js';
 import { trialOn } from './info.js';
 
 export function createBook(ui, game) {
-  useCss('tn-book-css', new URL('./panels-book.css?v=ca23dcc780c4', import.meta.url).href);
+  useCss('tn-book-css', new URL('./panels-book.css?v=bf72ee2f8615', import.meta.url).href);
   const pages = [];
   const page = (id, label, icon, key) => { const p = { id, label, icon, key, subs: [] }; pages.push(p); return p; };
   const at = (id) => pages.find((p) => p.id === id);

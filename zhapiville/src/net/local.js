@@ -15,6 +15,7 @@ import { createTownPlan } from './townplan.js';
 import { createFun } from './fun.js';
 import { BAD_NAME } from './names.js';
 import { createOps, OPS_KEY } from './ops.js';
+import { createNpcController } from './npc.js';
 
 /* 只在这个标签页里记着的一张小纸条（刷新还在，关了就没）。没有 sessionStorage 就不记 */
 const tabNote = (key) => { const s = () => (typeof sessionStorage !== 'undefined' ? sessionStorage : null); return { get() { try { return s() && s().getItem(key); } catch (e) { return null; } }, set(v) { try { if (s()) { if (v) s().setItem(key, v); else s().removeItem(key); } } catch (e) { /* 隐私模式：不记 */ } } }; };
@@ -95,7 +96,8 @@ export function createLocal(opts = {}) {
   const mayor = createMayor({ P, clock });       // 村长、投票
   const townplan = createTownPlan({ P, mayor, getState: () => state });   // 镇规划：村长定的街名、风景、公共地
   const fun = createFun({ P, getState: () => state, clock, keep: tabNote('town.fun.v1') });   // 敲钟玩一局
-  const v2 = createLocalV2({ store, clock, P, getState: () => state, setState, commit, ops: () => ops, emit: (evt, d) => bus.emit(evt, d) });
+  const npc = createNpcController({ db: opts.live && opts.live.client ? opts.live.client : null, store, clock, enabled: !!opts.npc, getPlayerState: () => state });
+  const v2 = createLocalV2({ store, clock, P, npc, getState: () => state, setState, commit, ops: () => ops, emit: (evt, d) => bus.emit(evt, d) });
 
   /* 挂单、买、撤单、捐、租摊：每件带一个操作号，库里做成了没做成都对得上账，一件只算一次（见 ops.js）。
      这里是“把库里的结果算进背包”。正常时先查过够不够才去做；补算的时候东西可能已经用掉了，就有多少扣多少 */
@@ -212,7 +214,10 @@ export function createLocal(opts = {}) {
   }
 
   const rowOf = (l) => ({ id: l.id, item: l.item, qty: l.qty, price: l.price, sellerName: l.seller === state.uid ? state.name : l.sellerName, seller: l.seller, mine: l.seller === state.uid });
-  async function allRows() { return ((await P.listings()) || []).filter((l) => l && l.qty > 0).map(rowOf); }
+  async function allRows() {
+    const base = ((await P.listings()) || []).filter((l) => l && l.qty > 0).map(rowOf);
+    return npc.enabled ? base.concat(npc.marketRows()) : base;
+  }
   const sameId = (a, b) => String(a) === String(b);
 
   const marketApi = {
@@ -256,6 +261,17 @@ export function createLocal(opts = {}) {
       if (!pay0.ok) return pay0;
       const got0 = rules.marketCredit(pay0.state, row.item, qty);
       if (!got0.ok) return got0;
+      if (npc.enabled && npc.isNpcListingId(row.id)) {
+        const res = await npc.buyListing(row.id, qty, 'npc_buy_' + clock() + '_' + Math.floor(Math.random() * 1e6));
+        if (!res || !res.ok) return res && res.code === 'offline' ? off() : err((res && res.code) || 'no_listing', NET_MSG[res && res.code] || NET_MSG.no_listing);
+        const cost = Math.max(0, Math.floor(Number(res.price) || 0)) * qty;
+        const paid = rules.payCoins(state, cost);
+        if (!paid.ok) return paid;
+        const got = rules.marketCredit(paid.state, res.item, qty);
+        if (!got.ok) return got;
+        setState(got.state, paid.events.concat(got.events, [{ type: 'market_bought', item: res.item, n: qty, coins: cost }]));
+        return { ok: true };
+      }
       const out = await ops.run('buy', { id: row.id, qty });
       if (!out.ok) return out.error ? out : out.code === 'offline' ? off() : err(out.code || 'no_listing', NET_MSG[out.code] || NET_MSG.no_listing);
       return { ok: true };
@@ -289,17 +305,23 @@ export function createLocal(opts = {}) {
   for (const [o, ks] of [[marketApi, ['list', 'buy', 'cancel']], [v2.town2, ['donate']], [v2.stalls, ['rent']], [v2.home, ['sign']], [v2.help, ['water']], [v2.notes, ['post']], [post, ['put']], [mayor, ['vote', 'note', 'fest']], [v2.fares, ['buy']], [chat, ['send']]]) for (const k of ks) o[k] = housed(o[k].bind(o));
   const settleOps = queued(() => ops.settle());
   /** 对账：货款、买卖、别人帮的水 */
-  const settleAll = () => settleMine().then(settleOps).then(() => v2.tick(clock()));
+  const settleAll = () => settleMine().then(settleOps).then(() => v2.tick(clock())).then(() => (npc.enabled ? npc.sync(false) : false));
 
-  // ---- 城里的人：自己 + 这座城里别的真人玩家
+  // ---- 城里的人：自己 + 这座城里别的真人玩家（+ 自治居民小悠）
+  function withNpcMember(townKey, list) {
+    if (!npc.enabled || townKey !== (npc.state.town || 'T1')) return list;
+    if (list.some((m) => m && npc.isNpcUid(m.uid))) return list;
+    const used = new Set(list.map((m) => m && m.slot).filter((x) => Number.isInteger(x)));
+    return list.concat([npc.memberView(clock(), state.uid, used)]);
+  }
   const town = {
     async members(townId) {
-      if (townId && townId !== state.town) return v2.town2.members(townId);
+      if (townId && townId !== state.town) return withNpcMember(townId, await v2.town2.members(townId));
       const guest = rules.lodging(state);          // 借住的不算一户：那间房子在名单里还是空的
       const me = { uid: state.uid, name: state.name, slot: guest ? null : state.slot, look: state.look, online: true, plot: state.plot, me: true };
       const all = await v2.town2.members(state.town), others = all.filter((m) => guest || m.slot !== state.slot);
       if (guest && all.some((m) => m.slot === state.slot)) setTimeout(() => { if (rules.lodging(state)) hello(true); }, 0);   // 借住的这间先被别人领走了：换旁边一间
-      return [me].concat(others);
+      return withNpcMember(state.town, [me].concat(others));
     },
     /** 这个镇能住几户（Infinity = 住满了会再长一条街） */
     capacity: (townId) => P.capacity(townId || state.town),
@@ -309,8 +331,8 @@ export function createLocal(opts = {}) {
     donate: (item, n) => v2.town2.donate(item, n),
   };
 
-  // ---- 在场同步：联网时看得到同一个地方的别的玩家；没联网时一个人也没有
-  const presence = P.presence;
+  // ---- 在场同步：联网时看得到同一个地方的别的玩家；开启自治居民时合并小悠
+  const presence = npc.enabled ? npc.wrapPresence(P.presence) : P.presence;
 
   // ---- 账号：有 BB.auth 就转给它，没有就只有游客
   const account = {
@@ -360,6 +382,7 @@ export function createLocal(opts = {}) {
     mayor,
     townplan,
     fun,
+    npc,
     /** 城里别的人是不是真人玩家（联网了）：'live' | 'solo' */
     people: P.kind,
     persistent: store.persistent,
@@ -375,7 +398,7 @@ export function createLocal(opts = {}) {
       const uid = P.uid || 'u_' + Math.floor(clock()).toString(36) + Math.floor(Math.random() * 1e9).toString(36);
       setState({ ...rules.newState({ uid, name: '新来的', town: state.town, slot: state.slot, now: clock() }), ...(state.lodge ? { lodge: { ...state.lodge, did: [] } } : {}) }, []);
     },
-    destroy() { if (timer) clearInterval(timer); timer = null; chat.stop(); post.stop(); mayor.stop(); townplan.stop(); fun.stop(); try { P.destroy(); } catch (e) { /* 不管 */ } },
+    destroy() { if (timer) clearInterval(timer); timer = null; chat.stop(); post.stop(); mayor.stop(); townplan.stop(); fun.stop(); npc.destroy(); try { P.destroy(); } catch (e) { /* 不管 */ } },
   };
 
   /* 进城：联网时去认领自己的门牌（哪座城、第几户）。认下来的和存档里的不一样，就按认下来的改。
@@ -440,6 +463,7 @@ export function createLocal(opts = {}) {
   };
   // （用 setTimeout 而不是微任务：createBackend 是 async 的，调用方 await 完才挂监听）
   setTimeout(() => { backend.ready.then(() => { started = true; if (greet) { v2.welcome(greet); greet = null; } return settleAll(); }).catch(() => {}); xmas.ack(); }, 0);
+  if (npc.enabled) npc.start();
   if (tickMs > 0 && typeof setInterval === 'function') {
     timer = setInterval(tickAll, tickMs);
     // Node 里别让这个定时器拖住进程

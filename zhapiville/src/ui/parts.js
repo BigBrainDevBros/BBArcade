@@ -22,4 +22,4 @@
    mayor：村长。一个面板（公告、投票、这一周的小活动），留言板上一行，投票那两天左上角一只小票箱，换人和贴公告时一条横幅。
    townhall：小镇管理。一张全镇的大图（townmap.js 画），谁住哪儿、街、公共地、扩建；自家的栅栏院门也在这儿换。
    不是面板的共用文件（townmap.js、info.js、fishcard.js、sheet2d.js、letter.js、opening.js）不登记，谁用谁 import。 */
-export const PARTS = ['market', 'cook', 'fishing', 'look', 'notice', 'settings', 'menu', 'account', 'help', 'guide', 'crafts', 'travel', 'project', 'rank', 'social', 'invite', 'xmas', 'chat', 'pet', 'party', 'lux', 'toll', 'today', 'way', 'lessons', 'story', 'post', 'keys', 'place', 'map', 'village', 'mayor', 'townhall'];
+export const PARTS = ['market', 'cook', 'fishing', 'look', 'notice', 'settings', 'menu', 'account', 'help', 'guide', 'crafts', 'travel', 'project', 'rank', 'social', 'invite', 'xmas', 'chat', 'pet', 'party', 'lux', 'toll', 'today', 'way', 'lessons', 'story', 'post', 'keys', 'place', 'map', 'village', 'mayor', 'townhall', 'npc'];
