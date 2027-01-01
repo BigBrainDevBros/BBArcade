@@ -2,3 +2,4 @@ site-kit/bb-dev-local.js
 hub/bb/bb-dev-local.js
 dist/
 node_modules/
+.wrangler/

@@ -34,7 +34,10 @@ const get = async (u) => { const r = await fetch(u + (u.includes('?') ? '&' : '?
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const files = (dir) => { const l = []; (function walk(d, rel) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (!rel && e.name === '.git') continue; const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else l.push(r); } })(dir, ''); return l.sort(); };
 /* 手动发到 gh-pages、而且逐个文件核对过、源码都在 main 里的版本：接着它往下发，不会盖掉谁的东西。写着它用的是哪一版 FaceOff 和刃影 */
-const HAND = { '74917989180f0dac6f646d56863359708cd6f518': { faceoff: '5718878e8c9f638acaee69f4b75114fff44249b9', bladeshadow: '933e182c1df8b7bdea342dd0b9bef385465cdd6d' } };
+const HAND = {
+  '74917989180f0dac6f646d56863359708cd6f518': { faceoff: '5718878e8c9f638acaee69f4b75114fff44249b9', bladeshadow: '933e182c1df8b7bdea342dd0b9bef385465cdd6d' },
+  '53bd6e00bbff26c31eb335e1fb0631426c644f96': { faceoff: '574837df64a92e9bb36a656419ed8c48375f2281', bladeshadow: '319d0580dea9eb54cc322b1cbea9e53f2f64e8e6' },
+};
 const byHandKnown = (pages) => HAND[git(pages, 'rev-parse', 'HEAD')];
 const record = (pages) => { try { return JSON.parse(fs.readFileSync(path.join(pages, 'deploy.json'), 'utf8')); } catch { return byHandKnown(pages) || {}; } };
 const isSha = (s) => /^[0-9a-f]{40}$/.test(s || '');

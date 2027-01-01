@@ -34,6 +34,11 @@
         "features": [
           {
             "game": "platform",
+            "text": "Added buildId-based update detection and merged multi-deploy update notifications on the arcade homepage.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
             "text": "Added unified button, badge, settings panel, and segmented control primitives in site-kit/bb-ui.css for consistent desktop and mobile styling.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
@@ -62,6 +67,11 @@
           {
             "game": "faceoff",
             "text": "Redesigned the 5v5 Tactical Arena panel with a 3-stat mode strip and responsive anti-wrap typography rules across desktop and mobile.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Refined responsive page-frame spacing and layout alignment across desktop and mobile viewports (src/styles/89-page-frame.css).",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           }
         ],
@@ -99,6 +109,28 @@
         ]
       },
       "blocks": [
+        {
+          "id": "b-120-sync",
+          "date": "2027-01-01",
+          "title": "Update Notifications, Ecosystem Sync & Deployment Recovery",
+          "items": [
+            {
+              "game": "platform",
+              "text": "Added buildId-based update detection and merged multi-deploy update notification modal, unblocked automatic gh-pages deployment in tools/live.mjs, and synchronised documentation across repositories.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "bladeshadow",
+              "text": "Synced BladeShadow responsive page-frame layout polish (ba37c7f) and updated release history documentation to 1.6.0.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "faceoff",
+              "text": "Synchronised FaceOff V10.3 release metadata and bilingual README documentation with full four-game ecosystem parity.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
         {
           "id": "b-120-zhapi-coarse",
           "date": "2027-01-01",
