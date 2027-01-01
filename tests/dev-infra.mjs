@@ -16,6 +16,13 @@ import {
   buildDuplicateComment,
   buildTriageComment
 } from '../tools/triage-issue.mjs';
+import {
+  isAllowedOrigin,
+  scrubServer,
+  validateFeedbackPayload,
+  checkRateLimit,
+  evaluateCrashThreshold
+} from '../worker/feedback-relay/index.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HERE);
@@ -70,6 +77,22 @@ assert.equal(reg.number, 5, 'findRegression should match recently closed issue w
 const tc = buildTriageComment(meta, { number: 1 }, plan, reg);
 assert(tc.includes('<!-- bb-triage-comment -->'), 'Triage comment must include idempotent marker');
 assert(tc.includes('Regression of: #5'), 'Triage comment must note regression reference');
+
+// 2b. Test Cloudflare Worker feedback relay helpers
+assert.equal(isAllowedOrigin('https://bbarcade.fun'), true);
+assert.equal(isAllowedOrigin('https://evil.example'), false);
+const srvScrub = scrubServer('Bearer abcdefghijklmnop test@example.com token=xyz123');
+assert(!srvScrub.includes('test@example.com') && !srvScrub.includes('xyz123'), 'Server scrub must redact secrets');
+assert.equal(validateFeedbackPayload({ game: 'faceoff', type: 'bug', severity: 'high', title: 'Test', website: 'spam' }).ok, false, 'Honeypot must reject spam');
+assert.equal(validateFeedbackPayload({ game: 'faceoff', type: 'bug', severity: 'high', title: 'HUD overlap', body: 'Details' }).ok, true);
+const rlMap = new Map();
+for (let i = 0; i < 5; i++) assert.equal(checkRateLimit(rlMap, '1.2.3.4', 1000, 5, 60000), true);
+assert.equal(checkRateLimit(rlMap, '1.2.3.4', 1000, 5, 60000), false, 'Rate limiter must block 6th request');
+const cStore = new Map();
+assert.equal(evaluateCrashThreshold(cStore, { fingerprint: 'deadbeef01', sessionId: 's1', severity: 'high' }, 3).shouldCreate, false);
+assert.equal(evaluateCrashThreshold(cStore, { fingerprint: 'deadbeef01', sessionId: 's2', severity: 'high' }, 3).shouldCreate, false);
+assert.equal(evaluateCrashThreshold(cStore, { fingerprint: 'deadbeef01', sessionId: 's3', severity: 'high' }, 3).shouldCreate, true);
+assert.equal(evaluateCrashThreshold(cStore, { fingerprint: 'deadbeef01', sessionId: 's4', severity: 'high' }, 3).shouldCreate, false, 'Already opened crash must not re-open');
 
 // 3. Test changelog.json schema, v1.0.0 baseline & GitHub username attribution
 const cl = JSON.parse(fs.readFileSync(path.join(ROOT, 'site-kit', 'changelog', 'changelog.json'), 'utf8'));

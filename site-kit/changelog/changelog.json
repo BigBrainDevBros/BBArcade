@@ -108,6 +108,11 @@
               "game": "platform",
               "text": "Fixed bb-diag.js to support dynamic window.__BB_VERSION__ (default v1.2.0) and call BB.dev.isAuthorized() for accurate devMode telemetry.",
               "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Added hardened Cloudflare Worker feedback & crash-threshold relay (worker/feedback-relay/) with strict CORS, server-side secret scrubbing, honeypot, rate limiting, and zero-login client integration with GitHub fallback.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
             }
           ]
         }

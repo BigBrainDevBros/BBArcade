@@ -54,8 +54,9 @@
       '    <textarea id="bb-fb-body" maxlength="1600" placeholder="What happened, what did you expect, and which device were you using?"></textarea>',
       '  </div>',
       '  <label class="bb-fb-check"><input id="bb-fb-diag" type="checkbox" checked /> Attach recent scrubbed diagnostics (no secrets)</label>',
+      '  <input id="bb-fb-hp" name="website" type="text" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true" />',
       '  <div class="bb-fb-actions">',
-      '    <button type="button" class="bb-fb-btn pri" id="bb-fb-submit">Submit on GitHub</button>',
+      '    <button type="button" class="bb-fb-btn pri" id="bb-fb-submit">Submit Report</button>',
       '    <button type="button" class="bb-fb-btn" id="bb-fb-copy">Copy</button>',
       '  </div>',
       '  <p class="bb-fb-msg" id="bb-fb-msg" role="status"></p>',
@@ -85,9 +86,43 @@
     backdrop.querySelector('#bb-fb-submit').addEventListener('click', function () {
       var d = diag();
       var data = collect();
-      var url = d ? d.buildIssueUrl(data) : 'https://github.com/BigBrainDevBros/BBArcade/issues/new';
-      try { root.open(url, '_blank', 'noopener'); } catch (e) { root.location.href = url; }
-      backdrop.querySelector('#bb-fb-msg').textContent = 'Opened pre-filled GitHub issue form.';
+      var hp = backdrop.querySelector('#bb-fb-hp');
+      var msg = backdrop.querySelector('#bb-fb-msg');
+      var api = root.__BB_FEEDBACK_API__ || (root.BB && root.BB.config && root.BB.config.feedbackApi) || '';
+      var openFallback = function () {
+        var url = d ? d.buildIssueUrl(data) : 'https://github.com/BigBrainDevBros/BBArcade/issues/new';
+        try { root.open(url, '_blank', 'noopener'); } catch (e) { root.location.href = url; }
+        msg.textContent = 'Opened pre-filled GitHub issue form.';
+      };
+      if (api && typeof root.fetch === 'function') {
+        msg.textContent = 'Submitting...';
+        var recent = data.attachDiagnostics && d ? d.list(data.game).slice(0, 5) : [];
+        root.fetch(String(api).replace(/\/$/, '') + '/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            game: data.game,
+            type: data.type,
+            severity: data.severity,
+            title: data.title,
+            body: data.body,
+            version: d && d.version,
+            fingerprint: (recent[0] && recent[0].fingerprint) || '',
+            count: (recent[0] && recent[0].count) || 1,
+            diagnostics: data.attachDiagnostics && d ? d.exportMarkdown(data.game, 5) : '',
+            website: hp ? hp.value : ''
+          })
+        }).then(function (res) { return res.json().then(function (j) { return { ok: res.ok, body: j }; }); })
+          .then(function (r) {
+            if (r.ok && r.body && r.body.number) {
+              msg.textContent = 'Submitted as issue #' + r.body.number + '.';
+            } else {
+              openFallback();
+            }
+          }).catch(openFallback);
+        return;
+      }
+      openFallback();
     });
 
     backdrop.querySelector('#bb-fb-copy').addEventListener('click', function () {

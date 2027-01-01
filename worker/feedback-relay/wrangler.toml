@@ -1,0 +1,7 @@
+name = "bbarcade-feedback-relay"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GITHUB_REPO = "BigBrainDevBros/BBArcade"
+CRASH_THRESHOLD = "3"

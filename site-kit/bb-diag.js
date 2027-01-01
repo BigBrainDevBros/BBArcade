@@ -167,7 +167,34 @@
     list.unshift(entry);
     if (list.length > MAX_ENTRIES) list.length = MAX_ENTRIES;
     saveLog(list);
+    sendCrashTelemetry(entry);
     return entry;
+  }
+
+  var sentFingerprints = {};
+  var telemetrySid = Math.random().toString(36).slice(2, 12);
+  function sendCrashTelemetry(entry) {
+    try {
+      if (!entry || entry.kind !== 'crash' || (entry.context && entry.context.devMode)) return;
+      if (sentFingerprints[entry.fingerprint]) return;
+      var api = root.__BB_FEEDBACK_API__ || (root.BB && root.BB.config && root.BB.config.feedbackApi) || '';
+      if (!api || typeof root.fetch !== 'function') return;
+      sentFingerprints[entry.fingerprint] = true;
+      root.fetch(String(api).replace(/\/$/, '') + '/api/telemetry/error', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          game: entry.game,
+          severity: entry.severity,
+          component: entry.component,
+          version: entry.context && entry.context.version,
+          fingerprint: entry.fingerprint,
+          sessionId: telemetrySid,
+          body: entry.message,
+          diagnostics: exportMarkdown(entry.game, 3)
+        })
+      }).catch(function () {});
+    } catch (e) {}
   }
 
   function list(filterGame) {
