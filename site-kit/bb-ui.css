@@ -67,3 +67,102 @@
 @media (prefers-reduced-motion: reduce) {
   [aria-label="AUTO"][aria-pressed="true"]::before { animation: none; }
 }
+
+/* Unified Button, Badge & Settings Primitives (desktop + mobile) */
+.bb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--bb-border, rgba(255, 255, 255, 0.14));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--bb-text, #efeefb);
+  font: 600 13px/1 system-ui, -apple-system, "PingFang SC", sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.bb-btn:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.24); }
+.bb-btn:focus-visible { outline: 2px solid var(--bb-accent, #ffc04a); outline-offset: 2px; }
+.bb-btn-pri {
+  background: rgba(255, 192, 74, 0.18);
+  border-color: rgba(255, 192, 74, 0.55);
+  color: #ffd27d;
+}
+.bb-btn-pri:hover { background: rgba(255, 192, 74, 0.28); }
+.bb-btn-ghost { background: transparent; border-color: transparent; color: var(--bb-muted, #a7a8c8); }
+.bb-btn-ghost:hover { color: var(--bb-text, #efeefb); background: rgba(255, 255, 255, 0.06); }
+.bb-btn-sm { min-height: 30px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+
+.bb-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--bb-border, rgba(255, 255, 255, 0.16));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--bb-text, #efeefb);
+  font: 700 10.5px/1 system-ui, -apple-system, "PingFang SC", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.bb-badge-dev { color: #ffd27d; background: rgba(36, 28, 14, 0.9); border-color: rgba(245, 180, 65, 0.52); }
+.bb-badge-beta { color: #fde68a; background: rgba(255, 209, 102, 0.12); border-color: rgba(255, 209, 102, 0.45); }
+.bb-badge-ok { color: #6ee7b7; background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.45); }
+.bb-badge-auto { color: #93c5fd; background: rgba(96, 165, 250, 0.12); border-color: rgba(96, 165, 250, 0.45); }
+
+.bb-settings-panel { display: flex; flex-direction: column; gap: 12px; }
+.bb-settings-section {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--bb-border, rgba(255, 255, 255, 0.09));
+  background: rgba(255, 255, 255, 0.03);
+}
+.bb-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.bb-settings-row:last-child { border-bottom: none; }
+.bb-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--bb-border, rgba(255, 255, 255, 0.12));
+  background: rgba(0, 0, 0, 0.25);
+  gap: 2px;
+}
+.bb-seg button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--bb-muted, #a7a8c8);
+  font: 600 12.5px/1 system-ui, -apple-system, "PingFang SC", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bb-seg button[aria-pressed="true"],
+.bb-seg button.on {
+  background: rgba(255, 192, 74, 0.2);
+  color: #ffd27d;
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .bb-btn { min-height: 44px; }
+  .bb-seg button { min-height: 40px; }
+  .bb-settings-row { flex-wrap: wrap; }
+}

@@ -1,42 +1,65 @@
-/* 首页游戏厅里《刃影》（BladeShadow）机柜屏幕与介绍卡片的小样式（纯 CSS 水墨月影）。 */
+/* 首页游戏厅里《刃影》（BladeShadow）机柜屏幕与介绍卡片的水墨月影样式。 */
 .bs-scene {
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 70% 30%, #263352 0%, #121829 58%, #090c16 100%);
+  background: #070a12;
 }
-.bs-moon {
-  position: absolute;
-  right: 18%;
-  top: 16%;
-  width: 34%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, #f3e8cf 0%, #e0b35a 68%, rgba(224, 179, 90, 0) 100%);
-  opacity: .85;
+.bs-art {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.bs-blade {
+.bs-vignette {
   position: absolute;
-  left: 16%;
-  bottom: 18%;
-  width: 68%;
-  height: 3px;
-  background: linear-gradient(90deg, rgba(239, 232, 216, .1), #efe8d8 45%, #e0b35a);
-  transform: rotate(-18deg);
-  transform-origin: left center;
-  box-shadow: 0 0 10px rgba(224, 179, 90, .45);
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(4, 6, 12, 0.58) 100%);
+}
+.bs-mist {
+  animation: bsMist 9s ease-in-out infinite alternate;
+}
+.bs-arc {
+  filter: drop-shadow(0 0 6px rgba(224, 179, 90, 0.55));
+  animation: bsGlint 3.8s ease-in-out infinite;
+}
+.bs-arc-2 {
+  animation-delay: 0.2s;
+}
+@keyframes bsMist {
+  from { transform: translateX(-14px); opacity: 0.06; }
+  to { transform: translateX(18px); opacity: 0.13; }
+}
+@keyframes bsGlint {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 .bs-tag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.6em;
-  padding: 2px 6px;
-  border: 1px solid rgba(224, 179, 90, .45);
-  border-radius: 3px;
-  background: rgba(14, 18, 32, .85);
+  gap: 5px;
+  min-width: 4.8em;
+  padding: 4px 8px;
+  border: 1px solid rgba(224, 179, 90, 0.48);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(22, 29, 48, 0.94), rgba(11, 15, 27, 0.94));
+  color: #f3dfb0;
+  font: 700 11px/1 system-ui, -apple-system, "PingFang SC", sans-serif;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.bs-tag svg {
+  width: 12px;
+  height: 12px;
   color: #e0b35a;
-  font: 700 11px/1.2 system-ui, sans-serif;
-  letter-spacing: .04em;
+  flex: none;
+}
+.bs-tag b {
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs-mist, .bs-arc, .bs-arc-2 { animation: none; }
 }

@@ -191,10 +191,14 @@
       ts: Date.now()
     };
     var json = JSON.stringify(payload);
-    var store = isMobileDevice() ? getMobileStorage() : getSessionStorage();
-    var key = isMobileDevice() ? MOBILE_KEY : SESSION_KEY;
-    if (!store) return;
-    try { store.setItem(key, json); } catch (e) { /* ignore storage errors */ }
+    var ls = getMobileStorage();
+    var ss = getSessionStorage();
+    if (ls) {
+      try { ls.setItem(MOBILE_KEY, json); } catch (e) { /* ignore storage errors */ }
+    }
+    if (ss) {
+      try { ss.setItem(SESSION_KEY, json); } catch (e) { /* ignore storage errors */ }
+    }
   }
 
   function clearStoredState() {
@@ -235,9 +239,11 @@
   }
 
   function readFlag() {
-    var store = isMobileDevice() ? getMobileStorage() : getSessionStorage();
+    var ls = getMobileStorage();
+    var ss = getSessionStorage();
     try {
-      var saved = JSON.parse((store && store.getItem(isMobileDevice() ? MOBILE_KEY : SESSION_KEY)) || 'null');
+      var raw = (ls && ls.getItem(MOBILE_KEY)) || (ss && ss.getItem(SESSION_KEY)) || 'null';
+      var saved = JSON.parse(raw);
       return saved && typeof saved === 'object' ? saved : null;
     } catch (e) { clearStoredState(); return null; }
   }
@@ -284,7 +290,7 @@
 
   /* Who is signed in, and the switch itself: always the real thing. */
   function isShared(k) {
-    return k === MOBILE_KEY || k === 'faceoff.auth.v1' || k === 'renying-local-current'
+    return k === MOBILE_KEY || k === SESSION_KEY || k === 'faceoff.auth.v1' || k === 'renying-local-current'
       || /^bb\.auth/.test(k) || /^renying-cloud-(token|refresh|exp)$/.test(k);
   }
 
