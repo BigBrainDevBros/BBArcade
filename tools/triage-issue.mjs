@@ -20,6 +20,16 @@ const GAME_TITLES = {
   changming: 'ChangMing'
 };
 
+const ASSIGNEES_BY_GAME = {
+  platform: ['AMFI-Quiet'],
+  zhapiville: ['AMFI-Quiet'],
+  faceoff: ['AMFI-Quiet'],
+  bladeshadow: ['AMFI-Quiet'],
+  changming: ['AMFI-Quiet']
+};
+
+const TRIAGE_MARKER = '<!-- bb-triage-comment -->';
+
 export function parseIssuePayload(title = '', body = '') {
   const m = /<!--\s*bb-triage-meta\s+(\{[\s\S]*?\})\s*-->/.exec(body);
   let meta = {};
@@ -78,21 +88,52 @@ export function findDuplicate(meta, openIssues = [], selfNumber = null) {
   return null;
 }
 
+export function findRegression(meta, closedIssues = [], selfNumber = null, nowMs = Date.now()) {
+  if (!meta.fingerprint) return null;
+  const maxAgeMs = 30 * 24 * 60 * 60 * 1000;
+  for (const issue of closedIssues) {
+    if (!issue || issue.pull_request || issue.number === selfNumber) continue;
+    if ((issue.title || '').startsWith('[Tracker]')) continue;
+    const closedAt = issue.closed_at ? Date.parse(issue.closed_at) : NaN;
+    if (Number.isFinite(closedAt) && nowMs - closedAt > maxAgeMs) continue;
+    const body = String(issue.body || '');
+    if (body.includes(meta.fingerprint)) return issue;
+  }
+  return null;
+}
+
 export function selectTriagePlan(meta) {
   const priority = PRIORITY_BY_SEVERITY[meta.severity] || 'p2';
   const gameName = GAME_TITLES[meta.game] || 'BBArcade Platform';
-  const agents = [];
-  if (meta.type === 'bug' || meta.severity === 'critical' || meta.severity === 'high') {
-    agents.push('GitHub Copilot (automated fix candidate)');
-    agents.push('Claude (root-cause & regression review)');
-  } else {
-    agents.push('Maintainers (design & prioritization review)');
-  }
+  const isBugOrUrgent = meta.type === 'bug' || meta.severity === 'critical' || meta.severity === 'high';
+  const agents = isBugOrUrgent
+    ? ['GitHub Copilot (automated fix candidate)', 'Claude (root-cause & regression review)']
+    : ['Maintainers (design & prioritization review)'];
+  const routingLabels = isBugOrUrgent ? ['copilot-candidate'] : [];
+  const assignees = ASSIGNEES_BY_GAME[meta.game] || ['AMFI-Quiet'];
   return {
     trackerTitle: `[Tracker] ${gameName} Issues`,
     priority,
-    recommendedAgents: agents
+    recommendedAgents: agents,
+    routingLabels,
+    assignees
   };
+}
+
+export function buildTriageComment(meta, tracker, plan, regression = null) {
+  const lines = [
+    TRIAGE_MARKER,
+    '### Automated Triage',
+    `- Parent Tracker: #${tracker.number} (${plan.trackerTitle})`,
+    `- Priority: \`${plan.priority}\``,
+    `- Component: \`${meta.component}\``,
+    `- Assignees: ${plan.assignees.map((a) => `\`@${a}\``).join(', ')}`,
+    `- Recommended Routing: ${plan.recommendedAgents.join(', ')}`
+  ];
+  if (regression) {
+    lines.push(`- Regression of: #${regression.number}`);
+  }
+  return lines.join('\n');
 }
 
 export function buildDuplicateComment(meta, duplicateNumber) {
@@ -122,6 +163,17 @@ async function gh(repo, token, path, init = {}) {
   return res.status === 204 ? null : res.json();
 }
 
+async function listIssuesByState(repo, token, state, maxPages = 5) {
+  const all = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const batch = await gh(repo, token, `/issues?state=${state}&per_page=100&page=${page}`);
+    if (!Array.isArray(batch) || !batch.length) break;
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return all;
+}
+
 async function applyTriage() {
   const repo = process.env.GITHUB_REPOSITORY;
   const token = process.env.GITHUB_TOKEN;
@@ -135,8 +187,15 @@ async function applyTriage() {
   if (!issue || issue.pull_request || (issue.title || '').startsWith('[Tracker]')) return;
 
   const meta = parseIssuePayload(issue.title, issue.body);
-  const labels = computeLabels(meta);
   const plan = selectTriagePlan(meta);
+  const openIssues = await listIssuesByState(repo, token, 'open', 5);
+  const closedIssues = await listIssuesByState(repo, token, 'closed', 2).catch(() => []);
+  const regression = findRegression(meta, closedIssues, issue.number);
+  const labels = Array.from(new Set([
+    ...computeLabels(meta),
+    ...plan.routingLabels,
+    ...(regression ? ['regression'] : [])
+  ]));
 
   // Apply labels (best effort if label creation needed)
   await gh(repo, token, `/issues/${issue.number}/labels`, {
@@ -144,7 +203,6 @@ async function applyTriage() {
     body: JSON.stringify({ labels })
   }).catch((e) => console.warn(e.message));
 
-  const openIssues = await gh(repo, token, '/issues?state=open&per_page=100');
   const dup = findDuplicate(meta, openIssues, issue.number);
   if (dup) {
     await gh(repo, token, `/issues/${dup.number}/comments`, {
@@ -161,6 +219,14 @@ async function applyTriage() {
     });
     console.log(`Marked #${issue.number} as duplicate of #${dup.number}.`);
     return;
+  }
+
+  // Assign real GitHub handles (best effort)
+  if (plan.assignees.length) {
+    await gh(repo, token, `/issues/${issue.number}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ assignees: plan.assignees })
+    }).catch((e) => console.warn(e.message));
   }
 
   // Ensure parent tracker issue exists and link this sub-issue
@@ -183,19 +249,23 @@ async function applyTriage() {
     });
   }
 
-  // Post concise triage routing summary
-  await gh(repo, token, `/issues/${issue.number}/comments`, {
-    method: 'POST',
-    body: JSON.stringify({
-      body: [
-        '### Automated Triage',
-        `- Parent Tracker: #${tracker.number} (${plan.trackerTitle})`,
-        `- Priority: \`${plan.priority}\``,
-        `- Component: \`${meta.component}\``,
-        `- Recommended Routing: ${plan.recommendedAgents.join(', ')}`
-      ].join('\n')
-    })
-  });
+  // Upsert concise triage routing summary (idempotent across issue edits)
+  const commentBody = buildTriageComment(meta, tracker, plan, regression);
+  const existingComments = await gh(repo, token, `/issues/${issue.number}/comments?per_page=100`).catch(() => []);
+  const prevTriage = Array.isArray(existingComments)
+    ? existingComments.find((c) => c && typeof c.body === 'string' && c.body.includes(TRIAGE_MARKER))
+    : null;
+  if (prevTriage && prevTriage.id) {
+    await gh(repo, token, `/issues/comments/${prevTriage.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ body: commentBody })
+    });
+  } else {
+    await gh(repo, token, `/issues/${issue.number}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body: commentBody })
+    });
+  }
 }
 
 if (process.argv.includes('--apply')) {

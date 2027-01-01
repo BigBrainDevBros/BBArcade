@@ -92,7 +92,26 @@
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           }
         ]
-      }
+      },
+      "blocks": [
+        {
+          "id": "b-120-triage",
+          "date": "2027-01-01",
+          "title": "Issue Triage & Diagnostics Hardening",
+          "items": [
+            {
+              "game": "platform",
+              "text": "Made triage-issue.mjs comments idempotent on issue edits, added paginated open/closed issue lookups with 30-day regression detection, and wired real GitHub assignees plus copilot-candidate labels.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Fixed bb-diag.js to support dynamic window.__BB_VERSION__ (default v1.2.0) and call BB.dev.isAuthorized() for accurate devMode telemetry.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        }
+      ]
     },
     {
       "version": "v1.1.0",

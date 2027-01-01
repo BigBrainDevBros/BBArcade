@@ -9,7 +9,10 @@
   var STORAGE_KEY = 'bb_diag_log_v1';
   var MAX_ENTRIES = 80;
   var ISSUE_REPO = 'https://github.com/BigBrainDevBros/BBArcade/issues/new';
-  var VERSION = 'v1.1.0';
+  function getVersion() {
+    return (root.__BB_VERSION__ && String(root.__BB_VERSION__)) || 'v1.2.0';
+  }
+  var VERSION = getVersion();
 
   function detectGame(pathname) {
     var p = String(pathname || (root.location && root.location.pathname) || '').toLowerCase();
@@ -89,7 +92,7 @@
       vw = root.innerWidth || 0;
       vh = root.innerHeight || 0;
       if (root.BB && root.BB.dev) {
-        devMode = !!(typeof root.BB.dev.isUnlocked === 'function' && root.BB.dev.isUnlocked());
+        devMode = !!(typeof root.BB.dev.isAuthorized === 'function' ? root.BB.dev.isAuthorized() : (typeof root.BB.dev.isUnlocked === 'function' && root.BB.dev.isUnlocked()));
         autoMode = !!(typeof root.BB.dev.isAutoActive === 'function' && game !== 'platform' && root.BB.dev.isAutoActive(game));
       }
     } catch (e) {}

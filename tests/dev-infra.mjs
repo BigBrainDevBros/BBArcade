@@ -11,8 +11,10 @@ import {
   parseIssuePayload,
   computeLabels,
   findDuplicate,
+  findRegression,
   selectTriagePlan,
-  buildDuplicateComment
+  buildDuplicateComment,
+  buildTriageComment
 } from '../tools/triage-issue.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -61,6 +63,13 @@ assert(buildDuplicateComment(meta, 11).includes('#11'));
 const plan = selectTriagePlan(meta);
 assert.equal(plan.trackerTitle, '[Tracker] FaceOff Issues');
 assert(plan.recommendedAgents.some((a) => a.includes('Copilot')));
+assert(plan.routingLabels.includes('copilot-candidate'), 'Bug should get copilot-candidate routing label');
+assert(Array.isArray(plan.assignees) && plan.assignees.includes('AMFI-Quiet'), 'Plan should assign AMFI-Quiet');
+const reg = findRegression(meta, [{ number: 5, title: 'Old crash', body: 'Fingerprint: `abcdef1234`', closed_at: new Date().toISOString() }], 11);
+assert.equal(reg.number, 5, 'findRegression should match recently closed issue with same fingerprint');
+const tc = buildTriageComment(meta, { number: 1 }, plan, reg);
+assert(tc.includes('<!-- bb-triage-comment -->'), 'Triage comment must include idempotent marker');
+assert(tc.includes('Regression of: #5'), 'Triage comment must note regression reference');
 
 // 3. Test changelog.json schema, v1.0.0 baseline & GitHub username attribution
 const cl = JSON.parse(fs.readFileSync(path.join(ROOT, 'site-kit', 'changelog', 'changelog.json'), 'utf8'));
@@ -70,7 +79,7 @@ assert(cl.contributors['AMFI-Disable'] && cl.contributors['AMFI-Disable'].color,
 assert(cl.contributors['LuffyXing55'] && cl.contributors['LuffyXing55'].color, 'LuffyXing55 contributor color missing');
 assert(!cl.contributors.Even && !cl.contributors.Luffy, 'Personal names should be replaced with GitHub usernames');
 assert(Array.isArray(cl.releases) && cl.releases.length >= 2);
-assert.equal(cl.releases[0].version, 'v1.1.0', 'Top release should be v1.1.0');
+assert.equal(cl.releases[0].version, 'v1.2.0', 'Top release should be v1.2.0');
 for (const rel of cl.releases) {
   assert(/^v\d+\.\d+\.\d+(?:-[a-z0-9.]+)?$/.test(rel.version), `Invalid version: ${rel.version}`);
   assert(/^\d{4}-\d{2}-\d{2}$/.test(rel.date), `Invalid date: ${rel.date}`);
