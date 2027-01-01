@@ -11,7 +11,8 @@ const imp = (rel) => import(pathToFileURL(path.join(root, rel)).href);
 
 const npcRules = await imp('src/rules/npc.js');
 const { createLocal } = await imp('src/net/local.js');
-const { ITEMS } = await imp('src/data/content.js');
+const { ITEMS, MOVE, SHOES } = await imp('src/data/content.js');
+const { BIKE } = await imp('src/data/bike.js');
 
 function memStorage() {
   const m = new Map();
@@ -125,13 +126,27 @@ function createSharedNpcRpc(clock) {
 
   assert.ok(st.stats.harvested > 10, '小悠会持续耕种收获');
   assert.ok(st.stats.fished > 10, '小悠会定期去钓鱼');
-  assert.ok(st.stats.gathered > 5, '小悠会采集基础物资');
+  assert.ok(st.stats.chopped > 10, '小悠会去树林砍树收集木材');
+  assert.ok(st.stats.mined > 5, '小悠会去野外矿坡挖矿');
+  assert.ok(st.stats.gathered > 5, '小悠会采集野外物资');
+  assert.ok(st.stats.hunted > 0, '小悠拥有武器后会在野外清理史莱姆');
+  assert.ok(st.stats.cooked > 2, '小悠会做家常料理');
+  assert.ok(st.stats.crafted > 2, '小悠会做手工与装备升级');
   assert.ok(st.stats.sold > 0, '小悠会出售多余物资赚取铜板');
   assert.ok(st.xp > 100, '小悠经验与等级自然提升');
   assert.ok(st.equipment.length >= 2, '小悠会用自己攒的铜板升级工具与装备');
   assert.ok(st.home.items.length > 4, '小悠会购置家具装饰自己的房子');
   assert.ok(st.unlocked.includes('cooking'), '小悠会随等级解锁做饭等玩法特性');
   assert.ok(st.coins <= npcRules.NPC_MAX_COINS, '小悠存款严格遵守经济上限');
+
+  // 速度校验：步行/奔跑速度与真实玩家跑鞋倍率完全一致，骑行速度等于 BIKE.ride * MOVE.walk
+  const fresh = npcRules.createNpcState(t0, 9);
+  assert.equal(npcRules.npcRunSpeed(fresh), MOVE.walk * MOVE.jog);
+  assert.equal(npcRules.npcBikeSpeed(), MOVE.walk * BIKE.ride);
+  const withWoodShoe = { ...fresh, equipment: ['shoe_wood'] };
+  assert.equal(npcRules.npcRunSpeed(withWoodShoe), MOVE.walk * SHOES.shoe_wood.run);
+  const withGoldShoe = { ...fresh, equipment: ['shoe_gold'] };
+  assert.equal(npcRules.npcRunSpeed(withGoldShoe), MOVE.walk * SHOES.shoe_gold.run);
 
   // 公平挂单校验：最多 3 单，且定价不低于参考价（不倾销压价）
   const listings = npcRules.buildNpcListings(st, now);
@@ -147,6 +162,32 @@ function createSharedNpcRpc(clock) {
   const p1 = npcRules.npcPresenceAt(st, now);
   const p2 = npcRules.npcPresenceAt(st, now);
   assert.deepEqual(p1, p2, '同一时刻所有玩家看到的小悠位置完全一致');
+
+  // 轨迹与自行车行为校验：远途户外骑车、到点停车干活、田间奔跑、野外挥动工具、室内不骑车
+  const samplePresence = (activity, spanSec = 45, stepMs = 250) => {
+    const probe = { ...st, activity };
+    const samples = [];
+    const n = Math.ceil((spanSec * 1000) / stepMs);
+    for (let i = 0; i < n; i++) {
+      samples.push(npcRules.npcPresenceAt(probe, t0 + i * stepMs));
+    }
+    return samples;
+  };
+
+  const farmSamples = samplePresence('farm', 25);
+  assert.ok(farmSamples.some((p) => p.run === 1 && p.speed === npcRules.npcRunSpeed(st) && !p.riding), '自家田边按玩家奔跑速度移动');
+  assert.ok(farmSamples.every((p) => p.b === '' && p.at === 'town:T1'), '田边短距不骑车');
+
+  const fishSamples = samplePresence('fish_pond', 45);
+  assert.ok(fishSamples.some((p) => p.riding && /^r\d$/.test(p.b) && p.speed === npcRules.npcBikeSpeed() && p.run === 1), '去池塘钓鱼途中骑自行车');
+  assert.ok(fishSamples.some((p) => !p.riding && p.b.startsWith('town:T1,')), '到达池塘栈道后将自行车停在路边');
+
+  const chopSamples = samplePresence('chop', 45);
+  assert.ok(chopSamples.some((p) => (p.at === 'wild:T1' || p.at === 'wild2:T1') && p.riding && /^r\d$/.test(p.b)), '去野外砍树沿主路骑行');
+  assert.ok(chopSamples.some((p) => (p.at === 'wild:T1' || p.at === 'wild2:T1') && !p.riding && p.w >= 1 && p.s >= 1 && p.b.startsWith(p.at + ',')), '到林间空地停好车并挥动工具砍树');
+
+  const homeSamples = samplePresence('home', 25);
+  assert.ok(homeSamples.every((p) => p.at === 'home:npc:xiaoyou' && !p.riding && p.b === ''), '夜间在小屋内不骑车');
 }
 
 // ------------------------------------------------------------------ 2. 跨玩家共享同步与交互

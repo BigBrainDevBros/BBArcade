@@ -34,7 +34,7 @@
         "features": [
           {
             "game": "zhapiville",
-            "text": "Introduced autonomous town resident NPC 小悠 with her own house, seasonal farming, fishing, foraging, cooking, equipment and home upgrades, fair-priced market listings, interactive profile panel, and shared Supabase state isolated from regular user accounts.",
+            "text": "Introduced autonomous town resident NPC 小悠 with her own house, player-matched running speed, automatic bicycle commuting and parking, tree chopping, mining, foraging, wild slime clearing, seasonal farming, fishing, cooking, crafting, equipment and home upgrades, fair-priced market listings, interactive profile panel, and shared Supabase state isolated from regular user accounts.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
           {
@@ -126,7 +126,12 @@
           "items": [
             {
               "game": "zhapiville",
-              "text": "Added a deterministic autonomous simulation engine (games/zhapiville/src/rules/npc.js) for 小悠 covering seasonal farming, pond/river fishing, foraging, cooking, tool/shoe/wardrobe/furniture upgrades, and economy-safe fair-price listings.",
+              "text": "Added a deterministic autonomous simulation engine (games/zhapiville/src/rules/npc.js) for 小悠 with state-aware daily decisions covering seasonal farming, tree chopping, ore mining, wild foraging, slime clearing, pond/river fishing, cooking, crafting, tool/weapon/shoe/wardrobe/furniture upgrades, and economy-safe fair-price listings.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "zhapiville",
+              "text": "Matched 小悠's on-foot movement to player running speed (scaled by equipped shoes), added automatic bicycle commuting on long outdoor trips with nearby bike parking while working, and tightened presence sync ticks to 180 ms for smoother motion.",
               "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
             },
             {
@@ -136,7 +141,7 @@
             },
             {
               "game": "zhapiville",
-              "text": "Integrated 小悠 into town residency, real-time presence movement, watering help, guestbook, friends list, market stall browsing, and a dedicated interactive profile panel (games/zhapiville/src/ui/npc.js).",
+              "text": "Integrated 小悠 into town residency, real-time presence movement across town and wild zones, watering help, guestbook, friends list, market stall browsing, and an expanded interactive profile panel (games/zhapiville/src/ui/npc.js).",
               "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
             }
           ]
