@@ -49,11 +49,14 @@ const GAMES = {
       const blank = (id, name) => ({ v: 1, id, kind: 'local', name, updatedAt: 1, rank: { rp: 0, mmr: 1000, peak: 0, games: 0, base: { rp: 0, seq: 0 } }, stats: { matches: 0, wins: 0, losses: 0, kills: 0 }, history: [] });
       const idx = () => JSON.parse(ls().getItem(KEY) || '{"current":null,"list":[]}'), db = { index: idx, load: (id) => ({ save: JSON.parse(ls().getItem(KEY + '.' + id)) }), write(x) { ls().setItem(KEY + '.' + x.id, JSON.stringify(x)); const i = idx(); if (!i.list.some((r) => r.id === x.id)) i.list.push({ id: x.id, name: x.name }); if (!i.current) i.current = x.id; ls().setItem(KEY, JSON.stringify(i)); return x; }, create: ({ id, name }) => db.write(blank(id || 'l:g', name)), markMerged() {} };
       let cur = idx().current ? db.load(idx().current).save : db.create({ id: 'l:guest', name: 'guest' });
-      const A = { store: db, inMatch: false, me: () => cur, save: () => cur, on() {}, beginMatch() {}, rename(n) { cur.name = n; db.write(cur); }, switchTo(id) { cur = db.load(id).save; const i = idx(); i.current = id; ls().setItem(KEY, JSON.stringify(i)); return cur; } };
+      const A = { store: db, inMatch: false, me: () => cur, save: () => cur, on() {}, 
+        beginMatch(o) { cur.pending = { mode: o.mode, key: '', difficulty: o.difficulty, unscored: o.unscored }; db.write(cur); },
+        finishMatch() { const scored = !cur.pending.unscored, e = { t: Date.now(), mode: cur.pending.mode, res: 'win', score: [5, 2], d: scored ? 20 : 0, rp: cur.rank.rp + 20 }; delete cur.pending; if (scored) { cur.rank.rp += 20; cur.history.push(e); } db.write(cur); return { scored, entry: e }; },
+        applyCloud(x) { cur = x; db.write(cur); }, rename(n) { cur.name = n; db.write(cur); }, switchTo(id) { cur = db.load(id).save; const i = idx(); i.current = id; ls().setItem(KEY, JSON.stringify(i)); return cur; } };
       const M = (w._foM = { T: (zh) => zh, fmt: (s) => s, esc: (s) => s, css() {}, register: (m) => reg.push(m), sfx() {}, toast() {}, today: () => '2026-12-31', modal: () => ({ box: p.doc.createElement('div'), veil: p.doc.createElement('div'), close() {} }), ctx: { game: { inMatch: false }, account: A },
         data: { shells: 0, earned: 0, sign: { last: '', streak: 0, total: 0 }, paints: ['stock'], equip: {}, tut: {}, knives: [], knife: 'stock', loadouts: { a: 1, b: 1 }, career: { matches: 0, kills: 0, weapons: {} } }, save() { ls().setItem('faceoff.meta.v1', JSON.stringify(M.data)); } });
       const had = ls().getItem('faceoff.meta.v1'); if (had) M.data = JSON.parse(had);
-      for (const f of ['cloudsave', 'account', 'cloudacct', 'wallet']) p.run('faceoff/' + f, FO[f]);
+      for (const f of ['cloudsave', 'account', 'cloudacct', 'wallet', 'rank']) if (f !== 'rank' || FO.rank) p.run('faceoff/' + f, FO[f]);
       reg.forEach((m) => m.install()); await until(() => M.account.state.base && !M.account.state.pushing, '进度');
     },
     play(p, n) { const M = p.w._foM; M.data.career.kills += n; M.data.career.matches++; M.data.career.weapons.ak += n; M.save(); M.wallet.add(n * 10, '胜利', 'match', 'm' + M.data.career.matches); p.w.localStorage.setItem('fo.zombie.records.v1', JSON.stringify({ best: { wave: n }, runs: [{ wave: n, kills: n, date: '2026-12-31T0' + (n % 10) }] })); },
@@ -130,6 +133,23 @@ const CASES = {
     ok(p.w.localStorage === p.realLs, G.name + ' · 正常玩家：用的就是浏览器自己的存储'); ok(![...w.d.ls.m.keys(), ...w.t.ss.m.keys()].some((k) => /^bb_dev/.test(k)), G.name + ' · 正常玩家：没有留下测试模式的东西');
     if (g) { G.play(p, 1); await game(G.settle + 6); eq(G.saved(w.s), 101, G.name + ' · 正常玩家：自动存能存上'); G.play(p, 1); await w.t.close(); await sleep(15); const t = w.d.tab(g, G.load); await t.open(); await game(G.settle + 6); eq(G.read(t.page), 102, G.name + ' · 正常玩家：刚玩完就关页面也不丢'); eq(G.saved(w.s), 102, G.name + ' · 正常玩家：后台也有'); await t.close(); }
     eq(p.errors, [], G.name + ' · 正常玩家：没有报错'); },
+};
+
+/* FaceOff 的段位由服务器算：测试模式里打的排位，开局、结算、连问一声都不能到服务器 */
+if (FO.rank) CASES['服务器段位'] = async function (G, g) {
+  if (g !== 'faceoff') return;
+  const fight = async (p) => { const A = p.w._foM.ctx.account; A.beginMatch({ mode: 'bot', difficulty: 'mid' }); await game(2); A.finishMatch(); await game(6); };
+  const rank = (w) => [w.s.ranks[ME.id] && w.s.ranks[ME.id].rp, w.s.matches.length], asked = (w) => w.s.log.filter((x) => /fo_rank/.test(x.path)).length, shown = (p) => p.w._foM.ctx.account.save().rank.rp;
+  for (const mobile of [false, true]) {
+    const how = (mobile ? '手机' : '电脑') + '，服务器段位', w = await world(g, { mobile }); await warm(g, w); await w.t.open(); await game(6);
+    await fight(w.t.page); eq(rank(w), [520, 1], 'FaceOff · ' + how + '：正常打一局排位，服务器照样计分'); eq(shown(w.t.page), 520, 'FaceOff · ' + how + '：看到的也是服务器的分');
+    await turnOn(w.t); await game(6); mark(w); await fight(w.t.page); await fight(w.t.page); await w.t.reload(); await game(6); await fight(w.t.page); await game(130);
+    eq(rank(w), [520, 1], 'FaceOff · ' + how + '：测试模式里打三局，服务器的段位和对局记录都没动'); eq(asked(w), 0, 'FaceOff · ' + how + '：测试模式里没有一条段位请求到过服务器'); ok(disk(w.d) === w.disk, 'FaceOff · ' + how + '：真存档一个字没动');
+    await turnOff(w.t); await game(130); eq(rank(w), [520, 1], 'FaceOff · ' + how + '：退出以后，也没有把测试里的排位补报上去'); eq(shown(w.t.page), 520, 'FaceOff · ' + how + '：退出以后看到的还是真段位');
+    await fight(w.t.page); eq(rank(w), [540, 2], 'FaceOff · ' + how + '：退出以后再打，照常计分'); await w.t.close();
+  }
+  /* 第一次登录就开着测试模式：服务器不能照测试存档建段位 */
+  const w = await world(g); await w.t.open(); await turnOn(w.t); delete w.s.ranks[ME.id]; w.s.log.length = 0; w.t.page.w._foM.rank.sync(true); await game(8); await fight(w.t.page); eq([rank(w), asked(w)], [[null, 0], 0], 'FaceOff · 服务器段位：还没有段位的号，测试模式里不会建出来'); await w.t.close();
 };
 
 const jobs = []; const seen = {};

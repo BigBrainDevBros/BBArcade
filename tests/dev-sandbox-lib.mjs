@@ -21,12 +21,12 @@ export class Server {
   constructor() {
     this.t = { profiles: [], cz_saves: [], cz_players: [], cm_saves: [], cm_board: [], bb_profiles: [], bb_activity: [], bb_friends: [], bb_community_weekly: [], bs_links: [] };
     this.pk = { profiles: 'id', cz_players: 'uid', bb_activity: 'id', bb_friends: 'id', bb_community_weekly: 'week_key' };
-    this.wallets = {}; this.xp = {}; this.bs = {};
+    this.wallets = {}; this.xp = {}; this.bs = {}; this.ranks = {}; this.matches = [];
     this.log = []; this.n = 0; this.gate = null;
   }
   stamp() { return new Date(Date.UTC(2026, 11, 25) + ++this.n * 1000).toISOString().replace('Z', '+00:00'); }
   /* 后台里现在是什么样。改动次数不算，只看内容 */
-  snap() { return JSON.stringify([this.t, this.wallets, this.xp, this.bs]); }
+  snap() { return JSON.stringify([this.t, this.wallets, this.xp, this.bs, this.ranks, this.matches]); }
   writes() { return this.log.filter((x) => x.write); }
   handle(url, init) {
     const u = new URL(url), method = (init.method || 'GET').toUpperCase(), h = new Headers(init.headers || {});
@@ -69,6 +69,13 @@ export class Server {
     if (fn === 'bb_record_activity') { const x = (this.xp[uid] = this.xp[uid] || { xp: 0, level: 1 }); x.xp += 25 * (a.p_amount || 1); return json(200, clone(x)); }
     if (fn === 'fo_wallet') { const w = (this.wallets[uid] = this.wallets[uid] || { shells: 0, earned: 0, paints: [], knives: [] }); if (a.p_carry) w.shells += a.p_carry.shells || 0; return json(200, { ok: true, wallet: clone(w) }); }
     if (fn === 'fo_earn') { const w = this.wallets[uid]; w.shells += a.p_amount; w.earned += a.p_amount; return json(200, { ok: true, awarded: a.p_amount, wallet: clone(w) }); }
+    /* FaceOff 的段位由服务器算（FaceOff 仓库 tools/rank.sql）。连 fo_rank 也会写：第一次问的时候，服务器照存档建一行 */
+    if (/^fo_rank/.test(fn)) {
+      const r = (this.ranks[uid] = this.ranks[uid] || { rp: 500, mmr: 1000, peak: 500, placed: 5, shield: 0, floorLosses: 0, games: 10, waiting: 0, last: [] });
+      if (fn === 'fo_rank_begin') { const id = 'match-' + ++this.n; this.matches.push({ id, uid, state: 'open' }); return json(200, { ok: true, match: id }); }
+      if (fn === 'fo_rank_finish') { const m = this.matches.find((x) => x.id === a.p_match && x.uid === uid), d = a.p_res === 'win' ? 20 : 0; if (!m) return json(200, { ok: false, error: 'match' }); if (m.state === 'open') { m.state = 'done'; r.rp += d; r.peak = Math.max(r.peak, r.rp); r.games++; } return json(200, { ok: true, state: 'done', d, rank: clone(r) }); }
+      return json(200, { ok: true, rank: clone(r) });
+    }
     return json(200, reads ? [] : { ok: true });
   }
   worker(u, method, body, uid, json, note) {
