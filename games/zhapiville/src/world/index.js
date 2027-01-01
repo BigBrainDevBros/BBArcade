@@ -238,7 +238,11 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
       if (t.node.gone) return { text: '今天被人采走了', can: false };
       return t.node.ready === false ? { text: '还没长出来', can: false } : { text: NODE_VERB[t.node.kind] || '采集', can: true, mouse: true };
     }
-    if (t.type === 'peer') return { text: '向 ' + peerName(t.peer) + ' 打招呼', can: true };
+    if (t.type === 'peer') {
+      const npcApi = B().npc;
+      if (npcApi && npcApi.enabled && npcApi.isNpcUid(t.uid)) return { text: '和 ' + peerName(t.peer) + ' 聊聊天', can: true };
+      return { text: '向 ' + peerName(t.peer) + ' 打招呼', can: true };
+    }
     if (t.type === 'mob') return combat.hint(t.mob);
     if (t.type === 'party') return party.hint(t);
     if (t.type === 'water') return { text: '钓鱼', can: game.tool === 'rod' || game.tool === 'hand' };
@@ -742,6 +746,15 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
   function wave(t) {
     const p = peers.get(t.uid);
     if (!p || p !== t.peer) return game.ui.toast('人已经走开了', 'info');
+    const npcApi = B().npc;
+    if (npcApi && npcApi.enabled && npcApi.isNpcUid(t.uid)) {
+      player.say(WAVE_EMOTE, 1.4);
+      p.actor.say(WAVE_EMOTE, 1.8);
+      npcApi.greet();
+      game.sfx.play('open');
+      if (game.ui && game.ui.open) game.ui.open('npc', { uid: t.uid });
+      return;
+    }
     if (time - waveT < WAVE_GAP) return;
     waveT = time;
     player.say(WAVE_EMOTE, 1.6);

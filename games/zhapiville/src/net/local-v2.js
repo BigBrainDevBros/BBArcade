@@ -21,7 +21,7 @@ const off = () => e('offline');
  * 返回 { wild, stalls, town2, home, help, rank, friends, notes, invite, claimNode(action, now), stallActive(now), tick(now), welcome(info) }
  */
 export function createLocalV2(ctx) {
-  const { store, clock, P } = ctx;
+  const { store, clock, P, npc } = ctx;
   let soc = store.get(SOCIAL_KEY);
   if (!soc || typeof soc !== 'object') soc = {};
   soc.stall = soc.stall || null;                              // { slot, until }
@@ -33,7 +33,7 @@ export function createLocalV2(ctx) {
     soc.project = { gifts: {}, legacyDone: Array.isArray(old.done) ? old.done.slice() : [], seen: null };
     if (old.key && old.mine && typeof old.mine === 'object') soc.project.gifts[old.key] = { ...old.mine };
   }
-  soc.friends = Array.isArray(soc.friends) ? soc.friends.filter((x) => typeof x === 'string' && !x.startsWith('npc')) : [];
+  soc.friends = Array.isArray(soc.friends) ? soc.friends.filter((x) => typeof x === 'string' && (!x.startsWith('npc') || (npc && npc.enabled && npc.isNpcUid(x)))) : [];
   soc.notes = Array.isArray(soc.notes) ? soc.notes : [];      // 没联网时自己发的 [{ id, text, at }]
   soc.lastNoteAt = soc.lastNoteAt || 0;
   soc.signed = soc.signed && typeof soc.signed === 'object' ? soc.signed : {};   // 我哪天在谁家签过：uid → day
@@ -286,6 +286,7 @@ export function createLocalV2(ctx) {
     async get(uid) {
       const st = state();
       if (!uid || uid === st.uid) return { uid: st.uid, name: st.name, look: st.look, items: (st.home && st.home.items || []).slice(), plot: st.plot || null, mine: true };
+      if (npc && npc.enabled && npc.isNpcUid(uid)) { await npc.sync(false); return npc.homeView(); }
       let h = null;
       try { h = await P.home(uid); } catch (x) { h = null; }
       if (!h) return null;
@@ -294,6 +295,7 @@ export function createLocalV2(ctx) {
     async guestbook(uid) {
       const st = state();
       uid = uid || st.uid;
+      if (npc && npc.enabled && npc.isNpcUid(uid)) { await npc.sync(false); return npc.guestbook(st.uid); }
       let rows = [];
       try { rows = (await P.signs(uid)) || []; } catch (x) { rows = []; }
       /* 写的人现在叫什么、长什么样、住哪个镇：问得到就用新的，问不到就用当时写下的名字 */
@@ -309,6 +311,13 @@ export function createLocalV2(ctx) {
       const t = rules.cleanText(text, SOCIAL.signLen);
       if (!t) return e('empty');
       if (soc.signed[uid] === dayIndex(now)) return e('signed_today');
+      if (npc && npc.enabled && npc.isNpcUid(uid)) {
+        const res = await npc.sign(st.uid, st.name, t, dayIndex(now));
+        if (!res || !res.ok) return res && res.code === 'offline' ? off() : e((res && res.code) || 'no_home');
+        soc.signed[uid] = dayIndex(now);
+        save();
+        return { ok: true };
+      }
       let res;
       try { res = await P.sign(uid, { name: st.name, text: t, at: now, day: dayIndex(now) }); } catch (x) { return off(); }
       if (!res || !res.ok) return e((res && res.code) || 'no_home');
@@ -322,6 +331,17 @@ export function createLocalV2(ctx) {
   const help = {
     async water(uid, x, y) {
       const now = clock(), st = state();
+      if (npc && npc.enabled && npc.isNpcUid(uid)) {
+        if (!Number.isInteger(x) || !Number.isInteger(y)) return e('no_cell');
+        const pre = rules.helpCost(st, now);
+        if (!pre.ok) return pre;
+        const res = await npc.helpWater(st.uid, st.name, x, y, now);
+        if (!res || !res.ok) return res && res.code === 'offline' ? off() : e((res && res.code) || 'no_home');
+        const r = rules.helpCost(state(), now);
+        if (!r.ok) return r;
+        folkAdd(soc.folk, uid, 'b', 1, now);
+        return apply(r, [{ type: 'help_water', uid, name: npc.name, x, y }]);
+      }
       const m = seen.get(uid);
       if (!m || uid === st.uid) return e('no_home');
       if (!Number.isInteger(x) || !Number.isInteger(y)) return e('no_cell');
@@ -410,8 +430,10 @@ export function createLocalV2(ctx) {
   const friends = {
     async list() {
       if (!soc.friends.length) return [];
-      const rows = (await P.people(soc.friends)) || [];
+      const humanIds = soc.friends.filter((uid) => !(npc && npc.enabled && npc.isNpcUid(uid)));
+      const rows = humanIds.length ? ((await P.people(humanIds)) || []) : [];
       const by = new Map(rows.map((p) => [p.uid, p]));
+      if (npc && npc.enabled) by.set(npc.uid, { uid: npc.uid, name: npc.name, look: npc.state.look, town: npc.state.town || 'T1', online: true });
       return soc.friends.map((uid) => by.get(uid)).filter(Boolean).map((p) => ({ uid: p.uid, name: p.name, look: p.look, town: p.town, online: !!p.online }));
     },
     async add(name) {
@@ -419,6 +441,13 @@ export function createLocalV2(ctx) {
       const n = typeof name === 'string' ? name.trim() : '';
       if (!n) return e('no_user');
       if (n === st.name) return e('self');
+      if (npc && npc.enabled && n === npc.name) {
+        if (soc.friends.includes(npc.uid)) return e('already');
+        if (soc.friends.length >= SOCIAL.friendsMax) return e('friends_full');
+        soc.friends.push(npc.uid);
+        save();
+        return { ok: true, uid: npc.uid };
+      }
       let p;
       try { p = await P.find(n); } catch (x) { return off(); }
       if (!p || p.uid === st.uid) return e('no_user');

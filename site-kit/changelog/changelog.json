@@ -33,6 +33,11 @@
       "sections": {
         "features": [
           {
+            "game": "zhapiville",
+            "text": "Introduced autonomous town resident NPC 小悠 with her own house, seasonal farming, fishing, foraging, cooking, equipment and home upgrades, fair-priced market listings, interactive profile panel, and shared Supabase state isolated from regular user accounts.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
             "game": "platform",
             "text": "Replaced the homepage player HUD bar with a minimalistic stats trigger and launched the unified Player Statistics modal with cross-game KPIs, personal records, milestones, 22 achievements, and per-game breakdowns across all four games.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
@@ -114,6 +119,28 @@
         ]
       },
       "blocks": [
+        {
+          "id": "b-120-xiaoyou",
+          "date": "2027-01-01",
+          "title": "ZhapiVille Autonomous Resident NPC 小悠",
+          "items": [
+            {
+              "game": "zhapiville",
+              "text": "Added a deterministic autonomous simulation engine (games/zhapiville/src/rules/npc.js) for 小悠 covering seasonal farming, pond/river fishing, foraging, cooking, tool/shoe/wardrobe/furniture upgrades, and economy-safe fair-price listings.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "zhapiville",
+              "text": "Added isolated Supabase persistence and optimistic-locking RPCs (supabase/zhapiville-npc.sql) with offline local fallback so all players share the same synchronised 小悠 without touching auth.users or cz_players.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "zhapiville",
+              "text": "Integrated 小悠 into town residency, real-time presence movement, watering help, guestbook, friends list, market stall browsing, and a dedicated interactive profile panel (games/zhapiville/src/ui/npc.js).",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
         {
           "id": "b-120-stats",
           "date": "2027-01-01",
