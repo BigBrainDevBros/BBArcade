@@ -11,7 +11,7 @@ import {
 
 export const NPC_STORAGE_KEY = 'town.npc.v1';
 const SYNC_INTERVAL_MS = 20000;
-const PRESENCE_TICK_MS = 250;
+const PRESENCE_TICK_MS = 180;
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const missingRpc = (err, status) => /^(PGRST202|42883|42501)$/.test(String((err && err.code) || '')) || status === 404;
 

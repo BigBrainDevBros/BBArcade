@@ -4,7 +4,7 @@ import { h, openPanel, uiIcon, button, coins, useCss, errText, sfx } from './cor
 import { sheet2d, reduceMotion } from './sheet2d.js';
 
 export default function register(ui, game) {
-  useCss('tn-lux-css', new URL('./panels-lux.css?v=bf72ee2f8615', import.meta.url).href);
+  useCss('tn-lux-css', new URL('./panels-lux.css?v=d6c1cbcb3948', import.meta.url).href);
   const R = game.rules, FARE = R.FARE;
 
   ui.registerPanel('toll', ({ town } = {}) => {

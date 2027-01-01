@@ -7,7 +7,7 @@ import { cookText, foodBadge } from './full.js';
 
 function useCss() {
   if (document.getElementById('tn-b-css')) return;
-  document.head.appendChild(h('link', { id: 'tn-b-css', rel: 'stylesheet', href: new URL('./panels-b.css?v=bf72ee2f8615', import.meta.url).href }));
+  document.head.appendChild(h('link', { id: 'tn-b-css', rel: 'stylesheet', href: new URL('./panels-b.css?v=d6c1cbcb3948', import.meta.url).href }));
 }
 
 export default function register(ui, game) {

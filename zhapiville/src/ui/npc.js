@@ -88,7 +88,9 @@ export default function register(ui, game) {
     body.appendChild(h('div', { class: 'tn-card tn-small', style: 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;' },
       h('span', null, '收获作物：', h('b', { class: 'tn-num' }, String(st.harvested || 0))),
       h('span', null, '钓到鱼：', h('b', { class: 'tn-num' }, String(st.fished || 0))),
-      h('span', null, '做过菜：', h('b', { class: 'tn-num' }, String(st.cooked || 0))),
+      h('span', null, '砍柴伐木：', h('b', { class: 'tn-num' }, String(st.chopped || 0))),
+      h('span', null, '采集挖矿：', h('b', { class: 'tn-num' }, String((st.gathered || 0) + (st.mined || 0)))),
+      h('span', null, '做饭手工：', h('b', { class: 'tn-num' }, String((st.cooked || 0) + (st.crafted || 0)))),
       h('span', null, '小屋家具：', h('b', { class: 'tn-num' }, String(prof.furnitureCount || 0) + ' 件')),
       h('span', null, '当前存款：', h('b', { class: 'tn-num' }, String(prof.coins || 0) + ' 铜板')),
       h('span', null, '邻居帮浇：', h('b', { class: 'tn-num' }, String(st.helpedByPlayers || 0) + ' 格'))));
