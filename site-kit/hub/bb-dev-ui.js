@@ -162,7 +162,9 @@
 
   function renderAutoTab(body) {
     var s = dev().getState();
-    var msg = el('div', { class: 'bb-dev-msg', text: 'Test progress lives in a temporary save in this tab. Real saves, wallets and rankings are never touched. Revoke throws it away and reloads.' });
+    var msg = el('div', { class: 'bb-dev-msg', text: dev().isSandbox()
+      ? 'Sandbox Mode is active: AUTO progress stays in this tab\'s temporary save. Exit Sandbox to run AUTO directly on your real save.'
+      : 'AUTO Mode operates directly on your active save and persists legitimate gameplay progress.' });
     var games = Object.assign({}, s.auto_games);
     var master = s.auto_mode_enabled;
     var mult = s.speed_multiplier || 1;

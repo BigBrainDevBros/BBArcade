@@ -1176,7 +1176,11 @@ export async function createWorld(game, { canvas, scene: startScene = 'town' }) 
   world.summonBike = () => bike.summon();
   world.bikeOn = () => bike.on();
   game.summonBike = world.summonBike;
-  createDevAuto({ game, player, cur: () => cur, rules, plotOf, homeMap, view, out, use });
+  createDevAuto({
+    game, player, cur: () => cur, rules, plotOf, homeMap, view, out, use,
+    walkTo: world.walkTo, bike, combat, leaveHouse, switchScene, myHome, myPlot, inReach, waterAt,
+    TILE, PLOT_W, PLOT_H,
+  });
   world.cycleZoom = (dir = 1) => { const next = gfx.cycleZoom(dir); camera(); draw(); return next; };
   world.getZoomPreset = () => gfx.getZoomPreset();
   return world;

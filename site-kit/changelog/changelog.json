@@ -70,6 +70,11 @@
         ],
         "improvements": [
           {
+            "game": "platform",
+            "text": "Decoupled AUTO Mode from Developer Sandbox isolation so AUTO Mode operates directly on the user's real save at legitimate 1x rules while keeping Sandbox Mode strictly isolated.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
             "game": "faceoff",
             "text": "Defaulted FaceOff graphics quality to high with real-time shadows, enhanced hemisphere/sun lighting, full mesh shadow casting, anisotropic PBR filtering, and default-off comic ink outlines in photo mode.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
@@ -93,12 +98,12 @@
           },
           {
             "game": "changming",
-            "text": "Added busy-state watchdog, end-turn fallback, and event/leave overlay handling in Developer AUTO Mode.",
+            "text": "Hardened ChangMing AUTO Mode with try/catch error recovery, danger-aware potion usage, 8-tick stuck-overlay watchdog, and strict Race mode isolation.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
           {
             "game": "zhapiville",
-            "text": "Added automatic modal dismissal, low-stamina eating, and smoother surplus crop selling in Developer AUTO Mode.",
+            "text": "Rebuilt ZhapiVille AUTO Mode with real pathfinding (walkTo), automatic bicycle riding, indoor exit, full 8x6 farm management, seasonal seed restocking, NPC-only surplus sales, fishing, cooking, pet care, and stuck/error recovery.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
           {
@@ -108,17 +113,49 @@
           },
           {
             "game": "faceoff",
-            "text": "Fixed AUTO Mode mode/map retention, per-weapon magazine ammo inspection, non-buy mode guards, local zombie targets, and wall-avoidance detour steering.",
+            "text": "Fixed FaceOff AUTO Mode movement stalling without pointer lock (direct inp.keys updates + locked state), added buy/freeze guard, auto-unpause, reverse+jump detour recovery, zombie kiting, and strict online/ranked isolation.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           },
           {
             "game": "bladeshadow",
-            "text": "Re-binds devAutoBrain when human[0] changes and adds safe movement/attack fallback when AI thinking throws.",
+            "text": "Fixed BladeShadow AUTO Mode invalid input calls (press('ult')/hold() -> press('special')/held), pause resume button (#resumeBtn), full mode/overlay progression, stuck-movement recovery, and strict online/ranked isolation.",
             "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
           }
         ]
       },
       "blocks": [
+        {
+          "id": "b-120-auto-mode",
+          "date": "2027-01-01",
+          "title": "Direct Real-Save Autonomous AUTO Mode Across All Four Games",
+          "items": [
+            {
+              "game": "platform",
+              "text": "Decoupled AUTO Mode from Developer Sandbox Mode in site-kit/bb-dev.js so AUTO runs directly on the user's real localStorage and cloud save at legitimate 1x rules, while Sandbox Mode and dev multipliers remain strictly isolated.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "zhapiville",
+              "text": "Rebuilt ZhapiVille AUTO Mode with walkTo pathfinding, automatic bicycle commuting on long outdoor trips, indoor exit, full 8x6 farm management, seasonal seed restocking, NPC-station-only surplus sales (never touching player market), outdoor gathering, fishing, cooking, egg/pet care, wild self-defense, and stuck/error recovery.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "faceoff",
+              "text": "Fixed FaceOff AUTO Mode movement stalling by updating inp.keys directly alongside synthetic events and managing pointer-lock state in local matches, plus buy/freeze phase guards, auto-unpause, reverse+jump obstacle recovery, zombie kiting, and strict online/ranked isolation.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "bladeshadow",
+              "text": "Fixed BladeShadow AUTO Mode combat and navigation by replacing invalid input calls with human[0].held and press('special'/'atk'/'skill'/'dash'), fixing pause resume (#resumeBtn), adding tutorial/2v2/roguelike/tournament/forest progression, stuck-movement recovery, and strict netplay/ranked isolation.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "changming",
+              "text": "Hardened ChangMing AUTO Mode with full try/catch error recovery and diagnostics, danger-aware potion usage, 8-tick stuck-overlay watchdog, 3.2s busy watchdog, and strict Race mode isolation.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
         {
           "id": "b-120-xiaoyou",
           "date": "2027-01-01",

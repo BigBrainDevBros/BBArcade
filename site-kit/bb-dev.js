@@ -576,7 +576,7 @@
   function isSandbox() { return isolated || isAuthorized(); }
 
   function isAutoEnabled(game) {
-    if (!isAuthorized() || !state.auto_mode_enabled) return false;
+    if (!state.auto_mode_enabled) return false;
     if (!game) return true;
     return !!(state.auto_games && state.auto_games[game]);
   }
@@ -589,9 +589,12 @@
     if (!game || GAMES.indexOf(game) === -1) return false;
     var next = isAutoEnabled(game) ? !!on : false;
     autoActive[game] = next;
+    recordDiag(game, 'info', 'Auto Mode ' + (next ? 'enabled' : 'disabled'), {
+      speed: speedMultiplier(),
+      sandbox: isolated
+    });
     if (isAuthorized()) {
-      recordDiag(game, 'info', 'Auto Mode ' + (next ? 'enabled' : 'disabled'), { speed: state.speed_multiplier });
-      logEvent('auto_mode_toggle', game, { active: next, speed: state.speed_multiplier });
+      logEvent('auto_mode_toggle', game, { active: next, speed: speedMultiplier(), sandbox: isolated });
     }
     emit();
     return next;

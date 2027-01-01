@@ -1,12 +1,19 @@
-/* ChangMing Developer Auto Mode (Full Autonomous Continuous AI & Native AUTO Button).
- * - Syncs all native AUTO buttons (header #cm-dev-auto, title, finish, settings) when Developer Mode is active.
- * - Uses CM.tactics.suggest() for combat (with heuristic fallback) and scoreCard() for reward/replace/upgrade picks.
- * - Automatically proceeds through title, slots, ascension, intro, map, rewards, rests, shops, events, and post-match
- *   finish screens, continuously starting subsequent matches until AUTO is toggled off.
- * - No floating developer overlay is mounted.
+/* ChangMing Autonomous AUTO Mode (Real-Save Direct Operation, Tactical AI & Error Recovery).
+ * - Operates directly on the active save (real save on normal pages; isolated copy only in Sandbox Mode).
+ * - Syncs all native AUTO buttons (header #cm-dev-auto, title, finish, settings) on desktop and mobile.
+ * - Uses CM.tactics.suggest() for combat (with heuristic fallback & smart potion usage) and scoreCard() for picks.
+ * - Automatically proceeds through title, slots, ascension, intro, map, rewards, rests, shops, events, and finish
+ *   screens with error recovery and stuck-overlay watchdog, while remaining strictly excluded from competitive Race mode.
  */
 (function (root) {
   'use strict';
+
+  function logDiag(level, msg) {
+    try {
+      var dev = root.BB && root.BB.dev;
+      if (dev && typeof dev.recordDiag === 'function') dev.recordDiag('changming', level, msg, null);
+    } catch (_) {}
+  }
 
   function getCardDef(card, cardsMap) {
     if (!card) return null;
@@ -199,93 +206,124 @@
     }
   }
 
-  function stepCombat(CM) {
-    var cm = CM.G.combat;
-    if (!cm || cm.over || cm.phase !== 'player' || CM.G.busy) return false;
-    if (CM.G.run && CM.G.run.mode === 'race') return false;
+  function tryUsePotion(CM, cm) {
+    if (typeof document === 'undefined' || !CM || !CM.G || !CM.G.run) return false;
+    var run = CM.G.run;
+    var hpRatio = run.maxHp > 0 ? run.hp / run.maxHp : 1;
+    var enemies = typeof cm.alive === 'function' ? cm.alive() : (cm.enemies || []);
+    var incoming = incomingDamage(cm, enemies);
+    var danger = hpRatio < 0.35 || (incoming > ((cm.player && cm.player.block) || 0) + run.hp * 0.45);
+    if (!danger) return false;
+    var potBtn = document.querySelector('[data-act="pot"]:not([disabled])');
+    if (potBtn) {
+      potBtn.click();
+      return true;
+    }
+    return false;
+  }
 
-    if (CM.tactics && typeof CM.tactics.suggest === 'function') {
-      try {
-        var plan = CM.tactics.suggest(cm, CM.G.run);
-        if (Array.isArray(plan) && plan.length > 0) {
-          var mv = plan[0];
-          var card = cm.hand.find(function (k) { return k && k.uid === mv.uid; });
-          var target = mv.target ? cm.enemies.find(function (e) { return e && e.uid === mv.target; }) : null;
-          if (card && cm.canPlay(card, target) && CM.ui && typeof CM.ui.devPlay === 'function') {
-            CM.ui.devPlay(card, target || null);
+  function stepCombat(CM) {
+    try {
+      var cm = CM.G.combat;
+      if (!cm || cm.over || cm.phase !== 'player' || CM.G.busy) return false;
+      if (CM.G.run && CM.G.run.mode === 'race') return false;
+
+      if (tryUsePotion(CM, cm)) return true;
+
+      if (CM.tactics && typeof CM.tactics.suggest === 'function') {
+        try {
+          var plan = CM.tactics.suggest(cm, CM.G.run);
+          if (Array.isArray(plan) && plan.length > 0) {
+            var mv = plan[0];
+            var card = cm.hand.find(function (k) { return k && k.uid === mv.uid; });
+            var target = mv.target ? cm.enemies.find(function (e) { return e && e.uid === mv.target; }) : null;
+            if (card && cm.canPlay(card, target) && CM.ui && typeof CM.ui.devPlay === 'function') {
+              CM.ui.devPlay(card, target || null);
+              return true;
+            }
+          } else if (CM.ui && typeof CM.ui.devEndTurn === 'function') {
+            CM.ui.devEndTurn();
             return true;
           }
-        } else if (CM.ui && typeof CM.ui.devEndTurn === 'function') {
-          CM.ui.devEndTurn();
-          return true;
-        }
-      } catch (e) { /* fall through to heuristic */ }
-    }
+        } catch (e) { /* fall through to heuristic */ }
+      }
 
-    var move = chooseBestPlay(cm, CM.CARDS, CM.cardCost);
-    if (move.action === 'play' && CM.ui && typeof CM.ui.devPlay === 'function') {
-      CM.ui.devPlay(move.card, move.target || null);
-    } else if (CM.ui && typeof CM.ui.devEndTurn === 'function') {
-      CM.ui.devEndTurn();
-    } else if (typeof document !== 'undefined') {
-      var endBtn = document.querySelector('[data-act="end"]:not([disabled])');
-      if (endBtn) endBtn.click();
+      var move = chooseBestPlay(cm, CM.CARDS, CM.cardCost);
+      if (move.action === 'play' && CM.ui && typeof CM.ui.devPlay === 'function') {
+        CM.ui.devPlay(move.card, move.target || null);
+      } else if (CM.ui && typeof CM.ui.devEndTurn === 'function') {
+        CM.ui.devEndTurn();
+      } else if (typeof document !== 'undefined') {
+        var endBtn = document.querySelector('[data-act="end"]:not([disabled])');
+        if (endBtn) endBtn.click();
+      }
+      return true;
+    } catch (err) {
+      logDiag('error', 'AUTO combat error: ' + (err && err.message ? err.message : String(err)));
+      try {
+        if (CM && CM.ui && typeof CM.ui.devEndTurn === 'function') CM.ui.devEndTurn();
+      } catch (_) {}
+      return false;
     }
-    return true;
   }
 
   function handlePickerOverlay(ov, CM) {
-    var pk = ov._pick;
-    if (!pk || !Array.isArray(pk.cells) || !pk.cells.length) return false;
-    var o = pk.o || {};
-    var cells = pk.cells;
-    var okay = typeof pk.okay === 'function' ? pk.okay : function () { return true; };
-    var cardsMap = CM.CARDS;
-    var eligible = [];
-    for (var i = 0; i < cells.length; i++) {
-      var k = cells[i] && cells[i].k;
-      if (k && okay(k)) eligible.push({ i: i, k: k, score: scoreCard(k, cardsMap) });
-    }
-    if (!eligible.length) {
-      var skipBtn = ov.querySelector('[data-act="skip"]:not([disabled])');
-      if (skipBtn) { skipBtn.click(); return true; }
+    try {
+      var pk = ov._pick;
+      if (!pk || !Array.isArray(pk.cells) || !pk.cells.length) return false;
+      var o = pk.o || {};
+      var cells = pk.cells;
+      var okay = typeof pk.okay === 'function' ? pk.okay : function () { return true; };
+      var cardsMap = CM.CARDS;
+      var eligible = [];
+      for (var i = 0; i < cells.length; i++) {
+        var k = cells[i] && cells[i].k;
+        if (k && okay(k)) eligible.push({ i: i, k: k, score: scoreCard(k, cardsMap) });
+      }
+      if (!eligible.length) {
+        var skipBtn = ov.querySelector('[data-act="skip"]:not([disabled])');
+        if (skipBtn) { skipBtn.click(); return true; }
+        return false;
+      }
+
+      var title = o.title || '';
+      var chosen = null;
+      if (o.incoming) {
+        eligible.sort(function (a, b) { return a.score - b.score; });
+        var worst = eligible[0];
+        var inScore = scoreCard(o.incoming, cardsMap);
+        if (o.skip && inScore <= worst.score + 2) {
+          var sk = ov.querySelector('[data-act="skip"]:not([disabled])');
+          if (sk) { sk.click(); return true; }
+        }
+        chosen = worst;
+      } else if (o.upgrade) {
+        eligible.sort(function (a, b) { return b.score - a.score; });
+        chosen = eligible[0];
+      } else if (title.indexOf('解') >= 0 || title.indexOf('拿掉') >= 0) {
+        eligible.sort(function (a, b) { return a.score - b.score; });
+        chosen = eligible[0];
+      } else {
+        eligible.sort(function (a, b) { return b.score - a.score; });
+        chosen = eligible[0];
+      }
+
+      var cardBtn = ov.querySelector('[data-act="pk"][data-i="' + chosen.i + '"]');
+      var okBtn = ov.querySelector('[data-act="ok"]:not([disabled])');
+      if (okBtn && cardBtn && cardBtn.classList.contains('sel')) {
+        okBtn.click();
+        return true;
+      }
+      if (cardBtn && !cardBtn.classList.contains('sel')) {
+        cardBtn.click();
+        return true;
+      }
+      if (okBtn) { okBtn.click(); return true; }
+      return false;
+    } catch (err) {
+      logDiag('error', 'AUTO picker error: ' + (err && err.message ? err.message : String(err)));
       return false;
     }
-
-    var title = o.title || '';
-    var chosen = null;
-    if (o.incoming) {
-      eligible.sort(function (a, b) { return a.score - b.score; });
-      var worst = eligible[0];
-      var inScore = scoreCard(o.incoming, cardsMap);
-      if (o.skip && inScore <= worst.score + 2) {
-        var sk = ov.querySelector('[data-act="skip"]:not([disabled])');
-        if (sk) { sk.click(); return true; }
-      }
-      chosen = worst;
-    } else if (o.upgrade) {
-      eligible.sort(function (a, b) { return b.score - a.score; });
-      chosen = eligible[0];
-    } else if (title.indexOf('解') >= 0 || title.indexOf('拿掉') >= 0) {
-      eligible.sort(function (a, b) { return a.score - b.score; });
-      chosen = eligible[0];
-    } else {
-      eligible.sort(function (a, b) { return b.score - a.score; });
-      chosen = eligible[0];
-    }
-
-    var cardBtn = ov.querySelector('[data-act="pk"][data-i="' + chosen.i + '"]');
-    var okBtn = ov.querySelector('[data-act="ok"]:not([disabled])');
-    if (okBtn && cardBtn && cardBtn.classList.contains('sel')) {
-      okBtn.click();
-      return true;
-    }
-    if (cardBtn && !cardBtn.classList.contains('sel')) {
-      cardBtn.click();
-      return true;
-    }
-    if (okBtn) { okBtn.click(); return true; }
-    return false;
   }
 
   function weakestDeckScore(run, cardsMap) {
@@ -299,161 +337,181 @@
   }
 
   var finishTicks = 0;
+  var lastOverlayEl = null;
+  var overlayStuckTicks = 0;
 
   function stepNonCombat(CM) {
-    if (typeof document === 'undefined' || !CM || !CM.G) return;
-    var run = CM.G.run;
+    try {
+      if (typeof document === 'undefined' || !CM || !CM.G) return;
+      var run = CM.G.run;
+      if (run && run.mode === 'race') return;
 
-    // 1. Handle post-match finish screen: keep AUTO active and start the next match automatically.
-    var fin = document.querySelector('.fin');
-    if (fin || (run && run.over)) {
-      finishTicks++;
-      if (finishTicks < 3) return;
+      // 1. Handle post-match finish screen: keep AUTO active and start the next match automatically.
+      var fin = document.querySelector('.fin');
+      if (fin || (run && run.over)) {
+        overlayStuckTicks = 0;
+        lastOverlayEl = null;
+        finishTicks++;
+        if (finishTicks < 3) return;
+        finishTicks = 0;
+        var nextMatch = document.querySelector('[data-act="ascgo"], [data-act="again"]');
+        if (nextMatch) { nextMatch.click(); return; }
+        var homeBtn = document.querySelector('[data-act="home"]');
+        if (homeBtn) { homeBtn.click(); return; }
+        return;
+      }
       finishTicks = 0;
-      var nextMatch = document.querySelector('[data-act="ascgo"], [data-act="again"]');
-      if (nextMatch) { nextMatch.click(); return; }
-      var homeBtn = document.querySelector('[data-act="home"]');
-      if (homeBtn) { homeBtn.click(); return; }
-      return;
-    }
-    finishTicks = 0;
 
-    // 2. Handle overlays (slots, ascension, act intro, picker, rewards, rest, shop, events, chest).
-    var ov = document.getElementById('overlays');
-    if (ov && ov.children.length > 0) {
-      var topOv = ov.lastElementChild;
+      // 2. Handle overlays (slots, ascension, act intro, picker, rewards, rest, shop, events, chest).
+      var ov = document.getElementById('overlays');
+      if (ov && ov.children.length > 0) {
+        var topOv = ov.lastElementChild;
+        if (topOv === lastOverlayEl) overlayStuckTicks++;
+        else { lastOverlayEl = topOv; overlayStuckTicks = 0; }
 
-      // Card picker with metadata
-      if (topOv && topOv._pick) {
-        if (handlePickerOverlay(topOv, CM)) return;
-      }
+        // Watchdog recovery if an unknown or stubborn overlay stalls for > 8 ticks
+        if (overlayStuckTicks >= 8) {
+          overlayStuckTicks = 0;
+          var fallbackBtn = topOv.querySelector('[data-act="leave"]:not([disabled]), [data-act="close"]:not([disabled]), [data-act="skip"]:not([disabled]), [data-act="rskip"]:not([disabled]), button:not([disabled])');
+          if (fallbackBtn) { fallbackBtn.click(); return; }
+        }
 
-      // Slots overlay
-      if (ov.querySelector('.sv')) {
-        var svGo = ov.querySelector('[data-act="sv-go"]');
-        if (svGo) { svGo.click(); return; }
-        var svNew = ov.querySelector('[data-act="sv-new"]');
-        if (svNew) { svNew.click(); return; }
-        return;
-      }
+        // Card picker with metadata
+        if (topOv && topOv._pick) {
+          if (handlePickerOverlay(topOv, CM)) return;
+        }
 
-      // Ascension picker
-      if (ov.querySelector('.asc')) {
-        var ascGo = ov.querySelector('[data-act="asc-go"]:not([disabled])');
-        if (ascGo) { ascGo.click(); return; }
-      }
+        // Slots overlay
+        if (ov.querySelector('.sv')) {
+          var svGo = ov.querySelector('[data-act="sv-go"]');
+          if (svGo) { svGo.click(); return; }
+          var svNew = ov.querySelector('[data-act="sv-new"]');
+          if (svNew) { svNew.click(); return; }
+          return;
+        }
 
-      // Act intro
-      if (ov.querySelector('.sheet.intro')) {
-        var introGo = ov.querySelector('[data-act="close"]');
-        if (introGo) { introGo.click(); return; }
-      }
+        // Ascension picker
+        if (ov.querySelector('.asc')) {
+          var ascGo = ov.querySelector('[data-act="asc-go"]:not([disabled])');
+          if (ascGo) { ascGo.click(); return; }
+        }
 
-      var confirmBtn = ov.querySelector('[data-act="ok"]:not([disabled]), [data-act="confirm"]:not([disabled])');
-      if (confirmBtn) { confirmBtn.click(); return; }
+        // Act intro
+        if (ov.querySelector('.sheet.intro')) {
+          var introGo = ov.querySelector('[data-act="close"]');
+          if (introGo) { introGo.click(); return; }
+        }
 
-      var brel = ov.querySelector('[data-act="brel"]');
-      if (brel) { brel.click(); return; }
+        var confirmBtn = ov.querySelector('[data-act="ok"]:not([disabled]), [data-act="confirm"]:not([disabled])');
+        if (confirmBtn) { confirmBtn.click(); return; }
 
-      // Post-combat card rewards: score all options and pick best if better than weakest deck card
-      var rcards = ov.querySelectorAll('[data-act="rcard"]');
-      if (rcards.length) {
-        var rwCards = (run && run.node && run.node.rw && run.node.rw.r && run.node.rw.r.cards) || null;
-        if (Array.isArray(rwCards) && rwCards.length) {
-          var bestIdx = 0;
-          var bestSc = -Infinity;
-          for (var i = 0; i < rwCards.length; i++) {
-            var sc = scoreCard(rwCards[i], CM.CARDS);
-            if (sc > bestSc) { bestSc = sc; bestIdx = i; }
+        var brel = ov.querySelector('[data-act="brel"]');
+        if (brel) { brel.click(); return; }
+
+        // Post-combat card rewards: score all options and pick best if better than weakest deck card
+        var rcards = ov.querySelectorAll('[data-act="rcard"]');
+        if (rcards.length) {
+          var rwCards = (run && run.node && run.node.rw && run.node.rw.r && run.node.rw.r.cards) || null;
+          if (Array.isArray(rwCards) && rwCards.length) {
+            var bestIdx = 0;
+            var bestSc = -Infinity;
+            for (var i = 0; i < rwCards.length; i++) {
+              var sc = scoreCard(rwCards[i], CM.CARDS);
+              if (sc > bestSc) { bestSc = sc; bestIdx = i; }
+            }
+            var weakSc = weakestDeckScore(run, CM.CARDS);
+            if (bestSc > weakSc + 2 || weakSc <= 6) {
+              var pickBtn = ov.querySelector('[data-act="rcard"][data-i="' + bestIdx + '"]') || rcards[bestIdx] || rcards[0];
+              if (pickBtn) { pickBtn.click(); return; }
+            } else {
+              var rskipBtn = ov.querySelector('[data-act="rskip"]:not([disabled])');
+              if (rskipBtn) { rskipBtn.click(); return; }
+            }
           }
-          var weakSc = weakestDeckScore(run, CM.CARDS);
-          if (bestSc > weakSc + 2 || weakSc <= 6) {
-            var pickBtn = ov.querySelector('[data-act="rcard"][data-i="' + bestIdx + '"]') || rcards[bestIdx] || rcards[0];
-            if (pickBtn) { pickBtn.click(); return; }
-          } else {
-            var rskipBtn = ov.querySelector('[data-act="rskip"]:not([disabled])');
-            if (rskipBtn) { rskipBtn.click(); return; }
+          rcards[0].click();
+          return;
+        }
+
+        var rnext = ov.querySelector('[data-act="rnext"]:not([disabled])');
+        if (rnext) { rnext.click(); return; }
+
+        var hpRatio = run && run.maxHp > 0 ? run.hp / run.maxHp : 1;
+        var tea = ov.querySelector('[data-act="tea"]:not([disabled])');
+        var hone = ov.querySelector('[data-act="hone"]:not([disabled])');
+        if (tea || hone) {
+          if (hpRatio < 0.72 && tea) tea.click();
+          else if (hone) hone.click();
+          else if (tea) tea.click();
+          return;
+        }
+
+        // Shop: remove curse -> buy relic -> buy high-value card -> leave
+        var buyx = ov.querySelector('[data-act="buyx"]:not([aria-disabled="true"])');
+        if (buyx) { buyx.click(); return; }
+        var buyr = ov.querySelector('[data-act="buyr"]:not([aria-disabled="true"])');
+        if (buyr) { buyr.click(); return; }
+        if (ov.querySelector('.shop') && run && run.node && run.node.shop && Array.isArray(run.node.shop.cards)) {
+          var shopCards = run.node.shop.cards;
+          var bestBuy = -1;
+          var bestBuyScore = 28;
+          for (var s = 0; s < shopCards.length; s++) {
+            var bBtn = ov.querySelector('[data-act="buyc"][data-i="' + s + '"]:not([aria-disabled="true"])');
+            if (!bBtn) continue;
+            var bSc = scoreCard(shopCards[s], CM.CARDS);
+            if (bSc >= bestBuyScore) { bestBuyScore = bSc; bestBuy = s; }
+          }
+          if (bestBuy >= 0) {
+            var bb = ov.querySelector('[data-act="buyc"][data-i="' + bestBuy + '"]');
+            if (bb) { bb.click(); return; }
           }
         }
-        rcards[0].click();
+
+        var evo = ov.querySelector('[data-act="evo"]:not([disabled])');
+        if (evo) { evo.click(); return; }
+
+        var go = ov.querySelector('[data-act="go"]:not([disabled])');
+        if (go) { go.click(); return; }
+
+        var rskip = ov.querySelector('[data-act="rskip"]:not([disabled])');
+        if (rskip) { rskip.click(); return; }
+
+        var evBtn = ov.querySelector('[data-act="ev"]:not([disabled]), [data-act="pick"]:not([disabled])');
+        if (evBtn) { evBtn.click(); return; }
+
+        var leaveBtn = ov.querySelector('[data-act="leave"]:not([disabled]), [data-act="close"]:not([disabled]), [data-act="skip"]:not([disabled])');
+        if (leaveBtn) { leaveBtn.click(); return; }
+        return;
+      }
+      lastOverlayEl = null;
+      overlayStuckTicks = 0;
+
+      // 3. Title screen: continue or start a new run automatically.
+      if (!run && document.querySelector('.title')) {
+        var cont = document.querySelector('[data-act="continue"]');
+        if (cont) { cont.click(); return; }
+        var start = document.querySelector('[data-act="start"]');
+        if (start) { start.click(); return; }
         return;
       }
 
-      var rnext = ov.querySelector('[data-act="rnext"]:not([disabled])');
-      if (rnext) { rnext.click(); return; }
-
-      var hpRatio = run && run.maxHp > 0 ? run.hp / run.maxHp : 1;
-      var tea = ov.querySelector('[data-act="tea"]:not([disabled])');
-      var hone = ov.querySelector('[data-act="hone"]:not([disabled])');
-      if (tea || hone) {
-        if (hpRatio < 0.72 && tea) tea.click();
-        else if (hone) hone.click();
-        else if (tea) tea.click();
-        return;
-      }
-
-      // Shop: remove curse -> buy relic -> buy high-value card -> leave
-      var buyx = ov.querySelector('[data-act="buyx"]:not([aria-disabled="true"])');
-      if (buyx) { buyx.click(); return; }
-      var buyr = ov.querySelector('[data-act="buyr"]:not([aria-disabled="true"])');
-      if (buyr) { buyr.click(); return; }
-      if (ov.querySelector('.shop') && run && run.node && run.node.shop && Array.isArray(run.node.shop.cards)) {
-        var shopCards = run.node.shop.cards;
-        var bestBuy = -1;
-        var bestBuyScore = 28;
-        for (var s = 0; s < shopCards.length; s++) {
-          var bBtn = ov.querySelector('[data-act="buyc"][data-i="' + s + '"]:not([aria-disabled="true"])');
-          if (!bBtn) continue;
-          var bSc = scoreCard(shopCards[s], CM.CARDS);
-          if (bSc >= bestBuyScore) { bestBuyScore = bSc; bestBuy = s; }
+      // 4. Map navigation.
+      if (!run) return;
+      var mapHpRatio = run.maxHp > 0 ? run.hp / run.maxHp : 1;
+      var nodes = Array.prototype.slice.call(document.querySelectorAll('.mapv .node.open[data-act="node"]'));
+      if (nodes.length) {
+        var order = mapHpRatio < 0.6
+          ? ['rest', 'chest', 'fight', 'event', 'shop', 'elite', 'boss']
+          : (mapHpRatio >= 0.72
+            ? ['chest', 'elite', 'fight', 'event', 'rest', 'shop', 'boss']
+            : ['chest', 'fight', 'event', 'rest', 'shop', 'elite', 'boss']);
+        for (var n = 0; n < order.length; n++) {
+          var found = nodes.find(function (el) { return el.classList.contains(order[n]); });
+          if (found) { found.click(); return; }
         }
-        if (bestBuy >= 0) {
-          var bb = ov.querySelector('[data-act="buyc"][data-i="' + bestBuy + '"]');
-          if (bb) { bb.click(); return; }
-        }
+        nodes[0].click();
       }
-
-      var evo = ov.querySelector('[data-act="evo"]:not([disabled])');
-      if (evo) { evo.click(); return; }
-
-      var go = ov.querySelector('[data-act="go"]:not([disabled])');
-      if (go) { go.click(); return; }
-
-      var rskip = ov.querySelector('[data-act="rskip"]:not([disabled])');
-      if (rskip) { rskip.click(); return; }
-
-      var evBtn = ov.querySelector('[data-act="ev"]:not([disabled]), [data-act="pick"]:not([disabled])');
-      if (evBtn) { evBtn.click(); return; }
-
-      var leaveBtn = ov.querySelector('[data-act="leave"]:not([disabled]), [data-act="close"]:not([disabled]), [data-act="skip"]:not([disabled])');
-      if (leaveBtn) { leaveBtn.click(); return; }
-      return;
-    }
-
-    // 3. Title screen: continue or start a new run automatically.
-    if (!run && document.querySelector('.title')) {
-      var cont = document.querySelector('[data-act="continue"]');
-      if (cont) { cont.click(); return; }
-      var start = document.querySelector('[data-act="start"]');
-      if (start) { start.click(); return; }
-      return;
-    }
-
-    // 4. Map navigation.
-    if (!run) return;
-    var mapHpRatio = run.maxHp > 0 ? run.hp / run.maxHp : 1;
-    var nodes = Array.prototype.slice.call(document.querySelectorAll('.mapv .node.open[data-act="node"]'));
-    if (nodes.length) {
-      var order = mapHpRatio < 0.6
-        ? ['rest', 'chest', 'fight', 'event', 'shop', 'elite', 'boss']
-        : (mapHpRatio >= 0.72
-          ? ['chest', 'elite', 'fight', 'event', 'rest', 'shop', 'boss']
-          : ['chest', 'fight', 'event', 'rest', 'shop', 'elite', 'boss']);
-      for (var n = 0; n < order.length; n++) {
-        var found = nodes.find(function (el) { return el.classList.contains(order[n]); });
-        if (found) { found.click(); return; }
-      }
-      nodes[0].click();
+    } catch (err) {
+      logDiag('error', 'AUTO non-combat error: ' + (err && err.message ? err.message : String(err)));
     }
   }
 
@@ -462,27 +520,32 @@
   var busySince = 0;
 
   function step() {
-    syncNativeButton();
-    var dev = root.BB && root.BB.dev;
-    if (!dev || !dev.isAutoActive('changming')) return;
-    var CM = root.CM;
-    if (!CM || !CM.G) return;
-    if (CM.G.busy) {
-      if (!busySince) busySince = Date.now();
-      if (Date.now() - busySince < 4000) return;
-      CM.G.busy = false;
-      busySince = 0;
-    } else {
-      busySince = 0;
+    try {
+      syncNativeButton();
+      var dev = root.BB && root.BB.dev;
+      if (!dev || !dev.isAutoActive('changming')) return;
+      var CM = root.CM;
+      if (!CM || !CM.G) return;
+      if (CM.G.run && CM.G.run.mode === 'race') return;
+      if (CM.G.busy) {
+        if (!busySince) busySince = Date.now();
+        if (Date.now() - busySince < 3200) return;
+        CM.G.busy = false;
+        busySince = 0;
+      } else {
+        busySince = 0;
+      }
+      if (CM.G.combat) stepCombat(CM);
+      else stepNonCombat(CM);
+    } catch (err) {
+      logDiag('error', 'AUTO step error: ' + (err && err.message ? err.message : String(err)));
     }
-    if (CM.G.combat) stepCombat(CM);
-    else stepNonCombat(CM);
   }
 
   function sync(active) {
     syncNativeButton();
     if (active && !timer) timer = setInterval(step, 420);
-    else if (!active && timer) { clearInterval(timer); timer = null; }
+    else if (!active && timer) { clearInterval(timer); timer = null; lastOverlayEl = null; overlayStuckTicks = 0; }
   }
 
   function wireUI() {

@@ -103,13 +103,16 @@ const mockBtn = {
   removeEventListener: (t) => { delete autoListeners[t]; }
 };
 const unbindAuto = desktopDev.bindAutoButton(mockBtn, 'changming');
-assert.equal(mockBtn.hidden, true);
-desktopDev.activateSandbox();
-assert.equal(mockBtn.hidden, false);
+assert.equal(mockBtn.hidden, false, 'AUTO button is available directly on real saves without requiring sandbox');
 assert.equal(attrs['aria-pressed'], 'false');
 autoListeners.click({ stopPropagation() {} });
 assert.equal(attrs['aria-pressed'], 'true');
 assert.ok(autoClasses.has('on'));
+desktopDev.activateSandbox();
+await desktopDev.updateSettings({ auto_mode_enabled: false });
+assert.equal(mockBtn.hidden, true, 'disabling master auto_mode_enabled hides AUTO button');
+await desktopDev.updateSettings({ auto_mode_enabled: true });
+assert.equal(mockBtn.hidden, false);
 unbindAuto();
 desktopDev.revoke();
 
