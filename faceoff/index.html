@@ -5,7 +5,6 @@
 <meta charset="utf-8">
 <script src="hub-link.js?v=50c26facfab6"></script>
 <script defer src="../bb/bb-eco.js"></script>
-<script src="../bb/bb-dev-local.js"></script>
 <script defer src="../bb/bb-dev.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080D16">
@@ -35,10 +34,6 @@
   @media (prefers-reduced-motion: reduce) { #boot .ln i { animation: none; } }
 </style>
 <script>/* 联机配置（可手改）：自建 PeerServer 例 { peer: 'wss://你的域名:443/', key: 'peerjs' }；换 STUN 例 { stun: ['stun:stun.miwifi.com:3478'] }。留空 = 默认（PeerJS 公共云 + 国内 STUN）*/window.FACEOFF_NET = {};</script>
-<link rel="stylesheet" href="../bb/bb-tokens.css">
-<link rel="stylesheet" href="../bb/bb-ui.css">
-<link rel="stylesheet" href="../bb/bb-pwa.css">
-<link rel="stylesheet" href="../bb/bb-feedback.css">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -58,11 +53,6 @@
 <script>FOHUB.start("assets/boot.js")</script>
 <a id="bb-portal-link" href="https://bbarcade.fun/faceoff/" target="_blank" rel="noopener" style="position:fixed;right:calc(12px + env(safe-area-inset-right, 0px));bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:40;padding:4px 10px;border-radius:999px;background:rgba(8,13,22,.78);border:1px solid rgba(47,224,207,.35);color:#F2EBDC;font:600 11px/1.2 system-ui,sans-serif;text-decoration:none;letter-spacing:.04em;opacity:.82">Big Brain Arcade</a>
 <script>(function(){var a=document.getElementById('bb-portal-link');if(!a)return;var h=location.hostname;if((window.BB&&window.BB.auth)||h==='bbarcade.fun'||h.endsWith('.bbarcade.fun')){a.href='../';a.target='_self';a.removeAttribute('rel');a.textContent='← Big Brain Arcade';}document.addEventListener('pointerlockchange',function(){a.style.display=document.pointerLockElement?'none':'';});})();</script>
-<script src="../bb/bb-core.js"></script>
-<script src="../bb/bb-ui.js"></script>
-<script src="../bb/bb-diag.js"></script>
-<script src="../bb/bb-feedback.js"></script>
-<script src="../bb/bb-pwa.js"></script>
 </body>
 </html>
 
