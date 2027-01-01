@@ -27,8 +27,23 @@ export function createDevAuto(ctx) {
 
     const inv = s.inv || {};
 
+    // 0. Dismiss blocking tutorial/notice/level-up overlays automatically.
+    if (typeof document !== 'undefined') {
+      const dismiss = document.querySelector('.modal button.pri, .modal [data-act="ok"], .modal [data-act="close"], #intro-ok, .cz-notice .close');
+      if (dismiss && dismiss.offsetParent !== null) {
+        dismiss.click();
+        return;
+      }
+    }
+
+    // 0b. Restore stamina automatically by eating food when critically low.
+    if (typeof s.stamina === 'number' && typeof s.maxStamina === 'number' && s.maxStamina > 0 && s.stamina / s.maxStamina < 0.15) {
+      const foodKey = Object.keys(inv).find((k) => (k.startsWith('food_') || k.startsWith('dish_')) && inv[k] > 0);
+      if (foodKey) return runAct({ type: 'eat', item: foodKey });
+    }
+
     // 1. Auto-sell surplus harvested crops (keep loop flowing)
-    const cropKeys = Object.keys(inv).filter((k) => k.startsWith('crop_') && inv[k] >= 12);
+    const cropKeys = Object.keys(inv).filter((k) => k.startsWith('crop_') && inv[k] >= 10);
     if (cropKeys.length) {
       const ck = cropKeys[0];
       return runAct({ type: 'sell', item: ck, n: Math.floor(inv[ck] / 2) });

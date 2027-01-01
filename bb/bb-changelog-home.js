@@ -6,6 +6,9 @@
   'use strict';
 
   var SEEN_KEY = 'bb.seen.version';
+  var SEEN_BUILD_KEY = 'bb.seen.build';
+  var loadedBuildId = '';
+  var toastEl = null;
   var CAT_LABELS = {
     features: 'New Features',
     improvements: 'Improvements',
@@ -54,6 +57,53 @@
     if (latestRelease && latestRelease.version) {
       writeSeen(latestRelease.version);
     }
+    if (loadedBuildId) {
+      try { root.localStorage.setItem(SEEN_BUILD_KEY, loadedBuildId); } catch (e) {}
+    }
+  }
+
+  function showUpdateToast(newVer) {
+    if (toastEl) return;
+    var el = document.createElement('div');
+    el.className = 'bb-upd-toast';
+    el.setAttribute('role', 'status');
+    var en = currentLang() === 'en';
+    el.innerHTML =
+      '<span class="bb-upd-toast-txt">' + esc(en ? 'Update available' : '发现新版本') + (newVer ? ' <b>' + esc(formatVer(newVer)) + '</b>' : '') + '</span>' +
+      '<button type="button" class="bb-upd-toast-go">' + esc(en ? 'Refresh' : '刷新更新') + '</button>' +
+      '<button type="button" class="bb-upd-toast-x" aria-label="Close">&times;</button>';
+    el.querySelector('.bb-upd-toast-go').addEventListener('click', function () {
+      var done = function () { root.location.reload(); };
+      if (root.navigator && root.navigator.serviceWorker && typeof root.navigator.serviceWorker.getRegistrations === 'function') {
+        root.navigator.serviceWorker.getRegistrations().then(function (regs) {
+          return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
+        }).then(done, done);
+      } else {
+        done();
+      }
+    });
+    el.querySelector('.bb-upd-toast-x').addEventListener('click', function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+      toastEl = null;
+    });
+    document.body.appendChild(el);
+    toastEl = el;
+  }
+
+  function checkBuildUpdate(isInitial) {
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (info) {
+        if (!info || !info.buildId) return;
+        if (isInitial || !loadedBuildId) {
+          loadedBuildId = String(info.buildId);
+          return;
+        }
+        if (String(info.buildId) !== loadedBuildId) {
+          showUpdateToast(info.version);
+        }
+      })
+      .catch(function () {});
   }
 
   function ensureModal() {
@@ -139,14 +189,31 @@
     el.querySelector('#bb-upd-title').textContent = 'Big Brain Arcade ' + ver;
     el.querySelector('#bb-upd-date').textContent = latestRelease.date || '';
 
+    // Merge all unseen releases (up to latest) without duplicate entries
+    var seenVer = readSeen();
+    var unseen = [];
+    var allRels = (latestData && Array.isArray(latestData.releases)) ? latestData.releases : [latestRelease];
+    for (var ri = 0; ri < allRels.length; ri++) {
+      var rItem = allRels[ri];
+      if (!rItem) continue;
+      if (seenVer && rItem.version === seenVer && unseen.length > 0) break;
+      unseen.push(rItem);
+      if (!seenVer || rItem.version === seenVer) break;
+    }
+    var seenText = {};
     var items = [];
-    Object.keys(CAT_LABELS).forEach(function (cat) {
-      ((latestRelease.sections && latestRelease.sections[cat]) || []).forEach(function (it) {
-        items.push({ cat: cat, game: it.game || latestRelease.game || 'platform', text: it.text, contributors: it.contributors || [] });
+    unseen.forEach(function (rObj) {
+      Object.keys(CAT_LABELS).forEach(function (cat) {
+        ((rObj.sections && rObj.sections[cat]) || []).forEach(function (it) {
+          var key = String(it.text || '').trim();
+          if (!key || seenText[key]) return;
+          seenText[key] = true;
+          items.push({ cat: cat, game: it.game || rObj.game || 'platform', text: it.text, contributors: it.contributors || [] });
+        });
       });
     });
 
-    var highlights = items.slice(0, 6).map(function (it) {
+    var highlights = items.slice(0, 10).map(function (it) {
       return '<li class="bb-upd-item">' +
         '<div class="bb-upd-item-meta">' +
           '<span class="bb-upd-tag">' + esc(gameLabel(latestData.games, it.game)) + '</span>' +
@@ -208,6 +275,13 @@
     wireFooter();
     if (!document.getElementById('bb-site-footer')) return;
 
+    checkBuildUpdate(true);
+    if (typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkBuildUpdate(false);
+      });
+    }
+
     fetch('changelog/changelog.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (data) {
@@ -217,7 +291,10 @@
         latestRelease = rel;
         var ver = formatVer(rel.version);
         var verEl = document.getElementById('bb-ft-ver');
-        if (verEl) verEl.textContent = 'Big Brain Arcade ' + ver;
+        if (verEl) {
+          verEl.textContent = ver;
+          verEl.setAttribute('aria-label', 'Big Brain Arcade ' + ver);
+        }
         if (readSeen() !== rel.version) {
           openModal();
         }
@@ -226,7 +303,7 @@
   }
 
   root.BB = root.BB || {};
-  root.BB.changelog = { openLatest: openModal };
+  root.BB.changelog = { openLatest: openModal, checkUpdate: function () { checkBuildUpdate(false); } };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

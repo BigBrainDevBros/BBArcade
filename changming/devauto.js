@@ -227,6 +227,9 @@
       CM.ui.devPlay(move.card, move.target || null);
     } else if (CM.ui && typeof CM.ui.devEndTurn === 'function') {
       CM.ui.devEndTurn();
+    } else if (typeof document !== 'undefined') {
+      var endBtn = document.querySelector('[data-act="end"]:not([disabled])');
+      if (endBtn) endBtn.click();
     }
     return true;
   }
@@ -418,6 +421,12 @@
 
       var rskip = ov.querySelector('[data-act="rskip"]:not([disabled])');
       if (rskip) { rskip.click(); return; }
+
+      var evBtn = ov.querySelector('[data-act="ev"]:not([disabled]), [data-act="pick"]:not([disabled])');
+      if (evBtn) { evBtn.click(); return; }
+
+      var leaveBtn = ov.querySelector('[data-act="leave"]:not([disabled]), [data-act="close"]:not([disabled]), [data-act="skip"]:not([disabled])');
+      if (leaveBtn) { leaveBtn.click(); return; }
       return;
     }
 
@@ -450,13 +459,22 @@
 
   var timer = null;
   var wired = false;
+  var busySince = 0;
 
   function step() {
     syncNativeButton();
     var dev = root.BB && root.BB.dev;
     if (!dev || !dev.isAutoActive('changming')) return;
     var CM = root.CM;
-    if (!CM || !CM.G || CM.G.busy) return;
+    if (!CM || !CM.G) return;
+    if (CM.G.busy) {
+      if (!busySince) busySince = Date.now();
+      if (Date.now() - busySince < 4000) return;
+      CM.G.busy = false;
+      busySince = 0;
+    } else {
+      busySince = 0;
+    }
     if (CM.G.combat) stepCombat(CM);
     else stepNonCombat(CM);
   }

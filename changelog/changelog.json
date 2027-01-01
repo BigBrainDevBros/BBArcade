@@ -3,7 +3,7 @@
     "title": "Big Brain Arcade Changelog",
     "infrastructureAuthor": "AMFI-Disable",
     "baselineVersion": "v1.0.0",
-    "updatedAt": "2026-12-31"
+    "updatedAt": "2027-01-01"
   },
   "contributors": {
     "AMFI-Disable": { "color": "#f59e0b", "role": "Infrastructure & Platform" },
@@ -23,6 +23,165 @@
     { "id": "changming", "label": "ChangMing" }
   ],
   "releases": [
+    {
+      "version": "v1.2.0",
+      "date": "2027-01-01",
+      "game": "platform",
+      "isTest": false,
+      "title": "FaceOff Overhaul, Arcade UI Unification & Autonomous AUTO Mode",
+      "summary": "Synchronised FaceOff v10.3.0 with two-category mode selection, arrow-key teammate camera switching, high-quality 3D lighting and shadows, redesigned 5v5 panel, upgraded BladeShadow homepage artwork, unified shared UI primitives, and stabilised AUTO mode across all four games.",
+      "sections": {
+        "features": [
+          {
+            "game": "platform",
+            "text": "Added buildId-based update detection and merged multi-deploy update notifications on the arcade homepage.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "platform",
+            "text": "Added unified button, badge, settings panel, and segmented control primitives in site-kit/bb-ui.css for consistent desktop and mobile styling.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Upgraded the BladeShadow homepage cabinet with an ink-wash wuxia SVG scene (moon halo, layered mountains, drifting mist, swordsman silhouette, animated slash arc) and pill badges.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Reorganised FaceOff modes into independent Team Format (1v1 / 3v3) and Gameplay Mode (Normal / Weapon Upgrade) selectors with full 3v3_escalation support and live active mode display on Practice.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Added ArrowLeft / ArrowRight teammate camera switching in 3v3, 3v3 Weapon Upgrade, 5v5, and spectator mode with instant eyeH snapping.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          }
+        ],
+        "improvements": [
+          {
+            "game": "faceoff",
+            "text": "Defaulted FaceOff graphics quality to high with real-time shadows, enhanced hemisphere/sun lighting, full mesh shadow casting, anisotropic PBR filtering, and default-off comic ink outlines in photo mode.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Redesigned the 5v5 Tactical Arena panel with a 3-stat mode strip and responsive anti-wrap typography rules across desktop and mobile.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Refined responsive page-frame spacing and layout alignment across desktop and mobile viewports (src/styles/89-page-frame.css).",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          }
+        ],
+        "fixes": [
+          {
+            "game": "platform",
+            "text": "Restored per-tab desktop session isolation in site-kit/bb-dev.js so opening a second desktop tab does not leak test mode, keeping mobile persistence intact.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "changming",
+            "text": "Added busy-state watchdog, end-turn fallback, and event/leave overlay handling in Developer AUTO Mode.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "zhapiville",
+            "text": "Added automatic modal dismissal, low-stamina eating, and smoother surplus crop selling in Developer AUTO Mode.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "zhapiville",
+            "text": "Fixed ReferenceError: coarse is not defined in ZhapiVille HUD initialisation by replacing the stale coarse reference in games/zhapiville/src/ui/hud.js with isTouchUI().",
+            "contributors": ["AMFI-Quiet", "Antigravity"]
+          },
+          {
+            "game": "faceoff",
+            "text": "Fixed AUTO Mode mode/map retention, per-weapon magazine ammo inspection, non-buy mode guards, local zombie targets, and wall-avoidance detour steering.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          },
+          {
+            "game": "bladeshadow",
+            "text": "Re-binds devAutoBrain when human[0] changes and adds safe movement/attack fallback when AI thinking throws.",
+            "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+          }
+        ]
+      },
+      "blocks": [
+        {
+          "id": "b-120-sync",
+          "date": "2027-01-01",
+          "title": "Update Notifications, Ecosystem Sync & Deployment Recovery",
+          "items": [
+            {
+              "game": "platform",
+              "text": "Added buildId-based update detection and merged multi-deploy update notification modal, unblocked automatic gh-pages deployment in tools/live.mjs, and synchronised documentation across repositories.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "bladeshadow",
+              "text": "Synced BladeShadow responsive page-frame layout polish (ba37c7f) and updated release history documentation to 1.6.0.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "faceoff",
+              "text": "Synchronised FaceOff V10.3 release metadata and bilingual README documentation with full four-game ecosystem parity.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "b-120-zhapi-coarse",
+          "date": "2027-01-01",
+          "title": "ZhapiVille HUD ReferenceError Fix",
+          "items": [
+            {
+              "game": "zhapiville",
+              "text": "Replaced the undefined coarse variable check in games/zhapiville/src/ui/hud.js with isTouchUI() so desktop HUD dash button setup no longer throws.",
+              "contributors": ["AMFI-Quiet", "Antigravity"]
+            }
+          ]
+        },
+        {
+          "id": "b-120-triage",
+          "date": "2027-01-01",
+          "title": "Issue Triage & Diagnostics Hardening",
+          "items": [
+            {
+              "game": "platform",
+              "text": "Made triage-issue.mjs comments idempotent on issue edits, added paginated open/closed issue lookups with 30-day regression detection, and wired real GitHub assignees plus copilot-candidate labels.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Fixed bb-diag.js to support dynamic window.__BB_VERSION__ (default v1.2.0) and call BB.dev.isAuthorized() for accurate devMode telemetry.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Added hardened Cloudflare Worker feedback & crash-threshold relay (worker/feedback-relay/) with strict CORS, server-side secret scrubbing, honeypot, rate limiting, and zero-login client integration with GitHub fallback.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Added cross-repository issue routing (FaceOff -> BigBrainDevBros/FaceOff, BladeShadow -> BigBrainDevBros/BladeShadow) and non-destructive Jaccard fuzzy duplicate detection for free-text reports in both EN and CJK.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Redesigned the homepage taskbar into a compact top-left floating menu (with dedicated Changelog History, What's New, Feedback, Language, and GitHub links) and optimised the arcade homepage to fit within 100dvh without vertical scrolling.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            },
+            {
+              "game": "platform",
+              "text": "Centralised game metadata in site-kit/bb-games.json and shared version/relay config in site-kit/bb-config.js, enforced max one release version per day in tests/dev-infra.mjs, and updated AGENTS.md guidelines across repositories.",
+              "contributors": ["AMFI-Quiet", "AMFI-Disable", "Antigravity"]
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "v1.1.0",
       "date": "2026-12-31",

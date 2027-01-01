@@ -10,4 +10,10 @@
     /* 用户名换成内部地址时依次试的域名，顺序和 FaceOff 的 src/meta/account.js 一致，不能改 */
     domains: ['bigbraindevbros.github.io', 'users.noreply.github.com'],
   };
+  BB.config = {
+    version: 'v1.2.0',
+    feedbackApi: 'https://bbarcade-feedback-relay.evengao6688.workers.dev',
+  };
+  root.__BB_VERSION__ = BB.config.version;
+  root.__BB_FEEDBACK_API__ = BB.config.feedbackApi;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -284,7 +284,7 @@
 
   /* Who is signed in, and the switch itself: always the real thing. */
   function isShared(k) {
-    return k === MOBILE_KEY || k === 'faceoff.auth.v1' || k === 'renying-local-current'
+    return k === MOBILE_KEY || k === SESSION_KEY || k === 'faceoff.auth.v1' || k === 'renying-local-current'
       || /^bb\.auth/.test(k) || /^renying-cloud-(token|refresh|exp)$/.test(k);
   }
 
